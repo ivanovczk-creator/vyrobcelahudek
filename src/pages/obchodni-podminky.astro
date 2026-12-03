@@ -1,0 +1,203 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { orderConfig, siteConfig } from '../config/site';
+
+const { operator, pickup, contact } = siteConfig;
+---
+
+<Layout title="Obchodní podmínky" description={`Všeobecné obchodní podmínky e-shopu ${operator.name}.`}>
+  <article class="legal px-4 pb-4 pt-2">
+    <a href="/" class="inline-flex min-h-11 items-center gap-1 text-sm font-semibold !text-wine-700 no-underline hover:underline">← Zpět do obchodu</a>
+    <h1 class="mt-1 text-3xl font-bold">Obchodní podmínky</h1>
+    <p class="text-slate-soft">Všeobecné obchodní podmínky internetového obchodu s čerstvými potravinami</p>
+
+    <h2>1. Úvodní ustanovení</h2>
+    <ol>
+      <li>
+        Tyto obchodní podmínky (dále jen „VOP“) upravují vzájemná práva a povinnosti mezi prodávajícím a kupujícím při
+        nákupu zboží prostřednictvím internetového obchodu na tomto webu. Řídí se zákonem č. 89/2012 Sb., občanským
+        zákoníkem (dále jen „OZ“), a zákonem č. 634/1992 Sb., o ochraně spotřebitele.
+      </li>
+      <li>
+        <strong>Prodávající a provozovatel e-shopu:</strong> {operator.name}, se sídlem {operator.address}, IČ: {operator.ico},
+        DIČ: {operator.dic}, zapsaná v obchodním rejstříku, spisová značka {operator.registry}, e-mail:
+        <a href={`mailto:${operator.email}`}>{operator.email}</a>.
+      </li>
+      <li>
+        <strong>Provozovna a místo odběru:</strong> {pickup.shopName}, {pickup.street}, {pickup.zip} {pickup.city}.
+      </li>
+      <li>
+        <strong>Kontakt pro objednávky:</strong> {contact.person}, tel. <a href={`tel:${contact.phone.replace(/\s/g, '')}`}>{contact.phone}</a>,
+        e-mail <a href={`mailto:${contact.email}`}>{contact.email}</a>.
+      </li>
+      <li>
+        Kupujícím je spotřebitel (fyzická osoba, která jedná mimo rámec své podnikatelské činnosti) i podnikatel. Ustanovení
+        těchto VOP, která se týkají výslovně spotřebitelů, se na podnikatele nevztahují.
+      </li>
+    </ol>
+
+    <h2>2. Objednávka a uzavření smlouvy</h2>
+    <ol>
+      <li>
+        Prezentace zboží na webu má informativní charakter a není návrhem na uzavření smlouvy. U každého zboží je uvedeno
+        složení, alergeny a cena včetně DPH.
+      </li>
+      <li>
+        Kupující vloží zboží do košíku, zvolí termín a čas vyzvednutí, vyplní jméno a příjmení, telefon a e-mail,
+        potvrdí souhlas s těmito VOP a odešle objednávku tlačítkem <strong>„Objednat s povinností platby“</strong>.
+        Před odesláním může kupující objednávku kontrolovat a měnit.
+      </li>
+      <li>
+        Odesláním objednávky kupující činí závazný návrh na uzavření kupní smlouvy a zavazuje se k zaplacení kupní ceny.
+        Smlouva je uzavřena okamžikem, kdy prodávající objednávku přijme. Přijetí je vyznačeno zobrazením potvrzení
+        objednávky na webu (případně potvrzením zaslaným e-mailem).
+      </li>
+      <li>
+        Prodávající je oprávněn objednávku odmítnout nebo zrušit zejména při zjevné chybě v ceně, nemožnosti zboží
+        vyrobit v požadovaném termínu nebo při neuhrazení kupní ceny. O zrušení objednávky bude kupující informován.
+      </li>
+      <li>
+        Protože zboží vyrábíme čerstvé na objednávku, lze termín vyzvednutí zvolit nejdříve za {orderConfig.minLeadDays} dny od odeslání
+        objednávky. Prodávající může některé dny z vyzvedávání vyloučit; takové dny nelze v objednávce zvolit.
+      </li>
+      <li>
+        Smlouva je uzavírána v českém jazyce. Smlouva (objednávka) je prodávajícím archivována po dobu nutnou pro splnění
+        zákonných povinností a není veřejně přístupná. Kupující může o kopii požádat na e-mailu uvedeném výše.
+      </li>
+      <li>Náklady na prostředky komunikace na dálku (připojení k internetu) hradí kupující sám.</li>
+    </ol>
+
+    <h2>3. Cena a platební podmínky</h2>
+    <ol>
+      <li>Všechny ceny jsou uvedeny v českých korunách (CZK) včetně DPH. Osobní odběr je bez dalších poplatků.</li>
+      <li>
+        Platba probíhá <strong>bankovním převodem pomocí QR platby</strong> (česká QR platba, standard SPAYD). Po odeslání objednávky
+        se zobrazí QR kód, číslo účtu, částka a <strong>variabilní symbol</strong>, který je u každé objednávky jedinečný.
+        Při platbě je nutné uvést správný variabilní symbol a částku.
+      </li>
+      <li>
+        Kupující je povinen kupní cenu uhradit bezodkladně po odeslání objednávky. Objednávka je připravena k vyzvednutí
+        po připsání platby na účet prodávajícího. Neuhrazenou objednávku může prodávající zrušit.
+      </li>
+      <li>Doklad o koupi obdrží kupující při převzetí zboží.</li>
+    </ol>
+
+    <h2>4. Dodání – osobní odběr</h2>
+    <ol>
+      <li>
+        Zboží je možné převzít pouze <strong>osobně</strong> v provozovně: {pickup.shopName}, {pickup.street}, {pickup.zip} {pickup.city},
+        ve zvoleném dni a v přibližném čase uvedeném v objednávce.
+      </li>
+      <li>
+        Kupující je povinen zboží převzít ve zvoleném termínu. Vzhledem k povaze zboží (čerstvé potraviny s krátkou dobou
+        spotřeby) není možné zboží skladovat. Nevyzvednuté zboží může být po domluvě vydáno později jen v případě, že to
+        jeho čerstvost dovolí.
+      </li>
+      <li>Kupující je povinen zboží při převzetí prohlédnout a případné zjevné vady neprodleně oznámit prodávajícímu.</li>
+    </ol>
+
+    <h2>5. Odstoupení od smlouvy</h2>
+    <ol>
+      <li>
+        Spotřebitel má podle § 1829 OZ za běžných okolností právo odstoupit od smlouvy uzavřené na dálku do 14 dnů od
+        převzetí zboží.
+      </li>
+      <li>
+        <strong>
+          Spotřebitel však nemůže odstoupit od smlouvy o dodávce zboží, které podléhá rychlé zkáze, nebo zboží s krátkou
+          dobou spotřeby (§ 1837 písm. e) OZ).
+        </strong>
+        Veškeré zboží nabízené v tomto e-shopu (chlebíčky, mísy, saláty, pomazánky, bagety a další čerstvé lahůdky) takovým
+        zbožím je. Právo odstoupit od smlouvy do 14 dnů proto u tohoto zboží nelze uplatnit. Kupující je o této skutečnosti
+        informován před odesláním objednávky.
+      </li>
+      <li>
+        Zboží, které je vyrobeno podle požadavků kupujícího nebo přizpůsobeno jeho osobním potřebám (např. MINI chlebíčky
+        se složením dle dohody), je rovněž vyloučeno z odstoupení podle § 1837 písm. d) OZ.
+      </li>
+      <li>Tím nejsou dotčena práva kupujícího z vadného plnění uvedená v následujícím článku.</li>
+      <li>
+        Kupující může svou objednávku <strong>před jejím zhotovením</strong> zrušit po dohodě s prodávajícím (telefonicky nebo
+        e-mailem). Již uhrazená částka bude v takovém případě vrácena bankovním převodem na účet kupujícího.
+      </li>
+    </ol>
+
+    <h2>6. Práva z vadného plnění a reklamační řád</h2>
+    <ol>
+      <li>
+        Prodávající odpovídá kupujícímu, že zboží při převzetí nemá vady. Zejména odpovídá za to, že zboží odpovídá
+        popisu a složení uvedenému na webu, je zdravotně nezávadné a je v době převzetí v odpovídající jakosti.
+        Práva z vadného plnění se řídí § 2161 a násl. OZ.
+      </li>
+      <li>
+        U potravin je <strong>záruční doba</strong> dána dobou spotřeby (resp. dobou minimální trvanlivosti) uvedenou na
+        zboží nebo sdělenou při předání. Kupujícímu doporučujeme zboží zkonzumovat nejpozději v uvedeném termínu a
+        skladovat v chladu.
+      </li>
+      <li>
+        Vzhledem k rychlé zkáze zboží je nutné <strong>reklamaci uplatnit bez zbytečného odkladu</strong>, nejlépe ihned při
+        převzetí nebo bezprostředně po zjištění vady, a nejpozději v poslední den doby spotřeby.
+      </li>
+      <li>
+        Reklamaci lze uplatnit osobně v provozovně ({pickup.shopName}, {pickup.street}, {pickup.zip} {pickup.city}), telefonicky na
+        <a href={`tel:${contact.phone.replace(/\s/g, '')}`}>{contact.phone}</a> nebo e-mailem na <a href={`mailto:${contact.email}`}>{contact.email}</a>.
+        Kupující by měl uvést číslo objednávky (variabilní symbol), popis vady a – pokud je to možné – předložit
+        reklamované zboží, případně jeho fotografii.
+      </li>
+      <li>
+        Prodávající o reklamaci rozhodne bez zbytečného odkladu a reklamaci vyřídí nejpozději do 30 dnů od jejího
+        uplatnění, pokud se strany nedohodnou na delší lhůtě. Kupující obdrží potvrzení o uplatnění reklamace a o
+        způsobu jejího vyřízení.
+      </li>
+      <li>
+        Při oprávněné reklamaci má kupující právo na dodání nového zboží bez vady, přiměřenou slevu z ceny, nebo na
+        odstoupení od smlouvy a vrácení kupní ceny, a to podle povahy vady a dohody s prodávajícím.
+      </li>
+      <li>
+        Prodávající neodpovídá za vady způsobené nevhodným skladováním či zacházením po převzetí zboží (např.
+        dlouhodobé ponechání mimo chlad).
+      </li>
+    </ol>
+
+    <h2>7. Alergeny a informace o potravinách</h2>
+    <ol>
+      <li>
+        Informace o složení a alergenech jsou uvedeny u každého výrobku v detailu produktu (v souladu s nařízením EU
+        č. 1169/2011). Alergeny jsou značeny čísly dle přílohy II tohoto nařízení.
+      </li>
+      <li>
+        Výrobky se připravují v provozu, kde se zpracovávají též další alergeny; nelze proto zcela vyloučit jejich stopové
+        množství. Kupující s alergií je povinen se před objednávkou informovat u prodávajícího (kontakty výše).
+      </li>
+    </ol>
+
+    <h2>8. Ochrana osobních údajů</h2>
+    <p>
+      Zpracování osobních údajů kupujícího se řídí dokumentem <a href="/gdpr">Zásady zpracování osobních údajů</a>, který je
+      součástí těchto VOP.
+    </p>
+
+    <h2>9. Mimosoudní řešení spotřebitelských sporů</h2>
+    <ol>
+      <li>
+        Případné spory ze smlouvy se spotřebitelem se prodávající snaží řešit nejprve vzájemnou dohodou. Spotřebitel
+        se může s žádostí o nápravu obrátit na prodávajícího na e-mailu <a href={`mailto:${operator.email}`}>{operator.email}</a>.
+      </li>
+      <li>
+        Subjektem mimosoudního řešení spotřebitelských sporů je <strong>Česká obchodní inspekce</strong>, ústřední inspektorát,
+        Štěpánská 567/15, 120 00 Praha 2, IČ: 00020869, internetová adresa:
+        <a href="https://www.coi.cz" target="_blank" rel="noopener">www.coi.cz</a>. Spotřebitel může návrh na zahájení mimosoudního
+        řešení sporu podat podle zákona o ochraně spotřebitele, a to nejpozději do 1 roku ode dne, kdy poprvé uplatnil
+        své právo u prodávajícího.
+      </li>
+      <li>Dozor nad dodržováním povinností prodávajícího při prodeji potravin vykonává také Státní zemědělská a potravinářská inspekce.</li>
+    </ol>
+
+    <h2>10. Závěrečná ustanovení</h2>
+    <ol>
+      <li>Vztahy neupravené těmito VOP se řídí právním řádem České republiky, zejména občanským zákoníkem.</li>
+      <li>Prodávající je oprávněn tyto VOP měnit. Pro konkrétní objednávku platí znění VOP účinné v okamžiku jejího odeslání.</li>
+      <li>Tyto VOP nabývají účinnosti dnem jejich zveřejnění na webu.</li>
+    </ol>
+  </article>
+</Layout>

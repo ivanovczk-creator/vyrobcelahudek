@@ -1,1 +1,202 @@
 @import "tailwindcss";
+
+@theme {
+  --color-cream-50: #fdfbf6;
+  --color-cream-100: #faf6ee;
+  --color-cream-200: #f1e9d8;
+  --color-cream-300: #e3d6bb;
+
+  --color-slate-ink: #2a2f35;
+  --color-slate-soft: #4a525b;
+
+  --color-wine-50: #fbf1f2;
+  --color-wine-600: #8a2433;
+  --color-wine-700: #721d2a;
+  --color-wine-800: #5c1722;
+
+  --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-cream-100 text-slate-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-serif tracking-tight;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-wine-600;
+  }
+  [hidden] {
+    display: none !important;
+  }
+}
+
+/* Vlastni utility (Tailwind v4) */
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 py-2.5 text-base font-semibold transition-colors;
+}
+@utility btn-primary {
+  @apply btn bg-wine-700 text-white hover:bg-wine-800;
+}
+@utility btn-secondary {
+  @apply btn border border-slate-ink/20 bg-white text-slate-ink hover:border-slate-ink/40;
+}
+@utility field {
+  @apply block w-full rounded-xl border border-slate-ink/20 bg-white px-4 py-3 text-base text-slate-ink placeholder:text-slate-soft/60;
+}
+@utility label {
+  @apply mb-1.5 block text-sm font-semibold text-slate-ink;
+}
+
+/* ---------- Bottom sheet (mobil) / modal (desktop) ---------- */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgb(42 47 53 / 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 250ms ease;
+}
+.sheet-backdrop[data-open='true'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+.sheet {
+  position: fixed;
+  z-index: 61;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 92dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 1.5rem 1.5rem 0 0;
+  background: var(--color-cream-50);
+  padding-bottom: env(safe-area-inset-bottom);
+  transform: translateY(100%);
+  visibility: hidden;
+  transition:
+    transform 320ms cubic-bezier(0.32, 0.72, 0, 1),
+    visibility 0s linear 320ms;
+}
+.sheet[data-open='true'] {
+  transform: translateY(0);
+  visibility: visible;
+  transition:
+    transform 320ms cubic-bezier(0.32, 0.72, 0, 1),
+    visibility 0s;
+}
+@media (min-width: 640px) {
+  .sheet {
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    top: 50%;
+    width: min(30rem, calc(100% - 2rem));
+    border-radius: 1.5rem;
+    opacity: 0;
+    transform: translate(-50%, -46%) scale(0.96);
+    transition:
+      transform 220ms ease,
+      opacity 220ms ease,
+      visibility 0s linear 220ms;
+  }
+  .sheet[data-open='true'] {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    transition:
+      transform 220ms ease,
+      opacity 220ms ease,
+      visibility 0s;
+  }
+}
+
+/* ---------- Plovouci lista kosiku ---------- */
+.cartbar {
+  transform: translateY(150%);
+  transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.cartbar[data-visible='true'] {
+  transform: translateY(0);
+}
+@keyframes bump {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-8px) scale(1.03);
+  }
+  70% {
+    transform: translateY(1px) scale(0.99);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+.cartbar[data-bump='true'] > a {
+  animation: bump 380ms ease-out;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- Pravni texty ---------- */
+.legal h2 {
+  margin-top: 1.75rem;
+  margin-bottom: 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.legal p,
+.legal li {
+  line-height: 1.7;
+}
+.legal p {
+  margin-top: 0.6rem;
+}
+.legal ol,
+.legal ul {
+  margin-top: 0.6rem;
+  padding-left: 1.4rem;
+}
+.legal ol {
+  list-style: decimal;
+}
+.legal ul {
+  list-style: disc;
+}
+.legal li + li {
+  margin-top: 0.35rem;
+}
+.legal a {
+  color: var(--color-wine-700);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .sheet,
+  .sheet-backdrop,
+  .cartbar {
+    transition-duration: 1ms !important;
+  }
+  .cartbar[data-bump='true'] > a {
+    animation: none;
+  }
+}

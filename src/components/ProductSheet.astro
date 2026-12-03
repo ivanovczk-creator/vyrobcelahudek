@@ -1,0 +1,193 @@
+---
+---
+
+<div id="sheet-backdrop" class="sheet-backdrop" data-open="false"></div>
+
+<div
+  id="sheet"
+  class="sheet shadow-2xl"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="sheet-title"
+  data-open="false"
+  tabindex="-1"
+>
+  <div class="mx-auto mt-2 h-1.5 w-10 rounded-full bg-slate-ink/20 sm:hidden" aria-hidden="true"></div>
+
+  <button
+    type="button"
+    data-sheet-close
+    class="absolute right-3 top-3 z-10 grid size-10 place-items-center rounded-full bg-white/90 text-xl shadow transition-transform duration-100 active:scale-[0.96]"
+    aria-label="Zavřít"
+  >
+    ✕
+  </button>
+
+  <img id="sheet-img" src="/images/placeholder.jpg" alt="" width="800" height="600" class="mt-2 aspect-[4/3] w-full bg-cream-200 object-cover sm:mt-0 sm:rounded-t-3xl" />
+
+  <div class="space-y-4 p-5">
+    <div class="flex items-start justify-between gap-4">
+      <h2 id="sheet-title" class="text-2xl font-bold leading-tight"></h2>
+      <p id="sheet-price" class="shrink-0 text-2xl font-bold text-wine-700"></p>
+    </div>
+
+    <dl class="space-y-3 text-sm leading-relaxed">
+      <div>
+        <dt class="font-semibold">Složení</dt>
+        <dd id="sheet-ingredients" class="text-slate-soft"></dd>
+      </div>
+      <div>
+        <dt class="font-semibold">Alergeny</dt>
+        <dd id="sheet-allergens" class="text-slate-soft"></dd>
+      </div>
+      <div id="sheet-note-wrap" hidden>
+        <dt class="font-semibold">Poznámka</dt>
+        <dd id="sheet-note" class="text-slate-soft"></dd>
+      </div>
+    </dl>
+
+    <div class="flex items-center justify-center gap-6 pt-1">
+      <button
+        type="button"
+        id="sheet-dec"
+        class="grid size-14 place-items-center rounded-full border-2 border-slate-ink/20 bg-white text-3xl font-bold transition-transform duration-100 active:scale-[0.96] disabled:opacity-30"
+        aria-label="Ubrat kus"
+      >
+        −
+      </button>
+      <output id="sheet-qty" class="min-w-12 text-center text-4xl font-bold tabular-nums" aria-live="polite">1</output>
+      <button
+        type="button"
+        id="sheet-inc"
+        class="grid size-14 place-items-center rounded-full bg-slate-ink text-3xl font-bold text-white transition-transform duration-100 active:scale-[0.96]"
+        aria-label="Přidat kus"
+      >
+        +
+      </button>
+    </div>
+
+    <button
+      type="button"
+      id="sheet-confirm"
+      class="btn-primary w-full !min-h-14 !text-lg transition-transform duration-100 active:scale-[0.96]"
+    >
+      Přidat do košíku
+    </button>
+  </div>
+</div>
+
+<script>
+  import { ALLERGENS, formatPrice, productById, type Product } from '../data/products';
+  import { getQty, setQty } from '../lib/cart';
+  import { haptic } from '../lib/haptics';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const sheet = $('sheet');
+  const backdrop = $('sheet-backdrop');
+  const qtyEl = $('sheet-qty');
+  const decBtn = $<HTMLButtonElement>('sheet-dec');
+  const confirmBtn = $<HTMLButtonElement>('sheet-confirm');
+
+  let current: Product | null = null;
+  let qty = 1;
+  let inCart = 0;
+  let opener: HTMLElement | null = null;
+
+  function render() {
+    if (!current) return;
+    qtyEl.textContent = String(qty);
+    // Pokud položka v košíku ještě není, minimum je 1; jinak lze jít na 0 (= odebrat).
+    decBtn.disabled = qty <= (inCart > 0 ? 0 : 1);
+    if (inCart === 0) {
+      confirmBtn.textContent = `Přidat do košíku · ${formatPrice(current.price * qty)}`;
+    } else if (qty === 0) {
+      confirmBtn.textContent = 'Odebrat z košíku';
+    } else {
+      confirmBtn.textContent = `Upravit košík (${qty} ks) · ${formatPrice(current.price * qty)}`;
+    }
+  }
+
+  function open(id: string, from: HTMLElement) {
+    const p = productById.get(id);
+    if (!p) return;
+    current = p;
+    opener = from;
+    inCart = getQty(id);
+    qty = inCart > 0 ? inCart : 1;
+
+    const img = $<HTMLImageElement>('sheet-img');
+    img.src = p.image;
+    img.alt = p.name;
+    $('sheet-title').textContent = p.name;
+    $('sheet-price').textContent = formatPrice(p.price);
+    $('sheet-ingredients').textContent = p.ingredients.charAt(0).toUpperCase() + p.ingredients.slice(1) + '.';
+    $('sheet-allergens').textContent = p.allergens.length
+      ? p.allergens.map((n) => `${n} – ${ALLERGENS[n]}`).join(', ')
+      : 'Neobsahuje alergeny.';
+    $('sheet-note-wrap').hidden = !p.note;
+    $('sheet-note').textContent = p.note ?? '';
+
+    render();
+    sheet.scrollTop = 0;
+    backdrop.dataset.open = 'true';
+    sheet.dataset.open = 'true';
+    document.body.style.overflow = 'hidden';
+    sheet.focus({ preventScroll: true });
+  }
+
+  function close() {
+    if (sheet.dataset.open !== 'true') return;
+    backdrop.dataset.open = 'false';
+    sheet.dataset.open = 'false';
+    document.body.style.overflow = '';
+    current = null;
+    opener?.focus({ preventScroll: true });
+  }
+
+  // Otevření z dlaždic (delegace – funguje i pro skryté/zobrazené dlaždice)
+  document.addEventListener('click', (e) => {
+    const tile = (e.target as HTMLElement).closest<HTMLElement>('[data-tile]');
+    if (!tile) return;
+    haptic();
+    open(tile.dataset.id!, tile);
+  });
+
+  $('sheet-inc').addEventListener('click', () => {
+    haptic();
+    qty = Math.min(99, qty + 1);
+    render();
+  });
+  decBtn.addEventListener('click', () => {
+    haptic();
+    qty = Math.max(inCart > 0 ? 0 : 1, qty - 1);
+    render();
+  });
+  confirmBtn.addEventListener('click', () => {
+    if (!current) return;
+    haptic(15);
+    setQty(current.id, qty);
+    close();
+  });
+
+  backdrop.addEventListener('click', close);
+  sheet.querySelector('[data-sheet-close]')!.addEventListener('click', () => {
+    haptic();
+    close();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close();
+    // jednoduchý focus trap
+    if (e.key === 'Tab' && sheet.dataset.open === 'true') {
+      const f = [...sheet.querySelectorAll<HTMLElement>('button:not(:disabled)')];
+      const first = f[0];
+      const last = f[f.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === sheet)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  });
+</script>

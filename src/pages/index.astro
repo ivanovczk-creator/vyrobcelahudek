@@ -1,17 +1,106 @@
 ---
-import '../styles/global.css';
+import Layout from '../layouts/Layout.astro';
+import ProductTile from '../components/ProductTile.astro';
+import ProductSheet from '../components/ProductSheet.astro';
+import { categories, products } from '../data/products';
+import { orderConfig } from '../config/site';
+
+const tabs = [{ id: 'all', name: 'Vše' }, ...categories.map((c) => ({ id: c.id, name: c.name }))];
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Layout>
+  <p class="mx-4 mb-3 rounded-xl bg-white px-3 py-2 text-sm text-slate-soft ring-1 ring-cream-300">
+    🥪 Vyrábíme čerstvé na objednávku – vyzvednutí osobně v Pohořelicích, nejdříve za {orderConfig.minLeadDays} dny.
+  </p>
+
+  <!-- Sticky lišta kategorií -->
+  <nav
+    aria-label="Kategorie"
+    class="sticky top-0 z-30 border-b border-cream-300 bg-cream-100/95 backdrop-blur"
+  >
+    <ul class="no-scrollbar flex gap-2 overflow-x-auto px-4 py-2.5" data-filters>
+      {
+        tabs.map((t) => (
+          <li class="shrink-0">
+            <a
+              href={t.id === 'all' ? '/' : `/?kategorie=${t.id}`}
+              data-filter={t.id}
+              aria-current={t.id === 'all' ? 'true' : 'false'}
+              class="block whitespace-nowrap rounded-full border border-slate-ink/20 bg-white px-4 py-2 text-sm font-semibold transition-transform duration-100 active:scale-[0.96] aria-[current=true]:border-wine-700 aria-[current=true]:bg-wine-700 aria-[current=true]:text-white"
+            >
+              {t.name}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+
+  <ul class="grid scroll-mt-16 grid-cols-2 gap-3 px-3 pt-4" id="product-grid">
+    {
+      products.map((p) => (
+        <li data-item-category={p.category} class="flex">
+          <ProductTile product={p} />
+        </li>
+      ))
+    }
+  </ul>
+  <p id="empty" hidden class="mx-4 mt-6 rounded-xl bg-white p-6 text-center text-slate-soft">V této kategorii zatím nic není.</p>
+
+  <ProductSheet />
+</Layout>
+
+<script>
+  import { getQty, onCartChange } from '../lib/cart';
+
+  // ── Odznaky s počtem kusů na dlaždicích ──
+  const tiles = document.querySelectorAll<HTMLElement>('[data-tile]');
+  onCartChange(() => {
+    tiles.forEach((tile) => {
+      const qty = getQty(tile.dataset.id!);
+      const badge = tile.querySelector<HTMLElement>('[data-badge]')!;
+      badge.hidden = qty === 0;
+      badge.textContent = `${qty}×`;
+    });
+  });
+
+  // ── Filtrování podle kategorií ──
+  const tabs = document.querySelectorAll<HTMLAnchorElement>('[data-filter]');
+  const items = document.querySelectorAll<HTMLElement>('[data-item-category]');
+  const empty = document.getElementById('empty')!;
+  const validIds = new Set([...tabs].map((t) => t.dataset.filter));
+
+  function applyFilter(id: string, scroll = false) {
+    let visible = 0;
+    items.forEach((li) => {
+      const show = id === 'all' || li.dataset.itemCategory === id;
+      li.hidden = !show;
+      if (show) visible++;
+    });
+    tabs.forEach((t) => {
+      const active = t.dataset.filter === id;
+      t.setAttribute('aria-current', String(active));
+      if (active) t.scrollIntoView({ inline: 'center', block: 'nearest', behavior: scroll ? 'smooth' : 'instant' });
+    });
+    empty.hidden = visible > 0;
+  }
+
+  const fromUrl = () => {
+    const param = new URLSearchParams(location.search).get('kategorie') ?? 'all';
+    return validIds.has(param) ? param : 'all';
+  };
+
+  tabs.forEach((tab) =>
+    tab.addEventListener('click', (e) => {
+      e.preventDefault();
+      navigator.vibrate?.(15);
+      history.pushState(null, '', tab.getAttribute('href'));
+      applyFilter(tab.dataset.filter!, true);
+      // Pokud jsme scrollovali hluboko do seznamu, vrátíme se na začátek nové kategorie.
+      const grid = document.getElementById('product-grid')!;
+      if (grid.getBoundingClientRect().top < 0) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }),
+  );
+  window.addEventListener('popstate', () => applyFilter(fromUrl()));
+  applyFilter(fromUrl());
+</script>

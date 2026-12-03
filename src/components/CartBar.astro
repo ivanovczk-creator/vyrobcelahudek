@@ -1,0 +1,47 @@
+---
+---
+
+<!-- Plovoucí lišta košíku – zobrazí se, když je v košíku alespoň 1 položka -->
+<div
+  id="cartbar"
+  class="cartbar pointer-events-none fixed inset-x-0 bottom-0 z-50 mx-auto max-w-3xl px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+  data-visible="false"
+  aria-hidden="true"
+>
+  <a
+    href="/kosik"
+    tabindex="-1"
+    class="pointer-events-auto flex items-center justify-between gap-3 rounded-2xl bg-wine-700 px-4 py-3 text-white shadow-xl shadow-slate-ink/30 transition-transform duration-100 active:scale-[0.97]"
+  >
+    <span class="flex flex-col leading-tight">
+      <span class="text-sm opacity-80"><span data-bar-count>0</span> ks v košíku</span>
+      <span class="text-lg font-bold" data-bar-total>0&nbsp;Kč</span>
+    </span>
+    <span class="rounded-full bg-white px-4 py-2 text-sm font-bold text-wine-800">Přejít do košíku →</span>
+  </a>
+</div>
+
+<script>
+  import { CART_ADDED_EVENT, getSummary, onCartChange } from '../lib/cart';
+  import { formatPrice } from '../data/products';
+
+  const bar = document.getElementById('cartbar')!;
+  const link = bar.querySelector('a')!;
+
+  onCartChange(() => {
+    const { count, total } = getSummary();
+    const visible = count > 0;
+    bar.dataset.visible = String(visible);
+    bar.setAttribute('aria-hidden', String(!visible));
+    link.tabIndex = visible ? 0 : -1;
+    bar.querySelector('[data-bar-count]')!.textContent = String(count);
+    bar.querySelector('[data-bar-total]')!.textContent = formatPrice(total);
+    document.body.classList.toggle('pb-28', visible);
+  });
+
+  window.addEventListener(CART_ADDED_EVENT, () => {
+    bar.dataset.bump = 'false';
+    void bar.offsetWidth; // restart animace
+    bar.dataset.bump = 'true';
+  });
+</script>

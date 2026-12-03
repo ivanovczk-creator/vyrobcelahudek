@@ -1,0 +1,64 @@
+import { orderConfig } from '../config/site';
+
+/** Pomocné funkce pro práci s daty ve formátu 'YYYY-MM-DD' (bez časových pásem). */
+
+const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Dnešní datum v časovém pásmu provozovny (Europe/Prague). */
+export function todayISO(now = new Date()): string {
+  return new Intl.DateTimeFormat('sv-SE', {
+    timeZone: orderConfig.timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+}
+
+export function isValidISO(value: string): boolean {
+  if (!ISO_RE.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+}
+
+export function addDaysISO(iso: string, days: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+/** 0 = neděle ... 6 = sobota */
+export function weekdayOf(iso: string): number {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
+
+export function formatDateCz(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('cs-CZ', {
+    timeZone: 'UTC',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
+export function pickupBounds(now = new Date()) {
+  const today = todayISO(now);
+  return {
+    min: addDaysISO(today, orderConfig.minLeadDays),
+    max: addDaysISO(today, orderConfig.maxAheadDays),
+  };
+}
+
+/** Vrací text chyby (česky), nebo prázdný řetězec, pokud je datum v pořádku. */
+export function pickupDateProblem(value: string, now = new Date()): string {
+  if (!value) return 'Vyberte datum vyzvednutí.';
+  if (!isValidISO(value)) return 'Zadejte platné datum.';
+  const { min, max } = pickupBounds(now);
+  if (value < min) return `Nejdříve lze vyzvednout ${formatDateCz(min)}.`;
+  if (value > max) return 'Takto daleko dopředu zatím objednávky nepřijímáme.';
+  if (orderConfig.blockedDates.includes(value)) return 'Na tento den bohužel nepřijímáme objednávky. Zvolte prosím jiný.';
+  if (orderConfig.blockedWeekdays.includes(weekdayOf(value))) return 'V tento den v týdnu se nevyzvedává. Zvolte prosím jiný den.';
+  return '';
+}

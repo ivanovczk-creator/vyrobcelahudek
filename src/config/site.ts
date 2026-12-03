@@ -1,0 +1,84 @@
+/**
+ * Centrální nastavení webu a e-shopu.
+ * Vše, co se bude měnit (účet, blokované dny, kontakty), je tady.
+ */
+
+/**
+ * TODO: nahradit skutečným IBANem (bez mezer, např. CZ6508000000192000145399).
+ * Tohle je jen placeholder ve správném formátu.
+ */
+export const PAYMENT_IBAN = 'CZ6508000000192000145399';
+
+export const paymentConfig = {
+  iban: PAYMENT_IBAN,
+  /** Jméno příjemce (zobrazí se v bankovní aplikaci). */
+  recipientName: 'MEMA Food s.r.o.',
+  currency: 'CZK',
+  /** Zpráva pro příjemce – bez diakritiky, bez znaku '*'. */
+  message: 'Objednavka lahudek',
+} as const;
+
+export const siteConfig = {
+  name: 'Výrobce lahůdek',
+  city: 'Pohořelice',
+  slogan: 'Poctivé lahůdky bez chemie',
+
+  /** Kontakt pro objednávky. */
+  contact: {
+    person: 'Jana Mezerová',
+    phone: '+420 732 498 385',
+    email: 'potravinyuhanulky@seznam.cz',
+  },
+
+  /** Provozovna a místo osobního odběru. */
+  pickup: {
+    shopName: 'MůjObchod Potraviny U Haňulky',
+    name: 'Potraviny U Haňulky',
+    street: 'Vídeňská 576',
+    zip: '691 23',
+    city: 'Pohořelice',
+  },
+
+  /** Provozovatel – povinná identifikace dle zákona. */
+  operator: {
+    name: 'MEMA Food s.r.o.',
+    address: 'Ostrava-Jih, Výškovice, Výškovická 428/159',
+    ico: '04313411',
+    dic: 'CZ04313411',
+    registry: 'C 63188 vedená u Krajského soudu v Ostravě (zápis dne 12. 8. 2015)',
+    email: 'martinmezera@volny.cz',
+  },
+} as const;
+
+export const orderConfig = {
+  /** Nejdříve za kolik dní lze vyzvednout (kvůli výrobě). */
+  minLeadDays: 2,
+
+  /** Nejdál za kolik dní dopředu lze objednávat. */
+  maxAheadDays: 90,
+
+  /**
+   * Blokované dny ve formátu 'YYYY-MM-DD' (dovolená, svátky, plná kapacita...).
+   * Příklad: ['2026-12-24', '2026-12-25', '2026-12-26']
+   */
+  blockedDates: [] as string[],
+
+  /**
+   * Blokované dny v týdnu (0 = neděle, 1 = pondělí ... 6 = sobota).
+   * Příklad: [0] = v neděli se nevyzvedává.
+   */
+  blockedWeekdays: [] as number[],
+
+  /** Nabízená okna vyzvednutí. */
+  pickupTimes: ['08:00 – 10:00', '10:00 – 12:00', '12:00 – 14:00', '14:00 – 17:00'] as string[],
+
+  /** Časové pásmo, podle kterého se počítá "dnes". */
+  timeZone: 'Europe/Prague',
+};
+
+/** Text upozornění v pokladně (odstoupení od smlouvy). */
+export const WITHDRAWAL_NOTICE =
+  'Jedná se o čerstvé potraviny podléhající rychlé zkáze – dle § 1837 písm. e) občanského zákoníku nelze od smlouvy odstoupit do 14 dnů.';
+
+/** Text na finálním tlačítku (tlačítková novela – musí zůstat přesně takto). */
+export const ORDER_BUTTON_LABEL = 'Objednat s povinností platby';

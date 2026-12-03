@@ -1,0 +1,125 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { siteConfig } from '../config/site';
+
+const { operator, contact, pickup } = siteConfig;
+---
+
+<Layout title="Zásady zpracování osobních údajů" description={`Zásady zpracování osobních údajů (GDPR) společnosti ${operator.name}.`}>
+  <article class="legal px-4 pb-4 pt-2">
+    <a href="/" class="inline-flex min-h-11 items-center gap-1 text-sm font-semibold !text-wine-700 no-underline hover:underline">← Zpět do obchodu</a>
+    <h1 class="mt-1 text-3xl font-bold">Zásady zpracování osobních údajů</h1>
+    <p class="text-slate-soft">
+      Informace podle čl. 13 nařízení Evropského parlamentu a Rady (EU) 2016/679 (GDPR) a zákona č. 110/2019 Sb.,
+      o zpracování osobních údajů.
+    </p>
+
+    <h2>1. Správce osobních údajů</h2>
+    <p>
+      Správcem je <strong>{operator.name}</strong>, se sídlem {operator.address}, IČ: {operator.ico}, DIČ: {operator.dic},
+      zapsaná v obchodním rejstříku, spisová značka {operator.registry} (dále jen „správce“).
+    </p>
+    <p>
+      Kontakt ve věcech osobních údajů: <a href={`mailto:${operator.email}`}>{operator.email}</a>. Správce nemá
+      jmenovaného pověřence pro ochranu osobních údajů, protože mu tato povinnost nevzniká.
+    </p>
+
+    <h2>2. Jaké údaje zpracováváme</h2>
+    <ul>
+      <li>identifikační a kontaktní údaje: jméno a příjmení, telefon, e-mail;</li>
+      <li>údaje o objednávce: objednané zboží, cena, termín a čas vyzvednutí, variabilní symbol, poznámka k objednávce;</li>
+      <li>údaje o platbě: částka a variabilní symbol (číslo účtu plátce získáváme z bankovního výpisu, nikoli z webu).</li>
+    </ul>
+    <p>Údaje, které nám kupující sám sdělí v poznámce k objednávce (např. informace o alergii), používáme jen pro přípravu objednávky.</p>
+
+    <h2>3. Účel a právní základ zpracování</h2>
+    <ul>
+      <li>
+        <strong>Vyřízení objednávky</strong> – uzavření a plnění kupní smlouvy, komunikace o vyzvednutí a platbě
+        (čl. 6 odst. 1 písm. b) GDPR).
+      </li>
+      <li>
+        <strong>Plnění zákonných povinností</strong> – vedení účetnictví a archivace účetních a daňových dokladů
+        (čl. 6 odst. 1 písm. c) GDPR; zejména zákon o účetnictví a zákon o DPH).
+      </li>
+      <li>
+        <strong>Ochrana právních nároků</strong> – vyřízení reklamací a případných sporů (čl. 6 odst. 1 písm. f) GDPR,
+        oprávněný zájem správce).
+      </li>
+    </ul>
+    <p>Osobní údaje nepoužíváme pro marketing a nezasíláme obchodní sdělení.</p>
+
+    <h2>4. Doba uchování</h2>
+    <p>
+      Údaje o objednávce uchováváme po dobu nezbytnou k vyřízení objednávky a reklamací a dále po dobu stanovenou
+      právními předpisy pro archivaci účetních dokladů (zpravidla 5 až 10 let od konce roku, v němž byl doklad vystaven).
+      Poté jsou údaje vymazány nebo anonymizovány.
+    </p>
+
+    <h2>5. Příjemci osobních údajů</h2>
+    <p>
+      Údaje jsou zpřístupněny jen zaměstnancům a spolupracovníkům správce, kteří vyřizují objednávky, a zpracovatelům,
+      kteří pro správce zajišťují technický provoz:
+    </p>
+    <ul>
+      <li>poskytovatel hostingu a serverových funkcí webu (Netlify, Inc.);</li>
+      <li>poskytovatel e-mailových služeb pro odesílání potvrzení objednávek (je-li zapnuto);</li>
+      <li>účetní a daňový poradce, banka (v rozsahu nutném pro platbu a účetnictví).</li>
+    </ul>
+    <p>
+      Někteří poskytovatelé mohou sídlit mimo EU. Předání údajů do třetích zemí probíhá jen na základě rozhodnutí o
+      odpovídající ochraně nebo standardních smluvních doložek.
+    </p>
+
+    <h2>6. Práva subjektu údajů</h2>
+    <p>Máte právo:</p>
+    <ul>
+      <li>na přístup k osobním údajům a na kopii zpracovávaných údajů (čl. 15 GDPR);</li>
+      <li>na opravu nepřesných údajů (čl. 16);</li>
+      <li>na výmaz údajů, pokud pominul důvod zpracování a nebrání tomu zákonná povinnost archivace (čl. 17);</li>
+      <li>na omezení zpracování (čl. 18);</li>
+      <li>na přenositelnost údajů (čl. 20);</li>
+      <li>vznést námitku proti zpracování založenému na oprávněném zájmu (čl. 21);</li>
+      <li>kdykoli odvolat souhlas, pokud byl udělen (zpracování před odvoláním zůstává zákonné).</li>
+    </ul>
+    <p>
+      Svá práva můžete uplatnit e-mailem na <a href={`mailto:${operator.email}`}>{operator.email}</a> nebo na
+      <a href={`mailto:${contact.email}`}>{contact.email}</a>. Pokud se domníváte, že zpracováváme údaje v rozporu s
+      právními předpisy, máte právo podat stížnost u dozorového úřadu: <strong>Úřad pro ochranu osobních údajů</strong>,
+      Pplk. Sochora 27, 170 00 Praha 7, <a href="https://www.uoou.gov.cz" target="_blank" rel="noopener">www.uoou.gov.cz</a>.
+    </p>
+
+    <h2>7. Poskytnutí údajů</h2>
+    <p>
+      Poskytnutí jména, telefonu a e-mailu je nutné pro uzavření a vyřízení objednávky. Bez těchto údajů nelze
+      objednávku přijmout. Automatizované rozhodování ani profilování neprobíhá.
+    </p>
+
+    <h2>8. Cookies a místní úložiště (localStorage)</h2>
+    <p>
+      Tento web <strong>nepoužívá marketingové ani analytické cookies</strong> a nesleduje návštěvníky. Proto zde není
+      cookies lišta.
+    </p>
+    <p>
+      Používáme pouze technické <strong>úložiště prohlížeče (localStorage)</strong>, které je nezbytné pro funkci nákupního
+      košíku (obsah košíku) a pro opětovné zobrazení potvrzení poslední objednávky včetně QR kódu (jméno, zboží,
+      termín, variabilní symbol). Tato data zůstávají pouze ve vašem zařízení a nikam se neodesílají. Smažete je tlačítkem
+      „Nová objednávka“ nebo vymazáním dat webu v prohlížeči.
+    </p>
+    <p>
+      Na stránce <a href="/kontakt">Kontakt &amp; O nás</a> lze po vašem kliknutí načíst mapu společnosti Google. Teprve
+      tímto kliknutím se váš prohlížeč spojí se servery Google, které mohou ukládat vlastní cookies. Bez kliknutí se
+      žádná data Googlu nepředávají.
+    </p>
+
+    <h2>9. Zabezpečení</h2>
+    <p>
+      Web je provozován přes šifrované spojení (HTTPS). Přístup k objednávkám mají jen oprávněné osoby. Platební údaje
+      (číslo účtu, platební karta) web nezpracovává ani neukládá – platba probíhá mimo web v bankovní aplikaci.
+    </p>
+
+    <p class="mt-8 text-sm text-slate-soft">
+      Provozovna: {pickup.shopName}, {pickup.street}, {pickup.zip} {pickup.city}. Tyto zásady jsou účinné od jejich zveřejnění na webu.
+    </p>
+  </article>
+</Layout>

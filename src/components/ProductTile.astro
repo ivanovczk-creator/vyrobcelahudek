@@ -1,0 +1,41 @@
+---
+import { formatPrice, type Product } from '../data/products';
+
+interface Props {
+  product: Product;
+}
+
+const { product } = Astro.props;
+---
+
+<button
+  type="button"
+  data-tile
+  data-id={product.id}
+  data-category={product.category}
+  aria-haspopup="dialog"
+  aria-label={`${product.name}, ${formatPrice(product.price)}. Zvolit množství`}
+  class="group relative flex w-full flex-col overflow-hidden rounded-2xl border border-cream-300 bg-white text-left shadow-sm transition-transform duration-100 active:scale-[0.96]"
+>
+  <span
+    data-badge
+    hidden
+    class="absolute right-2 top-2 z-10 grid min-w-8 place-items-center rounded-full bg-wine-700 px-2 py-1 text-sm font-bold leading-none text-white shadow-md ring-2 ring-white"
+    aria-hidden="true"
+  >
+    0×
+  </span>
+  <img
+    src={product.image}
+    alt=""
+    width="800"
+    height="600"
+    loading="lazy"
+    decoding="async"
+    class="aspect-[4/3] w-full bg-cream-200 object-cover"
+  />
+  <span class="flex flex-1 flex-col justify-between gap-2 p-3">
+    <span class="line-clamp-2 text-[0.95rem] font-semibold leading-snug">{product.name}</span>
+    <span class="text-lg font-bold text-wine-700">{formatPrice(product.price)}</span>
+  </span>
+</button>

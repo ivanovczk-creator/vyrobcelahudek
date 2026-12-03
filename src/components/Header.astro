@@ -1,0 +1,47 @@
+---
+import { siteConfig } from '../config/site';
+---
+
+<header class="flex items-center justify-between gap-3 px-4 pb-2 pt-3">
+  <div class="min-w-0">
+    <a href="/" class="block leading-tight" aria-label={`${siteConfig.name} – ${siteConfig.city}, domů`}>
+      <span class="block truncate font-serif text-lg font-bold text-wine-700 sm:text-xl">{siteConfig.name} – {siteConfig.city}</span>
+    </a>
+    <p class="text-sm text-slate-soft">
+      {siteConfig.slogan}
+      <span aria-hidden="true" class="mx-1 opacity-40">·</span>
+      <a href="/kontakt" class="underline decoration-slate-ink/30 underline-offset-2 hover:text-wine-700">Kontakt &amp; O nás</a>
+    </p>
+  </div>
+
+  <a
+    href="/kosik"
+    class="relative grid size-12 shrink-0 place-items-center rounded-full bg-slate-ink text-white transition-transform duration-100 active:scale-[0.96]"
+    aria-label="Košík"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="9" cy="20" r="1.5"></circle>
+      <circle cx="18" cy="20" r="1.5"></circle>
+      <path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 7H6"></path>
+    </svg>
+    <span
+      data-cart-count-badge
+      hidden
+      class="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-wine-600 px-1 text-xs font-bold leading-5 text-white ring-2 ring-cream-100"
+    >
+      0
+    </span>
+  </a>
+</header>
+
+<script>
+  import { getSummary, onCartChange } from '../lib/cart';
+
+  onCartChange(() => {
+    const { count } = getSummary();
+    document.querySelectorAll<HTMLElement>('[data-cart-count-badge]').forEach((el) => {
+      el.textContent = String(count);
+      el.hidden = count === 0;
+    });
+  });
+</script>

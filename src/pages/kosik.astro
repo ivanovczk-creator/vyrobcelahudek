@@ -1,0 +1,359 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { ORDER_BUTTON_LABEL, WITHDRAWAL_NOTICE, orderConfig, paymentConfig, siteConfig } from '../config/site';
+
+const { pickup } = siteConfig;
+---
+
+<Layout title="Košík a pokladna" description="Dokončete objednávku lahůdek – osobní odběr v Pohořelicích, platba QR kódem." cartBar={false}>
+  <section class="px-4 pb-4 pt-2">
+    <a href="/" class="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-wine-700 hover:underline">← Zpět do obchodu</a>
+    <h1 class="mt-1 text-3xl font-bold">Košík</h1>
+
+    <!-- PRÁZDNÝ KOŠÍK -->
+    <div id="cart-empty" hidden class="mt-6 rounded-2xl border border-cream-300 bg-white p-8 text-center">
+      <p class="text-lg font-semibold">Váš košík je zatím prázdný.</p>
+      <p class="mt-1 text-slate-soft">Vyberte si něco dobrého z naší nabídky.</p>
+      <a href="/" class="btn-primary mt-6">Zpět do obchodu</a>
+    </div>
+
+    <!-- POKLADNA -->
+    <div id="checkout" hidden class="mt-6 space-y-5">
+      <section aria-labelledby="polozky-h" class="rounded-2xl border border-cream-300 bg-white p-4">
+        <h2 id="polozky-h" class="text-xl font-bold">Vaše lahůdky</h2>
+        <ul id="cart-lines" class="mt-2 divide-y divide-cream-200"></ul>
+        <p class="mt-3 flex items-baseline justify-between border-t border-cream-300 pt-3">
+          <span class="font-semibold">Celkem k úhradě</span>
+          <span class="text-2xl font-bold text-wine-700" data-total>0 Kč</span>
+        </p>
+      </section>
+
+      <form id="order-form" class="space-y-5" novalidate>
+        <!-- Honeypot proti robotům -->
+        <p class="absolute -left-[9999px] h-0 overflow-hidden" aria-hidden="true">
+          <label>Nevyplňovat <input name="website" tabindex="-1" autocomplete="off" /></label>
+        </p>
+
+        <section aria-labelledby="doprava-h" class="rounded-2xl border border-cream-300 bg-white p-4">
+          <h2 id="doprava-h" class="text-xl font-bold">Doprava</h2>
+          <div class="mt-3 flex items-start gap-3 rounded-xl border-2 border-wine-600 bg-wine-50 p-3">
+            <span class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-wine-700 text-xs text-white" aria-hidden="true">✓</span>
+            <p class="text-sm">
+              <strong>Osobní odběr – zdarma</strong><br />
+              {pickup.name}, {pickup.street}, {pickup.zip} {pickup.city}
+            </p>
+          </div>
+        </section>
+
+        <section aria-labelledby="termin-h" class="rounded-2xl border border-cream-300 bg-white p-4">
+          <h2 id="termin-h" class="text-xl font-bold">Termín vyzvednutí</h2>
+          <p class="mt-1 text-sm text-slate-soft">Vše vyrábíme čerstvé, proto nejdříve za {orderConfig.minLeadDays} dny.</p>
+          <div class="mt-3 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class="label" for="f-date">Datum vyzvednutí *</label>
+              <input class="field" type="date" id="f-date" name="date" required />
+              <p id="date-error" class="mt-1 text-sm font-medium text-wine-700" role="alert"></p>
+            </div>
+            <div>
+              <label class="label" for="f-time">Přibližný čas *</label>
+              <select class="field" id="f-time" name="time" required>
+                <option value="">Vyberte…</option>
+                {orderConfig.pickupTimes.map((t) => <option value={t}>{t}</option>)}
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="udaje-h" class="rounded-2xl border border-cream-300 bg-white p-4">
+          <h2 id="udaje-h" class="text-xl font-bold">Vaše údaje</h2>
+          <div class="mt-3 grid gap-4 sm:grid-cols-2">
+            <div class="sm:col-span-2">
+              <label class="label" for="f-name">Jméno a příjmení *</label>
+              <input class="field" id="f-name" name="name" autocomplete="name" required />
+            </div>
+            <div>
+              <label class="label" for="f-phone">Telefon *</label>
+              <input class="field" id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+420 777 123 456" required />
+            </div>
+            <div>
+              <label class="label" for="f-email">E-mail *</label>
+              <input class="field" id="f-email" name="email" type="email" autocomplete="email" required />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="label" for="f-note">Poznámka k objednávce</label>
+              <textarea class="field" id="f-note" name="note" rows="3" maxlength="1000" placeholder="Např. složení MINI chlebíčků, alergie, upřesnění času…"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-4 rounded-2xl border border-cream-300 bg-white p-4">
+          <label class="flex items-start gap-3">
+            <input type="checkbox" id="f-consent" name="consent" required class="mt-1 size-5 shrink-0 accent-wine-700" />
+            <span class="text-sm">
+              Souhlasím s <a class="font-semibold text-wine-700 underline" href="/obchodni-podminky" target="_blank" rel="noopener">Obchodními podmínkami</a>
+              a beru na vědomí <a class="font-semibold text-wine-700 underline" href="/gdpr" target="_blank" rel="noopener">Zásady zpracování osobních údajů (GDPR)</a>. *
+            </span>
+          </label>
+
+          <p class="rounded-xl bg-cream-100 p-3 text-sm leading-relaxed text-slate-ink ring-1 ring-cream-300">
+            <strong>Upozornění:</strong> {WITHDRAWAL_NOTICE}
+          </p>
+        </section>
+
+        <div>
+          <p id="form-error" class="mb-3 hidden whitespace-pre-line rounded-xl bg-wine-50 p-3 text-sm font-medium text-wine-800" role="alert"></p>
+          <button
+            type="submit"
+            id="submit-btn"
+            class="btn-primary w-full !min-h-14 !text-lg transition-transform duration-100 active:scale-[0.96]"
+            data-label={ORDER_BUTTON_LABEL}
+          >
+            {ORDER_BUTTON_LABEL}
+          </button>
+          <p class="mt-2 text-center text-sm text-slate-soft">Po odeslání zobrazíme QR kód pro platbu.</p>
+        </div>
+      </form>
+    </div>
+
+    <!-- POTVRZENÍ OBJEDNÁVKY -->
+    <div id="confirmation" hidden class="mt-6">
+      <div class="rounded-2xl border border-cream-300 bg-white p-5 shadow-sm">
+        <p class="text-sm font-semibold uppercase tracking-widest text-wine-700">Objednávka přijata</p>
+        <h2 class="mt-1 text-2xl font-bold">Děkujeme, <span data-c="name"></span>!</h2>
+        <p class="mt-2 text-sm text-slate-soft">
+          Pro dokončení objednávky prosím uhraďte částku – naskenujte QR kód v aplikaci své banky. Objednávku připravíme po připsání platby.
+        </p>
+
+        <div class="mt-5 text-center">
+          <img id="qr-img" alt="QR kód pro platbu" width="260" height="260" class="mx-auto size-64 rounded-xl border border-cream-300 bg-white p-2" />
+          <p class="mt-2 text-xs text-slate-soft">Česká QR platba (SPAYD)</p>
+        </div>
+
+        <dl class="mt-5 grid gap-3">
+          <div><dt class="text-sm text-slate-soft">Částka</dt><dd class="text-2xl font-bold text-wine-700" data-c="total"></dd></div>
+          <div><dt class="text-sm text-slate-soft">Číslo účtu (IBAN)</dt><dd class="break-all font-mono font-semibold">{paymentConfig.iban}</dd></div>
+          <div><dt class="text-sm text-slate-soft">Variabilní symbol</dt><dd class="font-mono text-lg font-bold" data-c="vs"></dd></div>
+          <div><dt class="text-sm text-slate-soft">Vyzvednutí</dt><dd class="font-semibold"><span data-c="date"></span>, <span data-c="time"></span></dd></div>
+          <div><dt class="text-sm text-slate-soft">Kde</dt><dd class="font-semibold">{pickup.shopName}, {pickup.street}, {pickup.zip} {pickup.city}</dd></div>
+        </dl>
+
+        <div class="mt-5">
+          <h3 class="text-lg font-bold">Rekapitulace</h3>
+          <ul id="c-items" class="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-soft"></ul>
+        </div>
+
+        <div class="mt-6 flex flex-wrap gap-3">
+          <button type="button" id="new-order" class="btn-primary">Nová objednávka</button>
+          <a href={`tel:${siteConfig.contact.phone.replace(/\s/g, '')}`} class="btn-secondary">Zavolat {siteConfig.contact.phone}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { changeQty, clearCart, getSummary, onCartChange, setQty } from '../lib/cart';
+  import { formatPrice } from '../data/products';
+  import { formatDateCz, pickupBounds, pickupDateProblem } from '../lib/dates';
+  import { haptic } from '../lib/haptics';
+  import type { OrderResult } from '../lib/order';
+
+  const LAST_ORDER_KEY = 'lahudky-last-order-v1';
+
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const emptyEl = $('#cart-empty');
+  const checkoutEl = $('#checkout');
+  const confirmEl = $('#confirmation');
+  const linesEl = $('#cart-lines');
+  const form = $<HTMLFormElement>('#order-form');
+  const dateInput = $<HTMLInputElement>('#f-date');
+  const dateError = $('#date-error');
+  const formError = $('#form-error');
+  const submitBtn = $<HTMLButtonElement>('#submit-btn');
+  const submitLabel = submitBtn.dataset.label!;
+
+  // ---------- Datum ----------
+  const bounds = pickupBounds();
+  dateInput.min = bounds.min;
+  dateInput.max = bounds.max;
+
+  function validateDate(): boolean {
+    const problem = pickupDateProblem(dateInput.value);
+    dateError.textContent = problem;
+    dateInput.setCustomValidity(problem);
+    dateInput.setAttribute('aria-invalid', problem ? 'true' : 'false');
+    return !problem;
+  }
+  dateInput.addEventListener('change', validateDate);
+
+  // ---------- Vykreslení košíku ----------
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+
+  function stepBtn(label: string, aria: string, cls: string, onClick: () => void) {
+    const b = el('button', cls, label);
+    b.type = 'button';
+    b.setAttribute('aria-label', aria);
+    b.addEventListener('click', () => {
+      haptic();
+      onClick();
+    });
+    return b;
+  }
+
+  function renderCart() {
+    const { lines, total } = getSummary();
+    document.querySelectorAll('[data-total]').forEach((n) => (n.textContent = formatPrice(total)));
+
+    linesEl.replaceChildren(
+      ...lines.map(({ product, qty, total: lineTotal }) => {
+        const li = el('li', 'flex flex-wrap items-center gap-x-3 gap-y-2 py-3');
+
+        const info = el('div', 'min-w-0 flex-1 basis-40');
+        info.append(el('p', 'font-semibold leading-snug', product.name), el('p', 'text-sm text-slate-soft', formatPrice(product.price)));
+
+        const stepper = el('div', 'flex items-center gap-1 rounded-full border border-slate-ink/20 bg-cream-50 p-1');
+        const btnCls = 'grid size-10 place-items-center rounded-full text-xl font-bold hover:bg-cream-200 transition-transform duration-100 active:scale-[0.96]';
+        stepper.append(
+          stepBtn('−', `Ubrat: ${product.name}`, btnCls, () => changeQty(product.id, -1)),
+          el('span', 'min-w-7 text-center font-bold tabular-nums', String(qty)),
+          stepBtn('+', `Přidat: ${product.name}`, btnCls, () => changeQty(product.id, 1)),
+        );
+
+        const sum = el('p', 'w-20 text-right font-bold', formatPrice(lineTotal));
+        const remove = stepBtn('✕', `Odebrat z košíku: ${product.name}`, 'grid size-10 place-items-center rounded-full text-slate-soft hover:bg-cream-200 hover:text-wine-700', () => setQty(product.id, 0));
+
+        li.append(info, stepper, sum, remove);
+        return li;
+      }),
+    );
+
+    // Po odeslání objednávky nepřepínáme zpět na prázdný košík.
+    if (!confirmEl.hidden) return;
+    checkoutEl.hidden = lines.length === 0;
+    emptyEl.hidden = lines.length !== 0;
+  }
+
+  // ---------- Potvrzení + QR ----------
+  async function showConfirmation(order: OrderResult) {
+    const set = (key: string, text: string) =>
+      document.querySelectorAll(`[data-c="${key}"]`).forEach((n) => (n.textContent = text));
+    set('name', order.name.split(' ')[0] || order.name);
+    set('total', formatPrice(order.total));
+    set('vs', order.vs);
+    set('date', formatDateCz(order.date));
+    set('time', order.time);
+    $('#c-items').replaceChildren(
+      ...order.lines.map((l) => el('li', '', `${l.qty}× ${l.name} – ${formatPrice(l.lineTotal)}`)),
+    );
+
+    emptyEl.hidden = true;
+    checkoutEl.hidden = true;
+    confirmEl.hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    const QRCode = (await import('qrcode')).default;
+    $<HTMLImageElement>('#qr-img').src = await QRCode.toDataURL(order.spayd, {
+      width: 520,
+      margin: 2,
+      errorCorrectionLevel: 'M',
+    });
+  }
+
+  function showError(msg: string) {
+    formError.textContent = msg;
+    formError.classList.toggle('hidden', !msg);
+  }
+
+  // ---------- Odeslání ----------
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showError('');
+
+    const { lines } = getSummary();
+    if (lines.length === 0) return;
+
+    const dateOk = validateDate();
+    if (!dateOk || !form.checkValidity()) {
+      haptic(30);
+      form.reportValidity();
+      showError(dateOk ? 'Zkontrolujte prosím vyplněná pole.' : dateError.textContent ?? '');
+      return;
+    }
+
+    const fd = new FormData(form);
+    const payload = {
+      items: lines.map((l) => ({ id: l.product.id, qty: l.qty })),
+      name: String(fd.get('name') ?? ''),
+      phone: String(fd.get('phone') ?? ''),
+      email: String(fd.get('email') ?? ''),
+      note: String(fd.get('note') ?? ''),
+      date: dateInput.value,
+      time: String(fd.get('time') ?? ''),
+      consent: $<HTMLInputElement>('#f-consent').checked,
+      website: String(fd.get('website') ?? ''),
+    };
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Odesílám…';
+    haptic();
+
+    let order: OrderResult;
+    try {
+      const res = await fetch('/api/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        const errs = Object.values((data?.errors ?? {}) as Record<string, string>);
+        showError(errs.length ? errs.join('\n') : 'Objednávku se nepodařilo odeslat. Zkuste to prosím znovu, nebo nám zavolejte.');
+        return;
+      }
+      order = data.order as OrderResult;
+    } catch {
+      showError('Objednávku se nepodařilo odeslat – zkontrolujte připojení a zkuste to znovu, nebo nám zavolejte.');
+      return;
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = submitLabel;
+    }
+
+    try {
+      localStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order));
+    } catch {
+      /* nevadí */
+    }
+    confirmEl.hidden = false; // zabrání přepnutí na prázdný košík při clearCart()
+    clearCart();
+    haptic(30);
+    await showConfirmation(order);
+  });
+
+  $('#new-order').addEventListener('click', () => {
+    try {
+      localStorage.removeItem(LAST_ORDER_KEY);
+    } catch {
+      /* nevadí */
+    }
+    location.href = '/';
+  });
+
+  // ---------- Start ----------
+  onCartChange(renderCart);
+
+  // Prázdný košík + existující poslední objednávka → znovu ukážeme potvrzení a QR (např. po refreshi).
+  if (getSummary().count === 0) {
+    try {
+      const raw = localStorage.getItem(LAST_ORDER_KEY);
+      if (raw) void showConfirmation(JSON.parse(raw) as OrderResult);
+    } catch {
+      /* nevadí */
+    }
+  }
+</script>
