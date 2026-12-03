@@ -54,7 +54,8 @@ export const ALLERGENS: Record<number, string> = {
   14: 'Měkkýši',
 };
 
-const IMG = '/images/placeholder.jpg';
+/** Fotky leží v /public/images/products/ a jmenují se podle id produktu (např. chl-sunkovy.webp). */
+const productImage = (id: string) => `/images/products/${id}.webp`;
 
 export const categories: Category[] = [
   { id: 'chlebicky', name: 'Chlebíčky' },
@@ -74,7 +75,7 @@ export const products: Product[] = [
     price: 35,
     ingredients: 'veka, pařížský salát, vepřová šunka, vejce, sterilovaný okurek, sterilovaná paprika',
     allergens: [1, 3, 4, 10],
-    image: IMG,
+    image: productImage('chl-sunkovy'),
   },
   {
     id: 'chl-deli',
@@ -84,7 +85,7 @@ export const products: Product[] = [
     ingredients:
       'veka, bramborový salát, vepřová šunka, salám Herkules, sýr plátkový gouda, sterilovaný okurek, sterilovaná paprika',
     allergens: [1, 3, 7, 10],
-    image: IMG,
+    image: productImage('chl-deli'),
   },
   {
     id: 'chl-pul-vejce',
@@ -94,7 +95,7 @@ export const products: Product[] = [
     ingredients:
       'veka, bramborový salát, vepřová šunka, 1/2 vejce, majonézový přeliv, sterilovaný okurek, sterilovaná paprika, pórek',
     allergens: [1, 3, 10],
-    image: IMG,
+    image: productImage('chl-pul-vejce'),
   },
   {
     id: 'chl-pivni',
@@ -103,7 +104,7 @@ export const products: Product[] = [
     price: 35,
     ingredients: 'veka, pivní salám, strouhaný sýr eidam, sterilovaný okurek, sterilovaná paprika',
     allergens: [1, 7],
-    image: IMG,
+    image: productImage('chl-pivni'),
   },
   {
     id: 'chl-debrecinsky',
@@ -113,7 +114,7 @@ export const products: Product[] = [
     ingredients:
       'veka, bramborový salát, debrecínka, sterilovaný okurek, strouhaný sýr eidam, sterilovaná paprika',
     allergens: [1, 3, 7, 10],
-    image: IMG,
+    image: productImage('chl-debrecinsky'),
   },
   {
     id: 'chl-syrovy',
@@ -123,7 +124,7 @@ export const products: Product[] = [
     ingredients:
       'veka, tavený sýr, sýr plátkový gouda, čerstvý salát, rajče, sterilovaný okurek, sterilovaná paprika, pórek',
     allergens: [1, 7],
-    image: IMG,
+    image: productImage('chl-syrovy'),
   },
   {
     id: 'chl-maxi-delux',
@@ -133,7 +134,7 @@ export const products: Product[] = [
     ingredients:
       'veka, pařížský salát, vepřová šunka, salám torero, salám pivní, strouhaný sýr eidam, sterilovaný okurek, sterilovaná paprika',
     allergens: [1, 3, 4, 7, 10],
-    image: IMG,
+    image: productImage('chl-maxi-delux'),
   },
   {
     id: 'chl-maxi-moravsky',
@@ -143,7 +144,7 @@ export const products: Product[] = [
     ingredients:
       'veka, bramborový salát, moravské uzené, vejce, strouhaný sýr eidam, sterilovaný okurek, sterilovaná paprika',
     allergens: [1, 3, 7, 10],
-    image: IMG,
+    image: productImage('chl-maxi-moravsky'),
   },
 
   // ───────── MINI chlebíčky ─────────
@@ -154,7 +155,7 @@ export const products: Product[] = [
     price: 22,
     ingredients: 'složení dle dohody (upravte v poznámce k objednávce)',
     allergens: [1],
-    image: IMG,
+    image: productImage('mini-chlebicky'),
     note: 'Cena za 1 kus. Složení upřesněte v poznámce k objednávce. Další alergeny podle zvoleného složení – rádi poradíme.',
   },
 
@@ -167,7 +168,7 @@ export const products: Product[] = [
     ingredients:
       'pařížský salát, čerstvý salát, pivní salám, salám herkules, sýr plátkový gouda, vepřová šunka, salám torero, vejce, majonézový přeliv, debrecínka, salám se sýrem',
     allergens: [3, 4, 7, 10],
-    image: IMG,
+    image: productImage('misa-salamova'),
   },
   {
     id: 'misa-syrova',
@@ -177,7 +178,7 @@ export const products: Product[] = [
     ingredients:
       'plátkový sýr gouda, čerstvý salát, hroznové víno, blaťácké zlato s pepřem, blaťácké zlato s ořechem, blaťácké zlato zauzené, jadel kořeněný, jadel bílý, korbačíky, niva, hermelín, balkánský sýr, balkánský sýr kořeněný, ředkvičky',
     allergens: [7, 8],
-    image: IMG,
+    image: productImage('misa-syrova'),
   },
 
   // ───────── Pomazánky a saláty ─────────
@@ -189,7 +190,7 @@ export const products: Product[] = [
     ingredients:
       'majonéza, výrobní salám, sterilovaný okurek, hrášek, cibule, hořčice, cukr, worcester, sůl, ocet, pepř',
     allergens: [3, 4, 10],
-    image: IMG,
+    image: productImage('pom-parizsky'),
   },
   {
     id: 'pom-vajickovy',
@@ -198,7 +199,7 @@ export const products: Product[] = [
     price: 42,
     ingredients: 'vejce, majonéza, hořčice, sterilovaný okurek, cibule, sůl, cukr',
     allergens: [3, 10],
-    image: IMG,
+    image: productImage('pom-vajickovy'),
   },
   {
     id: 'pom-hermelinovy',
@@ -207,7 +208,7 @@ export const products: Product[] = [
     price: 45,
     ingredients: 'majonéza, hermelín, šunka, vejce, tavený sýr, cibule, mléko, sůl',
     allergens: [3, 7, 10],
-    image: IMG,
+    image: productImage('pom-hermelinovy'),
   },
   {
     id: 'pom-tunakova',
@@ -216,7 +217,7 @@ export const products: Product[] = [
     price: 49,
     ingredients: 'tuňák, majonéza, margarín, vejce, cibule, hořčice, sůl, pepř',
     allergens: [3, 4, 10],
-    image: IMG,
+    image: productImage('pom-tunakova'),
   },
   {
     id: 'pom-tvaruzkova',
@@ -225,7 +226,7 @@ export const products: Product[] = [
     price: 45,
     ingredients: 'majonéza, tvarůžky, pomazánkové máslo, mléko, tavený sýr, cibule, pepř',
     allergens: [3, 7, 10],
-    image: IMG,
+    image: productImage('pom-tvaruzkova'),
   },
   {
     id: 'pom-tvarohovo-porkova',
@@ -234,7 +235,7 @@ export const products: Product[] = [
     price: 39,
     ingredients: 'tvaroh, majonéza, pórek, cibule, hořčice, sůl',
     allergens: [3, 7, 10],
-    image: IMG,
+    image: productImage('pom-tvarohovo-porkova'),
   },
   {
     id: 'pom-salamova',
@@ -243,7 +244,7 @@ export const products: Product[] = [
     price: 39,
     ingredients: 'salám gothaj, majonéza, tavený sýr, feferonky, pomazánkové máslo, hořčice, sůl',
     allergens: [3, 7, 10],
-    image: IMG,
+    image: productImage('pom-salamova'),
   },
   {
     id: 'pom-niva',
@@ -252,7 +253,7 @@ export const products: Product[] = [
     price: 45,
     ingredients: 'pomazánkové máslo, niva, majonéza, mléko, pepř',
     allergens: [3, 7, 10],
-    image: IMG,
+    image: productImage('pom-niva'),
   },
   {
     id: 'pom-cesnekova',
@@ -261,7 +262,7 @@ export const products: Product[] = [
     price: 42,
     ingredients: 'majonéza, tavený sýr, pomazánkové máslo, sýr eidam, česnek čerstvý',
     allergens: [3, 7, 10],
-    image: IMG,
+    image: productImage('pom-cesnekova'),
   },
 
   // ───────── Bagety ─────────
@@ -273,7 +274,7 @@ export const products: Product[] = [
     ingredients:
       'bageta cereální, bramborový salát, vepřová šunka, sýr plátkový gouda, čerstvý salát, vejce, sterilovaná paprika',
     allergens: [1, 3, 7, 10],
-    image: IMG,
+    image: productImage('bag-exclusive'),
   },
   {
     id: 'bag-delux',
@@ -283,7 +284,7 @@ export const products: Product[] = [
     ingredients:
       'bageta, pařížský salát, pivní salám, sterilovaný okurek, plátkový sýr gouda, čerstvý salát, vejce, sterilovaná paprika',
     allergens: [1, 3, 4, 7, 10],
-    image: IMG,
+    image: productImage('bag-delux'),
   },
 
   // ───────── Pochoutky ─────────
@@ -295,7 +296,7 @@ export const products: Product[] = [
     ingredients:
       'bramborový salát, vejce, majonézový přeliv, pivní salám, gouda, sterilovaný okurek, červená paprika',
     allergens: [3, 7, 10],
-    image: IMG,
+    image: productImage('poch-oblozene-vejce'),
   },
   {
     id: 'poch-lahudkove-vejce',
@@ -304,7 +305,7 @@ export const products: Product[] = [
     price: 45,
     ingredients: 'pařížský salát, aspik, vejce, salám junior, paprika, hrášek',
     allergens: [3, 4, 10],
-    image: IMG,
+    image: productImage('poch-lahudkove-vejce'),
   },
 ];
 
