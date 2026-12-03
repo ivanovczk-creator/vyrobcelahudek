@@ -24,3 +24,6 @@ pnpm-debug.log*
 .idea/
 
 .netlify/
+
+# zdrojova PDF (nepushovat)
+raw-pdfs/

@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { siteConfig } from '../config/site';
+import { localBusinessJsonLd } from '../lib/seo';
 
 const { pickup, contact, operator } = siteConfig;
 const tel = contact.phone.replace(/\s/g, '');
@@ -10,7 +11,11 @@ const mapEmbed = `https://www.google.com/maps?q=${mapQuery}&output=embed`;
 const mapLink = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
 ---
 
-<Layout title="Kontakt & O nás" description="Malá rodinná firma z Pohořelic – studená kuchyně podle tradičních receptur bez chemie a glutamátu. Kontakt, provozovna a osobní odběr.">
+<Layout
+  title="Kontakt a výdejna Pohořelice | Výrobce lahůdek – MEMA Food"
+  description="Osobní odběr chlebíčků a mís v Potravinách U Haňulky, Vídeňská 576, Pohořelice. Objednávky pro oslavy, firmy i sklípky v okolí do 20 km."
+  jsonLd={localBusinessJsonLd()}
+>
   <article class="space-y-6 px-4 pb-4 pt-2">
     <a href="/" class="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-wine-700 hover:underline">← Zpět do obchodu</a>
     <h1 class="text-3xl font-bold">Kontakt &amp; O nás</h1>

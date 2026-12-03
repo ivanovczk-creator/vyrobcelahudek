@@ -18,6 +18,43 @@ export const paymentConfig = {
   message: 'Objednavka lahudek',
 } as const;
 
+/** Veřejná adresa webu (bez lomítka na konci). Použije se pro canonical, OpenGraph a JSON-LD. */
+export const SITE_URL = 'https://vyrobcelahudek.cz';
+
+/** Výchozí obrázek pro sdílení (OpenGraph / Twitter), 1200×630. */
+export const DEFAULT_OG_IMAGE = '/images/og-default.jpg';
+
+/** Lokální SEO: střed a dosah oblasti, kam doručujeme / odkud k nám jezdí zákazníci. */
+export const serviceArea = {
+  latitude: 48.983,
+  longitude: 16.524,
+  radiusMeters: 20000,
+  towns: [
+    'Pohořelice',
+    'Židlochovice',
+    'Hrušovany u Brna',
+    'Rajhrad',
+    'Modřice',
+    'Ivančice',
+    'Dolní Kounice',
+    'Hustopeče',
+    'Vranovice',
+    'Pasohlávky',
+    'Blučina',
+    'Moravský Krumlov',
+  ],
+  district: 'Brno-venkov',
+} as const;
+
+/** E-mail obchodníka: sem chodí notifikace o nových objednávkách a na něj odpovídá zákazník (Reply-To). */
+export const ORDER_NOTIFICATION_EMAIL = 'martinmezera@volny.cz';
+
+/**
+ * Výchozí odesílatel e-mailů. Přepíše se proměnnou prostředí ORDER_EMAIL_FROM.
+ * Doména musí být ověřená u poskytovatele e-mailů (Resend).
+ */
+export const DEFAULT_ORDER_EMAIL_FROM = 'Výrobce lahůdek <objednavky@vyrobcelahudek.cz>';
+
 export const siteConfig = {
   name: 'Výrobce lahůdek',
   city: 'Pohořelice',

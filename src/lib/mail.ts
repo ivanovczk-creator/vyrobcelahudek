@@ -1,4 +1,4 @@
-import { paymentConfig, siteConfig } from '../config/site';
+import { DEFAULT_ORDER_EMAIL_FROM, ORDER_NOTIFICATION_EMAIL, paymentConfig, siteConfig } from '../config/site';
 import { formatDateCz } from './dates';
 import type { OrderResult } from './order';
 
@@ -7,8 +7,11 @@ import type { OrderResult } from './order';
  *
  * Zapne se nastavením proměnných prostředí (Netlify → Site settings → Environment variables):
  *   RESEND_API_KEY   – API klíč z https://resend.com
- *   ORDER_EMAIL_FROM – odesílatel ověřený v Resend, např. "Lahůdky <objednavky@vasedomena.cz>"
- * Bez nich se objednávka jen zapíše do logu funkce (Netlify → Logs → Functions).
+ *   ORDER_EMAIL_FROM – (volitelné) odesílatel ověřený v Resend; výchozí viz DEFAULT_ORDER_EMAIL_FROM v src/config/site.ts
+ * Bez RESEND_API_KEY se objednávka jen zapíše do logu funkce (Netlify → Logs → Functions).
+ *
+ * Notifikace o nové objednávce chodí na ORDER_NOTIFICATION_EMAIL (src/config/site.ts),
+ * stejná adresa je Reply-To v potvrzení pro zákazníka.
  *
  * Chcete-li použít jinou službu, upravte jen funkci `send` níže.
  */
@@ -39,10 +42,10 @@ ${esc(siteConfig.pickup.shopName)}, ${esc(siteConfig.pickup.street)}, ${esc(site
 
 export async function sendOrderEmails(o: OrderResult): Promise<void> {
   const apiKey = env('RESEND_API_KEY');
-  const from = env('ORDER_EMAIL_FROM');
-  if (!apiKey || !from) return;
+  if (!apiKey) return;
+  const from = env('ORDER_EMAIL_FROM')?.trim() || DEFAULT_ORDER_EMAIL_FROM;
 
-  const shopEmail = siteConfig.contact.email;
+  const shopEmail = ORDER_NOTIFICATION_EMAIL;
 
   await send(apiKey, {
     from,

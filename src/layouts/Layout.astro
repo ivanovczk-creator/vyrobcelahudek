@@ -3,11 +3,20 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import CartBar from '../components/CartBar.astro';
-import { siteConfig } from '../config/site';
+import { DEFAULT_OG_IMAGE, siteConfig } from '../config/site';
+import { absoluteUrl, canonicalFor, serializeJsonLd } from '../lib/seo';
 
 interface Props {
-  title?: string;
-  description?: string;
+  /** Celý <title> stránky (včetně názvu webu) – každá stránka má svůj unikátní. */
+  title: string;
+  description: string;
+  /** Cesta k obrázku pro sdílení (OpenGraph/Twitter); výchozí je /images/og-default.jpg. */
+  image?: string;
+  imageAlt?: string;
+  /** Stránku nenechat indexovat (košík). */
+  noindex?: boolean;
+  /** Strukturovaná data (JSON-LD) – jeden objekt nebo pole objektů. */
+  jsonLd?: object | object[];
   /** Zobrazit plovoucí lištu košíku (na pokladně vypnuto). */
   cartBar?: boolean;
   /** Zobrazit hlavičku s košíkem. */
@@ -16,12 +25,19 @@ interface Props {
 
 const {
   title,
-  description = 'Poctivé lahůdky z Pohořelic bez chemie a glutamátu – chlebíčky, obložené mísy, saláty, pomazánky a bagety. Objednejte online, vyzvedněte čerstvé.',
+  description,
+  image = DEFAULT_OG_IMAGE,
+  imageAlt = `${siteConfig.name} – ${siteConfig.city}: čerstvé chlebíčky a obložené mísy`,
+  noindex = false,
+  jsonLd,
   cartBar = true,
   header = true,
 } = Astro.props;
 
-const fullTitle = title ? `${title} | ${siteConfig.name} – ${siteConfig.city}` : `${siteConfig.name} – ${siteConfig.city}`;
+const canonical = canonicalFor(Astro.url.pathname);
+const imageUrl = absoluteUrl(image);
+const robots = noindex ? 'noindex, nofollow' : 'index, follow';
+const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 ---
 
 <!doctype html>
@@ -29,16 +45,33 @@ const fullTitle = title ? `${title} | ${siteConfig.name} – ${siteConfig.city}`
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
     <meta name="description" content={description} />
+    <meta name="robots" content={robots} />
+    <link rel="canonical" href={canonical} />
     <meta name="theme-color" content="#faf6ee" />
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" />
-    <meta property="og:title" content={fullTitle} />
+
+    <!-- Open Graph -->
+    <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:alt" content={imageAlt} />
     <meta property="og:locale" content="cs_CZ" />
-    <title>{fullTitle}</title>
+    <meta property="og:site_name" content={`${siteConfig.name} – ${siteConfig.city}`} />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageUrl} />
+    <meta name="twitter:image:alt" content={imageAlt} />
+
+    {jsonLdList.map((data) => <script type="application/ld+json" set:html={serializeJsonLd(data)} />)}
   </head>
   <body class="bg-cream-200">
     <div class="mx-auto flex min-h-dvh max-w-3xl flex-col bg-cream-100 sm:shadow-xl sm:shadow-slate-ink/5">
