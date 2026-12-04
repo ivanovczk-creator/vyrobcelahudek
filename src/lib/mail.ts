@@ -47,7 +47,8 @@ export async function sendOrderEmails(o: OrderResult): Promise<void> {
 
   const shopEmail = ORDER_NOTIFICATION_EMAIL;
 
-  await send(apiKey, {
+  // Oba e-maily se odesílají nezávisle: chyba jednoho nesmí zabránit doručení druhého.
+  const shopMail = send(apiKey, {
     from,
     to: [shopEmail],
     reply_to: o.email,
@@ -58,7 +59,7 @@ ${summaryHtml(o)}
 <p>Poznámka: ${o.note ? esc(o.note).replace(/\n/g, '<br>') : '–'}</p>`,
   });
 
-  await send(apiKey, {
+  const customerMail = send(apiKey, {
     from,
     to: [o.email],
     reply_to: shopEmail,
@@ -69,4 +70,8 @@ ${summaryHtml(o)}
 QR kód najdete na stránce po odeslání objednávky.</p>
 <p>V případě dotazů volejte ${esc(siteConfig.contact.phone)}.</p>`,
   });
+
+  const results = await Promise.allSettled([shopMail, customerMail]);
+  const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+  if (failed.length) throw new AggregateError(failed.map((f) => f.reason), 'Odeslání e-mailu selhalo');
 }
