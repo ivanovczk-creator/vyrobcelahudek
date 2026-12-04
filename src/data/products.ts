@@ -13,10 +13,32 @@ export type CategoryId =
   | 'obloz-misy'
   | 'pomazanky-salaty'
   | 'bagety'
-  | 'pochoutky';
+  | 'pochoutky'
+  | 'zakusky'
+  | 'dorty'
+  | 'mini-zakusky'
+  | 'pekarske-vyrobky';
+
+/** Hlavní kategorie (první úroveň): Studená kuchyně / Cukrárna / Pekárna. */
+export type MainCategoryId = 'studena-kuchyne' | 'cukrarna' | 'pekarna';
+
+export interface MainCategory {
+  id: MainCategoryId;
+  name: string;
+  /** Adresa stránky: /kategorie/<slug>/ */
+  slug: string;
+  h1: string;
+  title: string;
+  description: string;
+  intro: string;
+  /** Text, který se zobrazí, dokud v sekci nejsou žádné produkty. */
+  emptyText: string;
+}
 
 export interface Category {
   id: CategoryId;
+  /** Hlavní kategorie, do které podkategorie patří. */
+  main: MainCategoryId;
   name: string;
   /** Adresa stránky kategorie: /kategorie/<slug>/ */
   slug: string;
@@ -44,6 +66,8 @@ export interface Product {
   image: string;
   /** Volitelná poznámka zobrazená v detailu. */
   note?: string;
+  /** Produkt přidaný v administraci (Netlify Blobs); vestavěné produkty z tohoto souboru ho nemají. */
+  custom?: boolean;
 }
 
 /** Číselník alergenů (podle přílohy II nařízení EU č. 1169/2011). */
@@ -75,9 +99,50 @@ export const productImageUrl = (id: string) => `/api/product-image/${id}`;
 
 const TITLE_SUFFIX = 'Výrobce lahůdek – Martin Mezera';
 
+export const mainCategories: MainCategory[] = [
+  {
+    id: 'studena-kuchyne',
+    name: 'Studená kuchyně',
+    slug: 'studena-kuchyne',
+    h1: 'Studená kuchyně z Pohořelic',
+    title: `Studená kuchyně Pohořelice – chlebíčky, mísy, saláty | ${TITLE_SUFFIX}`,
+    description:
+      'Studená kuchyně z Pohořelic: chlebíčky, MINI chlebíčky, obložené mísy, pomazánky, saláty, bagety a pochoutky. Čerstvě na objednávku, online objednávka a osobní odběr v Pohořelicích.',
+    intro:
+      'Chlebíčky, obložené mísy, pomazánky, saláty, bagety i pochoutky připravujeme ručně z čerstvých surovin podle tradičních receptur. Objednejte online a vyzvedněte v Pohořelicích.',
+    emptyText: 'Sortiment studené kuchyně právě doplňujeme.',
+  },
+  {
+    id: 'cukrarna',
+    name: 'Cukrárna',
+    slug: 'cukrarna',
+    h1: 'Cukrárna z Pohořelic – zákusky a dorty',
+    title: `Cukrárna Pohořelice – zákusky a dorty | ${TITLE_SUFFIX}`,
+    description:
+      'Cukrárna z Pohořelic: domácí zákusky, mini zákusky a dorty na objednávku. Online objednávka a osobní odběr v Pohořelicích (okolí Brno-venkov).',
+    intro: 'Zákusky, mini zákusky a dorty na oslavy i na každý den. Vyrábíme čerstvě na objednávku a vyzvednete je v Pohořelicích.',
+    emptyText: 'Sortiment cukrárny právě doplňujeme – brzy tu najdete zákusky, mini zákusky i dorty.',
+  },
+  {
+    id: 'pekarna',
+    name: 'Pekárna',
+    slug: 'pekarna',
+    h1: 'Pekárna z Pohořelic',
+    title: `Pekárna Pohořelice – pekařské výrobky | ${TITLE_SUFFIX}`,
+    description:
+      'Pekárna z Pohořelic: čerstvé pekařské výrobky na objednávku. Online objednávka a osobní odběr v Pohořelicích (okolí Brno-venkov).',
+    intro: 'Čerstvé pekařské výrobky na objednávku. Objednejte online a vyzvedněte osobně v Pohořelicích.',
+    emptyText: 'Sortiment pekárny právě doplňujeme – brzy tu najdete čerstvé pekařské výrobky.',
+  },
+];
+
+export const mainCategoryById = new Map(mainCategories.map((c) => [c.id, c]));
+export const mainCategoryPath = (c: MainCategory) => `/kategorie/${c.slug}/`;
+
 export const categories: Category[] = [
   {
     id: 'chlebicky',
+    main: 'studena-kuchyne',
     name: 'Chlebíčky',
     slug: 'chlebicky',
     h1: 'Chlebíčky z Pohořelic',
@@ -89,6 +154,7 @@ export const categories: Category[] = [
   },
   {
     id: 'mini-chlebicky',
+    main: 'studena-kuchyne',
     name: 'MINI chlebíčky',
     slug: 'mini-chlebicky',
     h1: 'MINI chlebíčky z Pohořelic',
@@ -100,6 +166,7 @@ export const categories: Category[] = [
   },
   {
     id: 'obloz-misy',
+    main: 'studena-kuchyne',
     name: 'Obložené mísy',
     slug: 'oblozene-misy',
     h1: 'Obložené mísy z Pohořelic',
@@ -111,6 +178,7 @@ export const categories: Category[] = [
   },
   {
     id: 'pomazanky-salaty',
+    main: 'studena-kuchyne',
     name: 'Pomazánky a saláty',
     slug: 'pomazanky-a-salaty',
     h1: 'Pomazánky a saláty z Pohořelic',
@@ -122,6 +190,7 @@ export const categories: Category[] = [
   },
   {
     id: 'bagety',
+    main: 'studena-kuchyne',
     name: 'Bagety',
     slug: 'bagety',
     h1: 'Bagety z Pohořelic',
@@ -133,6 +202,7 @@ export const categories: Category[] = [
   },
   {
     id: 'pochoutky',
+    main: 'studena-kuchyne',
     name: 'Pochoutky',
     slug: 'pochoutky',
     h1: 'Pochoutky z Pohořelic',
@@ -142,10 +212,70 @@ export const categories: Category[] = [
     intro:
       'Obložená a lahůdková vejce jako chutný doplněk k mísám a chlebíčkům na vaši oslavu. Vyrábíme čerstvě na objednávku.',
   },
+  {
+    id: 'zakusky',
+    main: 'cukrarna',
+    name: 'Zákusky',
+    slug: 'zakusky',
+    h1: 'Zákusky z Pohořelic',
+    title: `Zákusky Pohořelice | ${TITLE_SUFFIX}`,
+    description:
+      'Domácí zákusky z Pohořelic na oslavy i k odpolední kávě. Čerstvě na objednávku, online objednávka a osobní odběr v Pohořelicích.',
+    intro: 'Domácí zákusky pro oslavy i k odpolední kávě. Vyrábíme je čerstvé na objednávku.',
+  },
+  {
+    id: 'dorty',
+    main: 'cukrarna',
+    name: 'Dorty',
+    slug: 'dorty',
+    h1: 'Dorty z Pohořelic',
+    title: `Dorty Pohořelice | ${TITLE_SUFFIX}`,
+    description:
+      'Dorty na objednávku z Pohořelic – narozeninové, svatební i na firemní akce. Online objednávka a osobní odběr v Pohořelicích.',
+    intro: 'Dorty na narozeniny, svatby i firemní oslavy. Vyrábíme je na objednávku podle vašeho přání.',
+  },
+  {
+    id: 'mini-zakusky',
+    main: 'cukrarna',
+    name: 'Mini zákusky',
+    slug: 'mini-zakusky',
+    h1: 'Mini zákusky z Pohořelic',
+    title: `Mini zákusky Pohořelice | ${TITLE_SUFFIX}`,
+    description:
+      'Mini zákusky na jedno sousto z Pohořelic na oslavy, svatby a firemní akce. Čerstvě na objednávku, osobní odběr v Pohořelicích.',
+    intro: 'Malé zákusky na jedno sousto – ideální na oslavy, svatby a firemní akce.',
+  },
+  {
+    id: 'pekarske-vyrobky',
+    main: 'pekarna',
+    name: 'Pekařské výrobky',
+    slug: 'pekarske-vyrobky',
+    h1: 'Pekařské výrobky z Pohořelic',
+    title: `Pekařské výrobky Pohořelice | ${TITLE_SUFFIX}`,
+    description:
+      'Čerstvé pekařské výrobky z Pohořelic na objednávku. Online objednávka a osobní odběr v Pohořelicích.',
+    intro: 'Čerstvé pekařské výrobky na objednávku. Objednejte online a vyzvedněte v Pohořelicích.',
+  },
 ];
 
 export const categoryById = new Map(categories.map((c) => [c.id, c]));
 export const categoryPath = (c: Category) => `/kategorie/${c.slug}/`;
+
+/** Hlavní kategorie, do které patří podkategorie (a tedy i produkt). */
+export const mainOfCategory = (id: CategoryId): MainCategoryId => categoryById.get(id)?.main ?? 'studena-kuchyne';
+export const mainOfProduct = (p: Pick<Product, 'category'>): MainCategoryId => mainOfCategory(p.category);
+
+/** Podkategorie jedné hlavní kategorie (v pořadí definice). */
+export const subcategoriesOf = (main: MainCategoryId) => categories.filter((c) => c.main === main);
+
+/** Seřadí produkty podle pořadí podkategorií (vestavěné i přidané v administraci); jinak zachová pořadí. */
+export function sortByCategory<T extends Pick<Product, 'category'>>(items: readonly T[]): T[] {
+  const order = new Map(categories.map((c, i) => [c.id, i]));
+  return [...items].sort((a, b) => (order.get(a.category) ?? 99) - (order.get(b.category) ?? 99));
+}
+
+/** Zástupná fotka pro produkty bez nahrané fotky (typicky přidané v administraci). */
+export const PLACEHOLDER_IMAGE = '/images/products/placeholder.svg';
 
 export const products: Product[] = [
   // ───────── Chlebíčky ─────────
@@ -392,5 +522,9 @@ export const products: Product[] = [
 
 export const productById = new Map(products.map((p) => [p.id, p]));
 
+/** Celé koruny bez desetinných míst (35 Kč), jinak vždy na haléře (42,50 Kč). */
 export const formatPrice = (value: number) =>
-  `${new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 2 }).format(value)}\u00a0Kč`;
+  `${new Intl.NumberFormat('cs-CZ', {
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(value)}\u00a0Kč`;

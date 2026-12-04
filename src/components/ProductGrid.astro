@@ -3,24 +3,72 @@ import ProductTile from './ProductTile.astro';
 import ProductSheet from './ProductSheet.astro';
 import type { Product } from '../data/products';
 
-interface Props {
+export interface ProductGroup {
+  /** Nadpis skupiny (H2); bez nadpisu se mřížka vykreslí jen jako seznam. */
+  heading?: string;
+  /** Odkaz u nadpisu (stránka hlavní kategorie). */
+  href?: string;
   items: readonly Product[];
-  /** První fotka dostane fetchpriority=high (stránky kategorií, kde je mřížka nad ohybem). */
-  priorityFirst?: boolean;
 }
 
-const { items, priorityFirst = false } = Astro.props;
+interface Props {
+  /** Skupiny produktů (např. podle hlavní kategorie na úvodní stránce). */
+  groups: readonly ProductGroup[];
+  /** První fotka dostane fetchpriority=high (stránky kategorií, kde je mřížka nad ohybem). */
+  priorityFirst?: boolean;
+  /** Text, který se zobrazí, když ve výpisu zatím nejsou žádné produkty. */
+  emptyText?: string;
+  /** Odkaz pod prázdnou hláškou (např. zpět na nabídku). */
+  emptyLink?: { href: string; label: string };
+}
+
+const { groups, priorityFirst = false, emptyText, emptyLink } = Astro.props;
+const all = groups.flatMap((g) => g.items);
+let index = 0;
 ---
 
-<ul class="grid scroll-mt-32 grid-cols-2 gap-3 px-3 pt-4 md:grid-cols-3 md:gap-5 md:px-0 md:pt-6 lg:grid-cols-4" id="product-grid">
-  {
-    items.map((p, i) => (
-      <li class="flex">
-        <ProductTile product={p} eager={i < 2} priority={priorityFirst && i === 0} />
-      </li>
+{
+  all.length === 0 ? (
+    <div class="mx-3 mt-6 rounded-2xl border border-cream-300 bg-white p-8 text-center md:mx-0 md:mt-8" role="status">
+      <p class="text-lg font-semibold">{emptyText ?? 'Sortiment právě doplňujeme.'}</p>
+      <p class="mt-1 text-slate-soft">Podívejte se zatím na ostatní nabídku nebo se k nám brzy vraťte.</p>
+      {emptyLink && (
+        <a href={emptyLink.href} class="btn-primary mt-5">
+          {emptyLink.label}
+        </a>
+      )}
+    </div>
+  ) : (
+    groups.map((group) => (
+      <section class="scroll-mt-32" aria-label={group.heading ? undefined : 'Produkty'}>
+        {group.heading && (
+          <h2 class="px-4 pt-8 font-serif text-2xl font-bold md:px-0 md:pt-10">
+            {group.href ? (
+              <a href={group.href} class="hover:text-wine-700">
+                {group.heading}
+              </a>
+            ) : (
+              group.heading
+            )}
+          </h2>
+        )}
+        <ul class="grid grid-cols-2 gap-3 px-3 pt-4 md:grid-cols-3 md:gap-5 md:px-0 md:pt-6 lg:grid-cols-4">
+          {group.items.map((p) => {
+            const i = index++;
+            return (
+              <li class="flex">
+                <ProductTile product={p} eager={i < 2} priority={priorityFirst && i === 0} />
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     ))
-  }
-</ul>
+  )
+}
+
+<!-- Aktuální data zobrazených produktů: košík a detail s nimi pracují i pro produkty přidané v administraci. -->
+<script type="application/json" id="catalog-data" set:html={JSON.stringify(all).replace(/</g, '\\u003c')} />
 
 <ProductSheet />
 

@@ -1,21 +1,30 @@
 ---
 import { siteConfig } from '../config/site';
-import { categories, categoryPath } from '../data/products';
+import { categoryPath, mainCategories, mainCategoryPath, subcategoriesOf } from '../data/products';
 const { operator } = siteConfig;
 ---
 
 <footer class="mt-12 border-t border-cream-300 px-4 py-8 text-sm text-slate-soft">
   <nav aria-label="Sortiment" class="mb-5">
     <p class="mb-2 font-semibold text-slate-ink">Sortiment</p>
-    <ul class="flex flex-wrap gap-x-5 gap-y-2 font-medium">
+    <div class="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
       {
-        categories.map((c) => (
-          <li>
-            <a class="hover:text-wine-700" href={categoryPath(c)}>{c.name}</a>
-          </li>
+        mainCategories.map((m) => (
+          <div>
+            <p class="mb-1.5 font-semibold text-slate-ink">
+              <a class="hover:text-wine-700" href={mainCategoryPath(m)}>{m.name}</a>
+            </p>
+            <ul class="flex flex-wrap gap-x-5 gap-y-1.5 font-medium">
+              {subcategoriesOf(m.id).map((c) => (
+                <li>
+                  <a class="hover:text-wine-700" href={categoryPath(c)}>{c.name}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
         ))
       }
-    </ul>
+    </div>
   </nav>
   <nav aria-label="Informace" class="flex flex-wrap gap-x-5 gap-y-2 font-medium">
     <a class="hover:text-wine-700" href="/kontakt">Kontakt &amp; O nás</a>

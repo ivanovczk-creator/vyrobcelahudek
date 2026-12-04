@@ -2,16 +2,30 @@
 import Layout from '../layouts/Layout.astro';
 import CategoryNav from '../components/CategoryNav.astro';
 import ProductGrid from '../components/ProductGrid.astro';
-import { categories, categoryPath, products } from '../data/products';
+import { categories, categoryPath, mainCategories, mainCategoryPath, mainOfProduct } from '../data/products';
+import { getCatalogSafe } from '../lib/catalog';
 import { orderConfig } from '../config/site';
 import { localBusinessJsonLd, productListJsonLd } from '../lib/seo';
 
+// Ceny a produkty přidané v administraci se čtou při každém požadavku (Netlify Blobs) – změna je vidět hned.
+export const prerender = false;
+
+const products = await getCatalogSafe();
+const withProducts = mainCategories
+  .map((m) => ({ main: m, items: products.filter((p) => mainOfProduct(p) === m.id) }))
+  .filter((g) => g.items.length > 0);
+// Nadpisy sekcí jen tehdy, když je sekcí s produkty víc.
+const groups = withProducts.map((g) => ({
+  heading: withProducts.length > 1 ? g.main.name : undefined,
+  href: withProducts.length > 1 ? mainCategoryPath(g.main) : undefined,
+  items: g.items,
+}));
 ---
 
 <Layout
   title="Chlebíčky a obložené mísy Pohořelice | Výrobce lahůdek"
   description="Čerstvé domácí chlebíčky, obložené mísy, mini chlebíčky a bagety z Pohořelic. Online objednávka a osobní odběr v Pohořelicích (okolí Židlochovice, Rajhrad, Ivančice, Hustopeče, Brno-venkov)."
-  jsonLd={[localBusinessJsonLd(), productListJsonLd()]}
+  jsonLd={[localBusinessJsonLd(), productListJsonLd({ items: products })]}
 >
   <!-- Hero: vycentrované logo, H1, podtitulek a nenápadný řádek s informacemi -->
   <section
@@ -43,8 +57,8 @@ import { localBusinessJsonLd, productListJsonLd } from '../lib/seo';
     </div>
   </section>
 
-  <CategoryNav active="all" />
-  <ProductGrid items={products} />
+  <CategoryNav main="all" />
+  <ProductGrid {groups} />
 
   <!-- Lokální SEO: informační blok pod katalogem -->
   <section class="mx-3 mt-10 rounded-2xl border border-cream-300 bg-white p-5 md:mx-0 md:mt-14 md:p-8" aria-labelledby="lokalni-h">

@@ -1,0 +1,14 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+// Na serveru, aby šlo na stránku přepsat neexistující adresy kategorií (viz kategorie/[slug].astro).
+export const prerender = false;
+---
+
+<Layout title="Stránka nenalezena | Výrobce lahůdek Pohořelice" description="Požadovaná stránka neexistuje." noindex>
+  <section class="px-4 py-16 text-center md:px-0">
+    <h1 class="font-serif text-4xl font-bold">Stránka nenalezena</h1>
+    <p class="mt-3 text-slate-soft">Tuhle stránku jsme nenašli. Zkuste se vrátit do nabídky.</p>
+    <a href="/" class="btn-primary mt-6">Zpět do obchodu</a>
+  </section>
+</Layout>

@@ -1,5 +1,15 @@
 import { SITE_URL, DEFAULT_OG_IMAGE, serviceArea, siteConfig } from '../config/site';
-import { categories, categoryPath, products, type Category, type Product } from '../data/products';
+import {
+  categories,
+  categoryPath,
+  mainCategoryById,
+  mainCategoryPath,
+  productImageUrl,
+  products,
+  type Category,
+  type MainCategory,
+  type Product,
+} from '../data/products';
 
 /** Absolutní URL pro cestu v rámci webu. */
 export const absoluteUrl = (path: string) => new URL(path, SITE_URL).href;
@@ -24,7 +34,7 @@ export function localBusinessJsonLd() {
     logo: absoluteUrl('/images/logo.webp'),
     telephone: contact.phone.replace(/\s/g, ''),
     email: operator.email,
-    servesCuisine: 'Česká studená kuchyně, chlebíčky, obložené mísy',
+    servesCuisine: 'Česká studená kuchyně, chlebíčky, obložené mísy, zákusky, pekařské výrobky',
     priceRange: '$$',
     address: {
       '@type': 'PostalAddress',
@@ -74,7 +84,7 @@ export function productListJsonLd(options: { name?: string; items?: readonly Pro
         sku: p.id,
         category: categoryName.get(p.category),
         description: `Složení: ${p.ingredients}.`,
-        image: absoluteUrl(p.image),
+        image: absoluteUrl(p.custom ? productImageUrl(p.id) : p.image),
         brand: { '@type': 'Brand', name: siteConfig.name },
         offers: {
           '@type': 'Offer',
@@ -89,24 +99,26 @@ export function productListJsonLd(options: { name?: string; items?: readonly Pro
   };
 }
 
-/** ItemList produktů jedné kategorie. */
-export function categoryJsonLd(category: Category, items: readonly Product[]) {
+/** ItemList produktů jedné (pod)kategorie. */
+export function categoryJsonLd(category: Category | MainCategory, items: readonly Product[], path: string) {
   return productListJsonLd({
     name: `${category.name} – Výrobce lahůdek Pohořelice`,
     items,
-    pageUrl: absoluteUrl(categoryPath(category)),
+    pageUrl: absoluteUrl(path),
   });
 }
 
-/** Drobečková navigace: Nabídka › Kategorie. */
-export function categoryBreadcrumbJsonLd(category: Category) {
+/** Drobečková navigace: Nabídka › Hlavní kategorie [› Podkategorie]. */
+export function categoryBreadcrumbJsonLd(category: Category | MainCategory) {
+  const crumbs: { name: string; url: string }[] = [{ name: 'Nabídka', url: `${SITE_URL}/` }];
+  const main = 'main' in category ? mainCategoryById.get(category.main) : category;
+  if (main) crumbs.push({ name: main.name, url: absoluteUrl(mainCategoryPath(main)) });
+  if ('main' in category) crumbs.push({ name: category.name, url: absoluteUrl(categoryPath(category)) });
+
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Nabídka', item: `${SITE_URL}/` },
-      { '@type': 'ListItem', position: 2, name: category.name, item: absoluteUrl(categoryPath(category)) },
-    ],
+    itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: c.url })),
   };
 }
 

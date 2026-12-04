@@ -162,6 +162,7 @@ const { pickup } = siteConfig;
 <script>
   import { changeQty, clearCart, getSummary, onCartChange, setQty } from '../lib/cart';
   import { formatPrice } from '../data/products';
+  import { BOX_EXPLANATION } from '../lib/pricing';
   import { formatDateCz, pickupBounds, pickupDateProblem } from '../lib/dates';
   import { haptic } from '../lib/haptics';
   import type { OrderResult } from '../lib/order';
@@ -242,8 +243,26 @@ const { pickup } = siteConfig;
     return b;
   }
 
+  /** Automatická krabice ke studené kuchyni: bez tlačítek pro úpravu, odebere se sama s poslední položkou studené kuchyně. */
+  function boxRow(box: NonNullable<ReturnType<typeof getSummary>['box']>) {
+    const li = el('li', 'flex flex-wrap items-center gap-x-3 gap-y-2 py-3');
+    li.dataset.box = 'true';
+
+    const info = el('div', 'min-w-0 flex-1 basis-40');
+    const title = el('p', 'font-semibold leading-snug', box.name);
+    title.append(' ', el('span', 'ml-1 rounded-full bg-cream-200 px-2 py-0.5 text-xs font-semibold text-slate-soft', 'automaticky'));
+    info.append(title, el('p', 'text-sm text-slate-soft', `${BOX_EXPLANATION} · ${formatPrice(box.unitPrice)} / ks`));
+
+    const qty = el('p', 'min-w-7 px-3 text-center font-bold tabular-nums', `${box.qty}×`);
+    qty.setAttribute('aria-label', `${box.qty} ks, množství se počítá automaticky`);
+    const sum = el('p', 'w-20 text-right font-bold', formatPrice(box.lineTotal));
+
+    li.append(info, qty, sum);
+    return li;
+  }
+
   function renderCart() {
-    const { lines, total } = getSummary();
+    const { lines, box, total } = getSummary();
     document.querySelectorAll('[data-total]').forEach((n) => (n.textContent = formatPrice(total)));
 
     linesEl.replaceChildren(
@@ -267,6 +286,7 @@ const { pickup } = siteConfig;
         li.append(info, stepper, sum, remove);
         return li;
       }),
+      ...(box ? [boxRow(box)] : []),
     );
 
     // Po odeslání objednávky nepřepínáme zpět na prázdný košík.
@@ -385,7 +405,15 @@ const { pickup } = siteConfig;
   onCartChange(renderCart);
 
   // Prázdný košík + existující poslední objednávka → znovu ukážeme potvrzení a QR (např. po refreshi).
-  if (getSummary().count === 0) {
+  // (V košíku může být produkt přidaný v administraci, který zatím nezná mezipaměť – tehdy potvrzení neukazujeme.)
+  const rawCart = (() => {
+    try {
+      return localStorage.getItem('lahudky-cart-v1') ?? '{}';
+    } catch {
+      return '{}';
+    }
+  })();
+  if (getSummary().count === 0 && rawCart === '{}') {
     try {
       const raw = localStorage.getItem(LAST_ORDER_KEY);
       if (raw) void showConfirmation(JSON.parse(raw) as OrderResult);

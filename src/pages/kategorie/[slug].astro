@@ -2,39 +2,77 @@
 import Layout from '../../layouts/Layout.astro';
 import CategoryNav from '../../components/CategoryNav.astro';
 import ProductGrid from '../../components/ProductGrid.astro';
-import { categories, products, type Category } from '../../data/products';
+import {
+  categories,
+  categoryPath,
+  mainCategories,
+  mainCategoryById,
+  mainCategoryPath,
+  mainOfProduct,
+  sortByCategory,
+} from '../../data/products';
+import { getCatalogSafe } from '../../lib/catalog';
 import { categoryBreadcrumbJsonLd, categoryJsonLd } from '../../lib/seo';
 
-export function getStaticPaths() {
-  return categories.map((category) => ({
-    params: { slug: category.slug },
-    props: { category },
-  }));
+// Ceny a produkty přidané v administraci se čtou při každém požadavku (Netlify Blobs) – změna je vidět hned.
+// Adresy stránek (hlavní kategorie i podkategorie) jsou ve sitemapě uvedeny ručně (astro.config.mjs).
+export const prerender = false;
+
+const slug = Astro.params.slug ?? '';
+const mainCategory = mainCategories.find((c) => c.slug === slug);
+const subCategory = categories.find((c) => c.slug === slug);
+
+if (!mainCategory && !subCategory) {
+  return Astro.rewrite('/404');
 }
 
-interface Props {
-  category: Category;
-}
+const category = (subCategory ?? mainCategory)!;
+const main = mainCategoryById.get(subCategory ? subCategory.main : mainCategory!.id)!;
+const path = subCategory ? categoryPath(subCategory) : mainCategoryPath(main);
 
-const { category } = Astro.props;
-const items = products.filter((p) => p.category === category.id);
+const catalog = await getCatalogSafe();
+const items = subCategory
+  ? catalog.filter((p) => p.category === subCategory.id)
+  : sortByCategory(catalog.filter((p) => mainOfProduct(p) === main.id));
+
+const emptyText = subCategory
+  ? `Sortiment v kategorii ${subCategory.name} právě doplňujeme.`
+  : main.emptyText;
 ---
 
 <Layout
   title={category.title}
   description={category.description}
-  jsonLd={[categoryJsonLd(category, items), categoryBreadcrumbJsonLd(category)]}
+  jsonLd={[
+    ...(items.length > 0 ? [categoryJsonLd(category, items, path)] : []),
+    categoryBreadcrumbJsonLd(category),
+  ]}
 >
   <section class="px-4 pt-6 text-center md:px-0 md:pt-10">
     <nav aria-label="Drobečková navigace" class="text-sm text-slate-soft">
       <a href="/" class="underline decoration-slate-ink/30 underline-offset-2 hover:text-wine-700">Nabídka</a>
       <span aria-hidden="true" class="mx-1.5 opacity-50">›</span>
-      <span>{category.name}</span>
+      {
+        subCategory ? (
+          <>
+            <a href={mainCategoryPath(main)} class="underline decoration-slate-ink/30 underline-offset-2 hover:text-wine-700">{main.name}</a>
+            <span aria-hidden="true" class="mx-1.5 opacity-50">›</span>
+            <span>{subCategory.name}</span>
+          </>
+        ) : (
+          <span>{main.name}</span>
+        )
+      }
     </nav>
     <h1 class="mt-3 font-serif text-3xl font-bold leading-[1.1] tracking-tight sm:text-4xl md:text-5xl">{category.h1}</h1>
     <p class="mx-auto mt-3 max-w-xl text-base leading-relaxed text-slate-soft md:text-lg">{category.intro}</p>
   </section>
 
-  <CategoryNav active={category.id} />
-  <ProductGrid items={items} priorityFirst />
+  <CategoryNav main={main.id} sub={subCategory?.id} />
+  <ProductGrid
+    groups={[{ items }]}
+    priorityFirst
+    emptyText={emptyText}
+    emptyLink={{ href: subCategory ? mainCategoryPath(main) : '/', label: subCategory ? `Zpět na ${main.name}` : 'Zobrazit celou nabídku' }}
+  />
 </Layout>

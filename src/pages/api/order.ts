@@ -1,4 +1,6 @@
 import type { APIRoute } from 'astro';
+import type { Product } from '../../data/products';
+import { getCatalogMap } from '../../lib/catalog';
 import { sendOrderEmails } from '../../lib/mail';
 import { buildOrder, validateOrder } from '../../lib/order';
 import { getBlockedDates } from '../../lib/storage';
@@ -22,19 +24,21 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ ok: false, errors: { _: 'Neplatný požadavek.' } }, 400);
   }
 
-  // Termíny zablokované v administraci – kontrola na serveru, aby ji nešlo obejít úpravou stránky.
+  // Blokované termíny a aktuální katalog (ceny + produkty přidané v administraci) se berou vždy ze serverového
+  // úložiště, aby je nešlo obejít úpravou stránky – a aby objednávka nikdy nepoužila zastaralé ceny.
   let blockedDates: string[];
+  let catalog: Map<string, Product>;
   try {
-    blockedDates = await getBlockedDates();
+    [blockedDates, catalog] = await Promise.all([getBlockedDates(), getCatalogMap()]);
   } catch (err) {
-    console.error('[ORDER] nepodařilo se načíst blokované termíny:', err);
+    console.error('[ORDER] nepodařilo se načíst blokované termíny / katalog:', err);
     return json({ ok: false, errors: { _: 'Objednávku se teď nepodařilo ověřit. Zkuste to prosím za chvíli.' } }, 503);
   }
 
-  const result = validateOrder(raw, blockedDates);
+  const result = validateOrder(raw, catalog, blockedDates);
   if (!result.ok) return json({ ok: false, errors: result.errors }, 400);
 
-  const order = buildOrder(result.data);
+  const order = buildOrder(result.data, catalog);
 
   // Záloha: objednávka je vždy v logu funkce (Netlify → Logs → Functions).
   console.log('[ORDER]', JSON.stringify(order));

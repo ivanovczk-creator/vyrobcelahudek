@@ -5,12 +5,36 @@ import tailwindcss from '@tailwindcss/vite';
 import netlify from '@astrojs/netlify';
 import sitemap from '@astrojs/sitemap';
 
+const SITE = 'https://vyrobcelahudek.cz';
+
+// Úvodní stránka a stránky kategorií se vykreslují na serveru (aktuální ceny z administrace),
+// proto je do sitemapy přidáváme ručně. Slugy odpovídají `src/data/products.ts`.
+const dynamicPages = [
+  '/',
+  // hlavní kategorie
+  'studena-kuchyne',
+  'cukrarna',
+  'pekarna',
+  // podkategorie
+  'chlebicky',
+  'mini-chlebicky',
+  'oblozene-misy',
+  'pomazanky-a-salaty',
+  'bagety',
+  'pochoutky',
+  'zakusky',
+  'dorty',
+  'mini-zakusky',
+  'pekarske-vyrobky',
+].map((p) => (p === '/' ? `${SITE}/` : `${SITE}/kategorie/${p}/`));
+
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://vyrobcelahudek.cz',
+  site: SITE,
 
   integrations: [
     sitemap({
+      customPages: dynamicPages,
       // Košík se neindexuje, proto ho ve sitemapě nechceme.
       filter: (page) => {
         const path = new URL(page).pathname;

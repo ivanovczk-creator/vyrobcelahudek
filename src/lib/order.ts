@@ -1,6 +1,7 @@
 import { orderConfig, paymentConfig } from '../config/site';
-import { productById } from '../data/products';
+import type { Product } from '../data/products';
 import { pickupDateProblem, todayISO } from './dates';
+import { boxLineFor } from './pricing';
 import { buildSpayd, generateVariableSymbol } from './spayd';
 
 /** Co posílá prohlížeč na /api/order. */
@@ -47,7 +48,11 @@ export type ValidationResult =
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 /** lockedDates = termíny zablokované v administraci (načtené na serveru z úložiště). */
-export function validateOrder(raw: unknown, blockedDates: readonly string[] = []): ValidationResult {
+export function validateOrder(
+  raw: unknown,
+  catalog: ReadonlyMap<string, Product>,
+  blockedDates: readonly string[] = [],
+): ValidationResult {
   const errors: Record<string, string> = {};
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
 
@@ -62,7 +67,7 @@ export function validateOrder(raw: unknown, blockedDates: readonly string[] = []
     for (const it of r.items) {
       const id = str((it as any)?.id, 100);
       const qty = (it as any)?.qty;
-      if (!productById.has(id) || seen.has(id) || !Number.isInteger(qty) || qty < 1 || qty > 99) {
+      if (!catalog.has(id) || seen.has(id) || !Number.isInteger(qty) || qty < 1 || qty > 99) {
         errors.items = 'Košík obsahuje neplatnou položku.';
         break;
       }
@@ -100,13 +105,24 @@ export function validateOrder(raw: unknown, blockedDates: readonly string[] = []
   return { ok: true, data: { items, name, phone, email, note, date, time, consent: true } };
 }
 
-/** Přepočítá ceny ze serverových dat (ceně z prohlížeče se nevěří) a vygeneruje VS + SPAYD. */
-export function buildOrder(data: OrderRequest): OrderResult {
-  const lines: OrderLine[] = data.items.map(({ id, qty }) => {
-    const p = productById.get(id)!;
-    return { id, name: p.name, qty, unitPrice: p.price, lineTotal: p.price * qty };
-  });
-  const total = lines.reduce((s, l) => s + l.lineTotal, 0);
+/**
+ * Přepočítá ceny ze serverového katalogu (výchozí produkty + úpravy z administrace; ceně z prohlížeče se nevěří),
+ * přidá automatickou krabici ke studené kuchyni a vygeneruje VS + SPAYD.
+ */
+export function buildOrder(data: OrderRequest, catalog: ReadonlyMap<string, Product>): OrderResult {
+  const products = data.items.map(({ id, qty }) => ({ product: catalog.get(id)!, qty }));
+  const lines: OrderLine[] = products.map(({ product: p, qty }) => ({
+    id: p.id,
+    name: p.name,
+    qty,
+    unitPrice: p.price,
+    lineTotal: Math.round(p.price * qty * 100) / 100,
+  }));
+
+  const box = boxLineFor(products);
+  if (box) lines.push({ id: box.id, name: box.name, qty: box.qty, unitPrice: box.unitPrice, lineTotal: box.lineTotal });
+
+  const total = Math.round(lines.reduce((s, l) => s + l.lineTotal, 0) * 100) / 100;
   const vs = generateVariableSymbol(todayISO());
 
   const spayd = buildSpayd({

@@ -42,7 +42,7 @@
     </div>
 
     <dl class="space-y-3 text-sm leading-relaxed">
-      <div>
+      <div id="sheet-ingredients-wrap">
         <dt class="font-semibold">Složení</dt>
         <dd id="sheet-ingredients" class="text-slate-soft"></dd>
       </div>
@@ -88,8 +88,8 @@
 </div>
 
 <script>
-  import { ALLERGENS, formatPrice, productById, productImageUrl, type Product } from '../data/products';
-  import { getQty, setQty } from '../lib/cart';
+  import { ALLERGENS, formatPrice, productImageUrl, type Product } from '../data/products';
+  import { getProduct, getQty, setQty } from '../lib/cart';
   import { haptic } from '../lib/haptics';
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -119,7 +119,7 @@
   }
 
   function open(id: string, from: HTMLElement) {
-    const p = productById.get(id);
+    const p = getProduct(id);
     if (!p) return;
     current = p;
     opener = from;
@@ -131,10 +131,14 @@
     img.alt = p.name;
     $('sheet-title').textContent = p.name;
     $('sheet-price').textContent = formatPrice(p.price);
-    $('sheet-ingredients').textContent = p.ingredients.charAt(0).toUpperCase() + p.ingredients.slice(1) + '.';
+    $('sheet-ingredients-wrap').hidden = !p.ingredients;
+    $('sheet-ingredients').textContent = p.ingredients ? p.ingredients.charAt(0).toUpperCase() + p.ingredients.slice(1) + '.' : '';
+    // U produktů přidaných v administraci prázdný seznam neznamená „bez alergenů“.
     $('sheet-allergens').textContent = p.allergens.length
       ? p.allergens.map((n) => `${n} – ${ALLERGENS[n]}`).join(', ')
-      : 'Neobsahuje alergeny.';
+      : p.custom
+        ? 'Informace o alergenech vám rádi sdělíme na vyžádání.'
+        : 'Neobsahuje alergeny.';
     $('sheet-note-wrap').hidden = !p.note;
     $('sheet-note').textContent = p.note ?? '';
 

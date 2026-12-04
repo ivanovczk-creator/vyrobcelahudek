@@ -1,17 +1,18 @@
 import type { APIRoute } from 'astro';
-import { productById } from '../../../data/products';
+import { PLACEHOLDER_IMAGE, productById } from '../../../data/products';
 import { getBinary } from '../../../lib/storage';
 
 export const prerender = false;
 
 /**
  * Veřejná fotka produktu. Pokud admin nahrál novou fotku (Netlify Blobs, store `product-images`),
- * vrátí ji; jinak přesměruje na původní statický soubor /images/products/<id>.webp.
+ * vrátí ji; jinak přesměruje na původní statický soubor /images/products/<id>.webp
+ * (produkty přidané v administraci bez fotky dostanou zástupný obrázek).
  */
 export const GET: APIRoute = async ({ params, url }) => {
   const id = params.id ?? '';
   const product = productById.get(id);
-  if (!product) return new Response('Not found', { status: 404 });
+  if (!product && !/^[a-z0-9][a-z0-9_-]{0,100}$/i.test(id)) return new Response('Not found', { status: 404 });
 
   // Krátká cache v prohlížeči i na CDN – nová fotka se projeví do minuty.
   const cache = {
@@ -27,6 +28,7 @@ export const GET: APIRoute = async ({ params, url }) => {
   }
 
   if (!data) {
+    if (!product) return new Response(null, { status: 302, headers: { Location: PLACEHOLDER_IMAGE, ...cache } });
     // ?s=sm = menší náhled (480 px) pro karty v katalogu; bez parametru plná fotka (800 px).
     const location = url.searchParams.get('s') === 'sm' ? product.image.replace('/products/', '/products/sm/') : product.image;
     return new Response(null, { status: 302, headers: { Location: location, ...cache } });

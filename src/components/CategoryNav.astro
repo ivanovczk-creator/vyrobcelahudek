@@ -1,33 +1,56 @@
 ---
-import { categories, categoryPath } from '../data/products';
+import {
+  mainCategories,
+  mainCategoryPath,
+  categoryPath,
+  subcategoriesOf,
+  type CategoryId,
+  type MainCategoryId,
+} from '../data/products';
 
 interface Props {
-  /** `all` (úvodní stránka) nebo id kategorie. */
-  active: string;
+  /** Aktivní hlavní kategorie: `all` (úvodní stránka) nebo id hlavní kategorie. */
+  main: 'all' | MainCategoryId;
+  /** Aktivní podkategorie (na stránce podkategorie); na stránce hlavní kategorie nevyplněno. */
+  sub?: CategoryId;
 }
 
-const { active } = Astro.props;
+const { main, sub } = Astro.props;
 
 // Obyčejné odkazy <a> na samostatné stránky – fungují i bez JavaScriptu a prolezou je vyhledávače.
-const tabs = [
+const mainTabs = [
   { id: 'all', name: 'Vše', href: '/' },
-  ...categories.map((c) => ({ id: c.id, name: c.name, href: categoryPath(c) })),
+  ...mainCategories.map((c) => ({ id: c.id, name: c.name, href: mainCategoryPath(c) })),
 ];
+
+const activeMain = mainCategories.find((c) => c.id === main);
+const subTabs = activeMain
+  ? [
+      { id: 'all', name: `Vše: ${activeMain.name}`, href: mainCategoryPath(activeMain) },
+      ...subcategoriesOf(activeMain.id).map((c) => ({ id: c.id, name: c.name, href: categoryPath(c) })),
+    ]
+  : [];
+
+const mainCls =
+  'block whitespace-nowrap rounded-full border border-slate-ink/20 bg-white px-4 py-2 text-sm font-semibold transition duration-150 hover:border-wine-700/50 active:scale-[0.96] data-[active=true]:border-wine-700 data-[active=true]:bg-wine-700 data-[active=true]:text-white data-[active=true]:shadow-md data-[active=true]:shadow-wine-700/30 md:px-5 md:py-2.5 md:text-[0.95rem]';
+const subCls =
+  'block whitespace-nowrap rounded-full border border-transparent bg-cream-200/70 px-3.5 py-1.5 text-[0.8125rem] font-semibold text-slate-ink/80 transition duration-150 hover:border-wine-700/40 hover:bg-white active:scale-[0.96] data-[active=true]:border-wine-700 data-[active=true]:bg-white data-[active=true]:text-wine-700 md:px-4 md:py-2 md:text-sm';
 ---
 
-<!-- Sticky lišta kategorií (pod sticky hlavičkou; na tabletu statická, ať se nezalamuje do dvou sticky řádků) -->
+<!-- Sticky lišta kategorií: nahoře hlavní kategorie, pod ní podkategorie zvolené sekce -->
 <nav
   aria-label="Kategorie"
   class="sticky top-16 z-30 mt-3 border-b border-cream-300/80 bg-cream-100/90 backdrop-blur-md md:static md:mt-6 md:border-0 md:bg-transparent md:backdrop-blur-none lg:sticky lg:top-16 lg:z-30 lg:-mx-8 lg:border-b lg:bg-cream-100/90 lg:px-8 lg:backdrop-blur-md"
 >
-  <ul class="no-scrollbar flex gap-2 overflow-x-auto px-4 py-2.5 md:flex-wrap md:overflow-visible md:px-0 md:py-1 lg:py-3">
+  <ul class="no-scrollbar flex gap-2 overflow-x-auto px-4 py-2.5 md:flex-wrap md:overflow-visible md:px-0 md:py-1 lg:py-3" data-nav-row>
     {
-      tabs.map((t) => (
+      mainTabs.map((t) => (
         <li class="shrink-0">
           <a
             href={t.href}
-            aria-current={t.id === active ? 'page' : undefined}
-            class="block whitespace-nowrap rounded-full border border-slate-ink/20 bg-white px-4 py-2 text-sm font-semibold transition duration-150 hover:border-wine-700/50 active:scale-[0.96] aria-[current=page]:border-wine-700 aria-[current=page]:bg-wine-700 aria-[current=page]:text-white aria-[current=page]:shadow-md aria-[current=page]:shadow-wine-700/30 md:px-5 md:py-2.5 md:text-[0.95rem]"
+            data-active={t.id === main ? 'true' : undefined}
+            aria-current={t.id === main && !sub ? 'page' : undefined}
+            class={mainCls}
           >
             {t.name}
           </a>
@@ -35,13 +58,30 @@ const tabs = [
       ))
     }
   </ul>
+  {
+    subTabs.length > 0 && (
+      <ul class="no-scrollbar flex gap-1.5 overflow-x-auto px-4 pb-2.5 md:flex-wrap md:overflow-visible md:px-0 md:pb-1 md:pt-1 lg:pb-3 lg:pt-0" data-nav-row aria-label={`Podkategorie: ${activeMain!.name}`}>
+        {subTabs.map((t) => {
+          const active = sub ? t.id === sub : t.id === 'all';
+          return (
+            <li class="shrink-0">
+              <a href={t.href} data-active={active ? 'true' : undefined} aria-current={active ? 'page' : undefined} class={subCls}>
+                {t.name}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    )
+  }
 </nav>
 
 <script>
-  // Na mobilu (vodorovný posuv) vycentruje aktivní kategorii.
-  const current = document.querySelector<HTMLElement>('nav[aria-label="Kategorie"] [aria-current="page"]');
-  const list = current?.closest<HTMLElement>('ul');
-  if (current && list && list.scrollWidth > list.clientWidth) {
-    list.scrollLeft = current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
-  }
+  // Na mobilu (vodorovný posuv) vycentruje aktivní kategorii v každém řádku.
+  document.querySelectorAll<HTMLElement>('nav[aria-label="Kategorie"] [data-nav-row]').forEach((list) => {
+    const current = list.querySelector<HTMLElement>('[data-active="true"]');
+    if (current && list.scrollWidth > list.clientWidth) {
+      list.scrollLeft = current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
+    }
+  });
 </script>

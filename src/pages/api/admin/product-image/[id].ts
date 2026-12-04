@@ -1,9 +1,15 @@
 import type { APIRoute } from 'astro';
 import { productById } from '../../../../data/products';
 import { json, requireAdmin } from '../../../../lib/auth';
+import { getCatalogMap } from '../../../../lib/catalog';
 import { remove, setBinary } from '../../../../lib/storage';
 
 export const prerender = false;
+
+/** Fotku lze nahrát jen k existujícímu produktu (vestavěnému i přidanému v administraci). */
+async function knownProduct(id: string) {
+  return productById.has(id) || (await getCatalogMap()).has(id);
+}
 
 const MAX_BYTES = 2 * 1024 * 1024; // 800 px WebP má řádově desítky kB; 2 MB je velká rezerva
 
@@ -19,7 +25,7 @@ export const POST: APIRoute = async (ctx) => {
   if (denied) return denied;
 
   const id = ctx.params.id ?? '';
-  if (!productById.has(id)) return json({ ok: false, error: 'Neznámý produkt.' }, 404);
+  if (!(await knownProduct(id))) return json({ ok: false, error: 'Neznámý produkt.' }, 404);
 
   const declared = Number(ctx.request.headers.get('content-length') ?? 0);
   if (declared > MAX_BYTES) return json({ ok: false, error: 'Soubor je příliš velký.' }, 413);
@@ -38,7 +44,7 @@ export const DELETE: APIRoute = async (ctx) => {
   if (denied) return denied;
 
   const id = ctx.params.id ?? '';
-  if (!productById.has(id)) return json({ ok: false, error: 'Neznámý produkt.' }, 404);
+  if (!(await knownProduct(id))) return json({ ok: false, error: 'Neznámý produkt.' }, 404);
 
   await remove('product-images', id);
   return json({ ok: true });

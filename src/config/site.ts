@@ -70,9 +70,9 @@ export const siteConfig = {
 
   /** Kontakt pro objednávky. */
   contact: {
-    person: 'Jana Mezerová',
-    phone: '+420 732 498 385',
-    email: 'potravinyuhanulky@seznam.cz',
+    person: 'Martin Mezera',
+    phone: '+420 604 332 210',
+    email: 'martinmezera@volny.cz',
   },
 
   /** Provozovna a místo osobního odběru. */

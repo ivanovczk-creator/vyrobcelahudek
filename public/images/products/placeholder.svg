@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Fotka připravujeme">
+  <rect width="800" height="600" fill="#f1e8d6"/>
+  <g fill="none" stroke="#9b2d3d" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity=".55">
+    <circle cx="400" cy="270" r="92"/>
+    <circle cx="400" cy="270" r="48"/>
+    <path d="M250 405h300"/>
+  </g>
+  <text x="400" y="480" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="34" fill="#9b2d3d" opacity=".7">Fotka připravujeme</text>
+</svg>
