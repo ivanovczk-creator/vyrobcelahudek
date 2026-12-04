@@ -1,0 +1,23 @@
+# Trvalá (301) přesměrování ze starých WordPress adres.
+# Pravidla se vyhodnocují shora dolů; vždy varianta bez lomítka i s lomítkem na konci.
+# Kategorie nového webu leží pod /kategorie/<slug>/ (viz src/data/products.ts),
+# proto se i /oblozene-misy a /pomazanky-a-salaty přesměrovávají (nejsou to stránky nového webu, smyčka nevznikne).
+
+/kontakt-2              /kontakt                          301
+/kontakt-2/             /kontakt                          301
+/o-nas                  /kontakt                          301
+/o-nas/                 /kontakt                          301
+
+/chlebicky-2            /kategorie/chlebicky/             301
+/chlebicky-2/           /kategorie/chlebicky/             301
+/minichlebicky          /kategorie/mini-chlebicky/        301
+/minichlebicky/         /kategorie/mini-chlebicky/        301
+/oblozene-misy          /kategorie/oblozene-misy/         301
+/oblozene-misy/         /kategorie/oblozene-misy/         301
+/bagety-2               /kategorie/bagety/                301
+/bagety-2/              /kategorie/bagety/                301
+/pomazanky-a-salaty     /kategorie/pomazanky-a-salaty/    301
+/pomazanky-a-salaty/    /kategorie/pomazanky-a-salaty/    301
+
+/sortiment              /                                 301
+/sortiment/             /                                 301
