@@ -1,7 +1,7 @@
 import { orderConfig, paymentConfig } from '../config/site';
 import type { Product } from '../data/products';
 import { pickupDateProblem, todayISO } from './dates';
-import { boxLineFor } from './pricing';
+import { leadDaysFor } from './leadtime';
 import { buildSpayd, generateVariableSymbol } from './spayd';
 
 /** Co posílá prohlížeč na /api/order. */
@@ -91,7 +91,9 @@ export function validateOrder(
   const note = str(r.note, 1000);
 
   const date = str(r.date, 10);
-  const dateProblem = pickupDateProblem(date, new Date(), blockedDates);
+  // Předstih = maximum ze všech položek (studená kuchyně +1 den, cukrárna/pekárna +2 dny).
+  const leadDays = leadDaysFor(items.map((i) => catalog.get(i.id)!));
+  const dateProblem = pickupDateProblem(date, new Date(), blockedDates, leadDays);
   if (dateProblem) errors.date = dateProblem;
 
   const time = str(r.time, 40);
@@ -107,20 +109,19 @@ export function validateOrder(
 
 /**
  * Přepočítá ceny ze serverového katalogu (výchozí produkty + úpravy z administrace; ceně z prohlížeče se nevěří),
- * přidá automatickou krabici ke studené kuchyni a vygeneruje VS + SPAYD.
+ * a vygeneruje VS + SPAYD. Obalový materiál se neúčtuje – naúčtuje se při převzetí.
  */
 export function buildOrder(data: OrderRequest, catalog: ReadonlyMap<string, Product>): OrderResult {
-  const products = data.items.map(({ id, qty }) => ({ product: catalog.get(id)!, qty }));
-  const lines: OrderLine[] = products.map(({ product: p, qty }) => ({
-    id: p.id,
-    name: p.name,
-    qty,
-    unitPrice: p.price,
-    lineTotal: Math.round(p.price * qty * 100) / 100,
-  }));
-
-  const box = boxLineFor(products);
-  if (box) lines.push({ id: box.id, name: box.name, qty: box.qty, unitPrice: box.unitPrice, lineTotal: box.lineTotal });
+  const lines: OrderLine[] = data.items.map(({ id, qty }) => {
+    const p = catalog.get(id)!;
+    return {
+      id: p.id,
+      name: p.name,
+      qty,
+      unitPrice: p.price,
+      lineTotal: Math.round(p.price * qty * 100) / 100,
+    };
+  });
 
   const total = Math.round(lines.reduce((s, l) => s + l.lineTotal, 0) * 100) / 100;
   const vs = generateVariableSymbol(todayISO());

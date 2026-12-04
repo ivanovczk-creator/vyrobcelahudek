@@ -1,4 +1,5 @@
 import { orderConfig } from '../config/site';
+import { MIN_LEAD_DAYS } from './leadtime';
 
 /** Pomocné funkce pro práci s daty ve formátu 'YYYY-MM-DD' (bez časových pásem). */
 
@@ -43,10 +44,11 @@ export function formatDateCz(iso: string): string {
   });
 }
 
-export function pickupBounds(now = new Date()) {
+/** `leadDays` = minimální předstih pro daný košík (viz leadDaysFor); bez udání nejkratší možný. */
+export function pickupBounds(now = new Date(), leadDays: number = MIN_LEAD_DAYS) {
   const today = todayISO(now);
   return {
-    min: addDaysISO(today, orderConfig.minLeadDays),
+    min: addDaysISO(today, leadDays),
     max: addDaysISO(today, orderConfig.maxAheadDays),
   };
 }
@@ -54,10 +56,15 @@ export function pickupBounds(now = new Date()) {
 /** Vrací text chyby (česky), nebo prázdný řetězec, pokud je datum v pořádku. */
 export const BLOCKED_DATE_MESSAGE = 'Tento termín je již plně obsazen. Zvolte prosím jiný.';
 
-export function pickupDateProblem(value: string, now = new Date(), blockedDates: readonly string[] = []): string {
+export function pickupDateProblem(
+  value: string,
+  now = new Date(),
+  blockedDates: readonly string[] = [],
+  leadDays: number = MIN_LEAD_DAYS,
+): string {
   if (!value) return 'Vyberte datum vyzvednutí.';
   if (!isValidISO(value)) return 'Zadejte platné datum.';
-  const { min, max } = pickupBounds(now);
+  const { min, max } = pickupBounds(now, leadDays);
   if (value < min) return `Nejdříve lze vyzvednout ${formatDateCz(min)}.`;
   if (value > max) return 'Takto daleko dopředu zatím objednávky nepřijímáme.';
   if (orderConfig.blockedDates.includes(value) || blockedDates.includes(value)) return BLOCKED_DATE_MESSAGE;

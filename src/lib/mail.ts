@@ -1,6 +1,7 @@
 import {
   DEFAULT_ORDER_EMAIL_FROM,
   ORDER_NOTIFICATION_EMAIL,
+  PACKAGING_NOTICE,
   googleReviewUrl,
   paymentConfig,
   siteConfig,
@@ -95,6 +96,7 @@ ${summaryHtml(o)}
     subject: `Objednávka ${o.vs} přijata – ${siteConfig.name}`,
     html: `<h2>Děkujeme za objednávku!</h2>
 ${summaryHtml(o)}
+<p style="color:#555"><em>${esc(PACKAGING_NOTICE)}</em></p>
 <p>Platba převodem na účet <strong>${esc(paymentConfig.accountNumber)}</strong> (${esc(paymentConfig.recipientName)}), IBAN <strong>${esc(paymentConfig.ibanFormatted)}</strong>, variabilní symbol <strong>${esc(o.vs)}</strong>, částka <strong>${kc(o.total)}</strong>.
 QR kód najdete na stránce po odeslání objednávky.</p>
 <p>V případě dotazů volejte ${esc(siteConfig.contact.phone)}.</p>
@@ -102,6 +104,8 @@ ${reviewHtml}`,
     text: `Děkujeme za objednávku!
 
 ${summaryText(o)}
+
+${PACKAGING_NOTICE}
 
 Platba převodem na účet ${paymentConfig.accountNumber} (${paymentConfig.recipientName}), IBAN ${paymentConfig.ibanFormatted}, variabilní symbol ${o.vs}, částka ${kc(o.total)}.
 QR kód najdete na stránce po odeslání objednávky.

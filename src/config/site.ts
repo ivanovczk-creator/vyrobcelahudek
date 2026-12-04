@@ -1,3 +1,5 @@
+import type { MainCategoryId } from '../data/products';
+
 /**
  * Centrální nastavení webu a e-shopu.
  * Vše, co se bude měnit (účet, blokované dny, kontakty), je tady.
@@ -96,8 +98,11 @@ export const siteConfig = {
 } as const;
 
 export const orderConfig = {
-  /** Nejdříve za kolik dní lze vyzvednout (kvůli výrobě). */
-  minLeadDays: 2,
+  /**
+   * Nejdříve za kolik dní lze vyzvednout (kvůli výrobě) podle hlavní kategorie.
+   * V košíku platí maximum ze všech položek (viz src/lib/leadtime.ts).
+   */
+  leadDays: { 'studena-kuchyne': 1, cukrarna: 2, pekarna: 2 } as Record<MainCategoryId, number>,
 
   /** Nejdál za kolik dní dopředu lze objednávat. */
   maxAheadDays: 90,
@@ -124,6 +129,9 @@ export const orderConfig = {
 /** Text upozornění v pokladně (odstoupení od smlouvy). */
 export const WITHDRAWAL_NOTICE =
   'Jedná se o čerstvé potraviny podléhající rychlé zkáze – dle § 1837 písm. e) občanského zákoníku nelze od smlouvy odstoupit do 14 dnů.';
+
+/** Informace o obalovém materiálu (košík, potvrzovací e-mail) – účtuje se až při převzetí, není součástí ceny objednávky. */
+export const PACKAGING_NOTICE = 'Obalový materiál (krabice apod.) bude naúčtován při převzetí objednávky.';
 
 /** Text na finálním tlačítku (tlačítková novela – musí zůstat přesně takto). */
 export const ORDER_BUTTON_LABEL = 'Objednat s povinností platby';

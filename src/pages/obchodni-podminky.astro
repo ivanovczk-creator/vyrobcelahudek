@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { orderConfig, siteConfig } from '../config/site';
+import { daysLabel } from '../lib/leadtime';
 
 const { operator, pickup, contact } = siteConfig;
 ---
@@ -60,8 +61,8 @@ const { operator, pickup, contact } = siteConfig;
         vyrobit v požadovaném termínu nebo při neuhrazení kupní ceny. O zrušení objednávky bude kupující informován.
       </li>
       <li>
-        Protože zboží vyrábíme čerstvé na objednávku, lze termín vyzvednutí zvolit nejdříve za {orderConfig.minLeadDays} dny od odeslání
-        objednávky. Prodávající může některé dny z vyzvedávání vyloučit; takové dny nelze v objednávce zvolit.
+        Protože zboží vyrábíme čerstvé na objednávku, lze termín vyzvednutí zvolit nejdříve za {daysLabel(orderConfig.leadDays['studena-kuchyne'])} od odeslání
+        objednávky (studená kuchyně), u cukrárny a pekárny nejdříve za {daysLabel(Math.max(orderConfig.leadDays.cukrarna, orderConfig.leadDays.pekarna))}; při smíšené objednávce platí delší lhůta. Prodávající může některé dny z vyzvedávání vyloučit; takové dny nelze v objednávce zvolit.
       </li>
       <li>
         Smlouva je uzavírána v českém jazyce. Smlouva (objednávka) je prodávajícím archivována po dobu nutnou pro splnění

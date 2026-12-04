@@ -1,5 +1,5 @@
 import { products as defaultProducts, type Product } from '../data/products';
-import { boxLineFor, type BoxLine } from './pricing';
+import { leadDaysFor } from './leadtime';
 
 const STORAGE_KEY = 'lahudky-cart-v1';
 const CATALOG_KEY = 'lahudky-catalog-v1';
@@ -18,12 +18,11 @@ export interface CartLine {
 
 export interface CartSummary {
   lines: CartLine[];
-  /** Automatická krabice ke studené kuchyni (nebo `null`). */
-  box: BoxLine | null;
-  /** Počet kusů produktů (krabice se nepočítají). */
+  /** Počet kusů v košíku. */
   count: number;
-  /** Celkem včetně krabic. */
   total: number;
+  /** Minimální předstih vyzvednutí ve dnech = maximum ze všech položek v košíku. */
+  leadDays: number;
 }
 
 // ───────────── Katalog (ceny a produkty) ─────────────
@@ -138,11 +137,10 @@ export function getSummary(): CartSummary {
     const product = catalog.get(id);
     if (product) lines.push({ product, qty, total: Math.round(product.price * qty * 100) / 100 });
   }
-  const box = boxLineFor(lines);
-  const total = lines.reduce((sum, l) => sum + l.total, 0) + (box?.lineTotal ?? 0);
+  const total = lines.reduce((sum, l) => sum + l.total, 0);
   return {
     lines,
-    box,
+    leadDays: leadDaysFor(lines.map((l) => l.product)),
     count: lines.reduce((sum, l) => sum + l.qty, 0),
     total: Math.round(total * 100) / 100,
   };

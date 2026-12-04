@@ -4,7 +4,7 @@ import CategoryNav from '../components/CategoryNav.astro';
 import ProductGrid from '../components/ProductGrid.astro';
 import { categories, categoryPath, mainCategories, mainCategoryPath, mainOfProduct } from '../data/products';
 import { getCatalogSafe } from '../lib/catalog';
-import { orderConfig } from '../config/site';
+import { MIN_LEAD_DAYS, daysLabel } from '../lib/leadtime';
 import { localBusinessJsonLd, productListJsonLd } from '../lib/seo';
 
 // Ceny a produkty přidané v administraci se čtou při každém požadavku (Netlify Blobs) – změna je vidět hned.
@@ -52,7 +52,7 @@ const groups = withProducts.map((g) => ({
       </p>
       <p class="mt-5 max-w-xl text-xs leading-relaxed text-slate-soft/80 md:mt-6 md:text-sm">
         Objednávka online <span aria-hidden="true">•</span> Čerstvě na míru <span aria-hidden="true">•</span> Vyzvednutí v Pohořelicích
-        (nejdříve za {orderConfig.minLeadDays} dny)
+        (studená kuchyně již za {daysLabel(MIN_LEAD_DAYS)})
       </p>
     </div>
   </section>
