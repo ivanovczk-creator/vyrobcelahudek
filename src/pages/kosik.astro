@@ -137,7 +137,9 @@ const { pickup } = siteConfig;
 
         <dl class="mt-5 grid gap-3">
           <div><dt class="text-sm text-slate-soft">Částka</dt><dd class="text-2xl font-bold text-wine-700" data-c="total"></dd></div>
-          <div><dt class="text-sm text-slate-soft">Číslo účtu (IBAN)</dt><dd class="break-all font-mono font-semibold">{paymentConfig.iban}</dd></div>
+          <div><dt class="text-sm text-slate-soft">Majitel účtu</dt><dd class="font-semibold">{paymentConfig.recipientName}</dd></div>
+          <div><dt class="text-sm text-slate-soft">Číslo účtu</dt><dd class="font-mono text-lg font-bold">{paymentConfig.accountNumber}</dd></div>
+          <div><dt class="text-sm text-slate-soft">IBAN</dt><dd class="break-all font-mono font-semibold">{paymentConfig.ibanFormatted}</dd></div>
           <div><dt class="text-sm text-slate-soft">Variabilní symbol</dt><dd class="font-mono text-lg font-bold" data-c="vs"></dd></div>
           <div><dt class="text-sm text-slate-soft">Vyzvednutí</dt><dd class="font-semibold"><span data-c="date"></span>, <span data-c="time"></span></dd></div>
           <div><dt class="text-sm text-slate-soft">Kde</dt><dd class="font-semibold">{pickup.shopName}, {pickup.street}, {pickup.zip} {pickup.city}</dd></div>

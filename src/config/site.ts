@@ -3,14 +3,18 @@
  * Vše, co se bude měnit (účet, blokované dny, kontakty), je tady.
  */
 
-/**
- * TODO: nahradit skutečným IBANem (bez mezer, např. CZ6508000000192000145399).
- * Tohle je jen placeholder ve správném formátu.
- */
-export const PAYMENT_IBAN = 'CZ6508000000192000145399';
+/** IBAN pro QR platbu (SPAYD) – vždy bez mezer. */
+export const PAYMENT_IBAN = 'CZ9308000000004022381359';
+
+/** IBAN pro zobrazení člověku (po čtveřicích). */
+export const PAYMENT_IBAN_FORMATTED = PAYMENT_IBAN.replace(/(.{4})(?=.)/g, '$1 ');
 
 export const paymentConfig = {
   iban: PAYMENT_IBAN,
+  /** IBAN formátovaný pro zobrazení: CZ93 0800 0000 0040 2238 1359. */
+  ibanFormatted: PAYMENT_IBAN_FORMATTED,
+  /** Číslo účtu v tuzemském tvaru. */
+  accountNumber: '4022381359/0800',
   /** Jméno příjemce (zobrazí se v bankovní aplikaci). */
   recipientName: 'MEMA Food s.r.o.',
   currency: 'CZK',

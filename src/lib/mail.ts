@@ -95,7 +95,7 @@ ${summaryHtml(o)}
     subject: `Objednávka ${o.vs} přijata – ${siteConfig.name}`,
     html: `<h2>Děkujeme za objednávku!</h2>
 ${summaryHtml(o)}
-<p>Platba převodem: IBAN <strong>${esc(paymentConfig.iban)}</strong>, variabilní symbol <strong>${esc(o.vs)}</strong>, částka <strong>${kc(o.total)}</strong>.
+<p>Platba převodem na účet <strong>${esc(paymentConfig.accountNumber)}</strong> (${esc(paymentConfig.recipientName)}), IBAN <strong>${esc(paymentConfig.ibanFormatted)}</strong>, variabilní symbol <strong>${esc(o.vs)}</strong>, částka <strong>${kc(o.total)}</strong>.
 QR kód najdete na stránce po odeslání objednávky.</p>
 <p>V případě dotazů volejte ${esc(siteConfig.contact.phone)}.</p>
 ${reviewHtml}`,
@@ -103,7 +103,7 @@ ${reviewHtml}`,
 
 ${summaryText(o)}
 
-Platba převodem: IBAN ${paymentConfig.iban}, variabilní symbol ${o.vs}, částka ${kc(o.total)}.
+Platba převodem na účet ${paymentConfig.accountNumber} (${paymentConfig.recipientName}), IBAN ${paymentConfig.ibanFormatted}, variabilní symbol ${o.vs}, částka ${kc(o.total)}.
 QR kód najdete na stránce po odeslání objednávky.
 
 V případě dotazů volejte ${siteConfig.contact.phone}.
