@@ -14,19 +14,12 @@ const links = [
   <!-- Název -->
   <a
     href="/"
-    class="flex min-w-0 flex-1 items-center gap-2.5 leading-none md:gap-3"
+    class="min-w-0 flex-1 leading-none"
     aria-label={`${siteConfig.name} – ${siteConfig.owner}, ${siteConfig.city}, domů`}
   >
-    <img
-      src="/images/logo.webp"
-      alt=""
-      width="600"
-      height="600"
-      class="h-10 w-10 shrink-0 md:h-12 md:w-12"
-    />
     <span class="min-w-0">
       <span class="block truncate font-serif text-xl font-bold tracking-tight text-wine-700 md:text-2xl">{siteConfig.name}</span>
-      <span class="mt-1 block truncate text-xs text-slate-soft md:text-[0.8rem]">{siteConfig.owner} <span aria-hidden="true">•</span> {siteConfig.city}</span>
+      <span class="mt-1 block truncate text-xs text-slate-soft md:text-[0.8rem]">{siteConfig.owner}</span>
     </span>
   </a>
 

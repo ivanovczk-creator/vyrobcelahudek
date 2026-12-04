@@ -59,7 +59,7 @@ export const siteConfig = {
   name: 'Výrobce lahůdek',
   owner: 'Martin Mezera',
   city: 'Pohořelice',
-  slogan: 'Poctivé lahůdky bez chemie',
+  slogan: 'Poctivé lahůdky z Pohořelic',
 
   /** Kontakt pro objednávky. */
   contact: {
