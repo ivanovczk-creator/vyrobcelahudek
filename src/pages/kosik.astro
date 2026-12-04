@@ -155,7 +155,9 @@ const { pickup } = siteConfig;
 
         <div class="mt-6 flex flex-wrap gap-3">
           <button type="button" id="new-order" class="btn-primary">Nová objednávka</button>
-          <a href={`tel:${siteConfig.contact.phone.replace(/\s/g, '')}`} class="btn-secondary">Zavolat {siteConfig.contact.phone}</a>
+          {siteConfig.contact.phones.map((p) => (
+            <a href={`tel:${p.replace(/\s/g, '')}`} class="btn-secondary">Zavolat {p}</a>
+          ))}
         </div>
       </div>
     </div>

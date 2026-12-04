@@ -4,7 +4,6 @@ import { siteConfig } from '../config/site';
 import { localBusinessJsonLd } from '../lib/seo';
 
 const { pickup, contact, operator } = siteConfig;
-const tel = contact.phone.replace(/\s/g, '');
 const address = `${pickup.street}, ${pickup.zip} ${pickup.city}`;
 const mapQuery = encodeURIComponent(`${address}, Česko`);
 const mapEmbed = `https://www.google.com/maps?q=${mapQuery}&output=embed`;
@@ -43,7 +42,11 @@ const mapLink = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
       <h2 class="text-xl font-bold">Objednávky</h2>
       <p class="mt-2 leading-relaxed">
         {contact.person}<br />
-        <a class="font-semibold text-wine-700 underline" href={`tel:${tel}`}>{contact.phone}</a><br />
+        {contact.phones.map((p) => (
+          <>
+            <a class="font-semibold text-wine-700 underline" href={`tel:${p.replace(/\s/g, '')}`}>{p}</a><br />
+          </>
+        ))}
         <a class="font-semibold text-wine-700 underline" href={`mailto:${contact.email}`}>{contact.email}</a>
       </p>
     </section>

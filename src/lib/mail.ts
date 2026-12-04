@@ -99,7 +99,7 @@ ${summaryHtml(o)}
 <p style="color:#555"><em>${esc(PACKAGING_NOTICE)}</em></p>
 <p>Platba převodem na účet <strong>${esc(paymentConfig.accountNumber)}</strong> (${esc(paymentConfig.recipientName)}), IBAN <strong>${esc(paymentConfig.ibanFormatted)}</strong>, variabilní symbol <strong>${esc(o.vs)}</strong>, částka <strong>${kc(o.total)}</strong>.
 QR kód najdete na stránce po odeslání objednávky.</p>
-<p>V případě dotazů volejte ${esc(siteConfig.contact.phone)}.</p>
+<p>V případě dotazů volejte:<br />${siteConfig.contact.phones.map((p) => esc(p)).join('<br />')}</p>
 ${reviewHtml}`,
     text: `Děkujeme za objednávku!
 
@@ -110,7 +110,8 @@ ${PACKAGING_NOTICE}
 Platba převodem na účet ${paymentConfig.accountNumber} (${paymentConfig.recipientName}), IBAN ${paymentConfig.ibanFormatted}, variabilní symbol ${o.vs}, částka ${kc(o.total)}.
 QR kód najdete na stránce po odeslání objednávky.
 
-V případě dotazů volejte ${siteConfig.contact.phone}.
+V případě dotazů volejte:
+${siteConfig.contact.phones.join('\n')}
 
 ${reviewText}`,
   });

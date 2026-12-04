@@ -32,7 +32,7 @@ export function localBusinessJsonLd() {
     url: SITE_URL,
     image: absoluteUrl(DEFAULT_OG_IMAGE),
     logo: absoluteUrl('/images/logo.webp'),
-    telephone: contact.phone.replace(/\s/g, ''),
+    telephone: contact.phones.map((p) => p.replace(/\s/g, '')),
     email: operator.email,
     servesCuisine: 'Česká studená kuchyně, chlebíčky, obložené mísy, zákusky, pekařské výrobky',
     priceRange: '$$',

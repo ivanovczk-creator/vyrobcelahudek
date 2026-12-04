@@ -31,7 +31,7 @@ const { operator, pickup, contact } = siteConfig;
         <strong>Provozovna a místo odběru:</strong> {pickup.shopName}, {pickup.street}, {pickup.zip} {pickup.city}.
       </li>
       <li>
-        <strong>Kontakt pro objednávky:</strong> {contact.person}, tel. <a href={`tel:${contact.phone.replace(/\s/g, '')}`}>{contact.phone}</a>,
+        <strong>Kontakt pro objednávky:</strong> {contact.person}, tel. {contact.phones.map((p, i) => (<>{i > 0 && ', '}<a href={`tel:${p.replace(/\s/g, '')}`}>{p}</a></>))},
         e-mail <a href={`mailto:${contact.email}`}>{contact.email}</a>.
       </li>
       <li>
@@ -144,7 +144,7 @@ const { operator, pickup, contact } = siteConfig;
       </li>
       <li>
         Reklamaci lze uplatnit osobně v provozovně ({pickup.shopName}, {pickup.street}, {pickup.zip} {pickup.city}), telefonicky na
-        <a href={`tel:${contact.phone.replace(/\s/g, '')}`}>{contact.phone}</a> nebo e-mailem na <a href={`mailto:${contact.email}`}>{contact.email}</a>.
+        {contact.phones.map((p, i) => (<>{i > 0 && ' nebo '}<a href={`tel:${p.replace(/\s/g, '')}`}>{p}</a></>))} nebo e-mailem na <a href={`mailto:${contact.email}`}>{contact.email}</a>.
         Kupující by měl uvést číslo objednávky (variabilní symbol), popis vady a – pokud je to možné – předložit
         reklamované zboží, případně jeho fotografii.
       </li>

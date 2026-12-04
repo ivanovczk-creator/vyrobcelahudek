@@ -73,7 +73,8 @@ export const siteConfig = {
   /** Kontakt pro objednávky. */
   contact: {
     person: 'Martin Mezera',
-    phone: '+420 604 332 210',
+    /** Všechna telefonní čísla (zobrazují se pod sebou). */
+    phones: ['+420 604 332 210', '+420 604 503 010'],
     email: 'martinmezera@volny.cz',
   },
 
