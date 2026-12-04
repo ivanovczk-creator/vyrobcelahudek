@@ -1,68 +1,85 @@
 ---
 import { siteConfig } from '../config/site';
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const links = [
+  { href: '/', label: 'Nabídka', current: path === '/', mobile: false },
+  { href: '/kontakt', label: 'Kontakt', current: path === '/kontakt', mobile: true },
+];
 ---
 
-<header class="flex items-center justify-between gap-3 px-4 pb-2 pt-3 md:gap-5 md:border-b md:border-cream-300 md:px-0 md:py-4">
-  <div class="flex min-w-0 items-center gap-3 md:flex-1 md:gap-4">
-    <!-- Značka (jen desktop) -->
+<header
+  class="sticky top-0 z-40 flex h-16 items-center gap-2 border-b border-cream-300/80 bg-cream-100/80 px-4 backdrop-blur-md md:-mx-6 md:gap-4 md:px-6 lg:-mx-8 lg:px-8"
+>
+  <!-- Název -->
+  <a
+    href="/"
+    class="min-w-0 flex-1 leading-none"
+    aria-label={`${siteConfig.name} – ${siteConfig.city}, domů`}
+  >
+    <span class="block truncate font-serif text-xl font-bold tracking-tight text-wine-700 md:text-2xl">{siteConfig.name}</span>
+    <span class="mt-1 block truncate text-xs text-slate-soft md:text-[0.8rem]">{siteConfig.city} <span aria-hidden="true">•</span> bez chemie</span>
+  </a>
+
+  <!-- Odkazy -->
+  <nav aria-label="Hlavní navigace" class="flex items-center gap-0.5 md:gap-1">
+    {
+      links.map((l) => (
+        <a
+          href={l.href}
+          aria-current={l.current ? 'page' : undefined}
+          class:list={[
+            'min-h-11 items-center rounded-full px-3 text-[0.95rem] font-semibold text-slate-ink transition-colors hover:bg-cream-200 hover:text-wine-700 aria-[current=page]:text-wine-700 md:px-4 md:text-base',
+            l.mobile ? 'inline-flex' : 'hidden sm:inline-flex',
+          ]}
+        >
+          {l.label}
+        </a>
+      ))
+    }
+  </nav>
+
+  <!-- Košík: počet kusů + aktuální cena -->
+  <div class="flex shrink-0 justify-end md:flex-1">
     <a
-      href="/"
-      tabindex="-1"
-      aria-hidden="true"
-      class="hidden size-12 shrink-0 place-items-center rounded-full bg-wine-700 font-serif text-lg font-bold tracking-wide text-cream-100 md:grid"
+      href="/kosik"
+      class="relative inline-flex h-11 items-center gap-2 rounded-full bg-wine-700 px-3.5 text-white shadow-md shadow-wine-700/25 transition duration-100 hover:bg-wine-800 active:scale-[0.96] sm:px-4"
+      aria-label="Košík"
     >
-      VL
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="9" cy="20" r="1.5"></circle>
+        <circle cx="18" cy="20" r="1.5"></circle>
+        <path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 7H6"></path>
+      </svg>
+      <span data-cart-label class="hidden text-sm font-semibold sm:inline">Košík</span>
+      <span data-cart-total hidden class="hidden text-sm font-bold tabular-nums sm:inline"></span>
+      <span
+        data-cart-count-badge
+        hidden
+        class="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-slate-ink px-1 text-xs font-bold leading-5 text-white ring-2 ring-cream-100"
+      >
+        0
+      </span>
     </a>
-    <div class="min-w-0">
-      <a href="/" class="block leading-tight" aria-label={`${siteConfig.name} – ${siteConfig.city}, domů`}>
-        <span class="block truncate font-serif text-lg font-bold text-wine-700 sm:text-xl md:text-2xl">{siteConfig.name} – {siteConfig.city}</span>
-      </a>
-      <p class="text-sm text-slate-soft">
-        {siteConfig.slogan}
-        <span class="md:hidden">
-          <span aria-hidden="true" class="mx-1 opacity-40">·</span>
-          <a href="/kontakt" class="underline decoration-slate-ink/30 underline-offset-2 hover:text-wine-700">Kontakt &amp; O nás</a>
-        </span>
-      </p>
-    </div>
   </div>
-
-  <!-- Odkaz na kontakt (jen desktop) -->
-  <a
-    href="/kontakt"
-    class="hidden min-h-11 items-center rounded-full px-4 text-base font-semibold text-slate-ink transition-colors hover:bg-cream-200 hover:text-wine-700 md:inline-flex"
-  >
-    Kontakt &amp; O nás
-  </a>
-
-  <a
-    href="/kosik"
-    class="relative grid size-12 shrink-0 place-items-center rounded-full bg-slate-ink text-white transition-transform duration-100 active:scale-[0.96]"
-    aria-label="Košík"
-  >
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="9" cy="20" r="1.5"></circle>
-      <circle cx="18" cy="20" r="1.5"></circle>
-      <path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 7H6"></path>
-    </svg>
-    <span
-      data-cart-count-badge
-      hidden
-      class="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-wine-600 px-1 text-xs font-bold leading-5 text-white ring-2 ring-cream-100"
-    >
-      0
-    </span>
-  </a>
 </header>
 
 <script>
   import { getSummary, onCartChange } from '../lib/cart';
+  import { formatPrice } from '../data/products';
 
   onCartChange(() => {
-    const { count } = getSummary();
+    const { count, total } = getSummary();
     document.querySelectorAll<HTMLElement>('[data-cart-count-badge]').forEach((el) => {
       el.textContent = String(count);
       el.hidden = count === 0;
+    });
+    document.querySelectorAll<HTMLElement>('[data-cart-total]').forEach((el) => {
+      el.textContent = formatPrice(total);
+      el.hidden = count === 0;
+    });
+    document.querySelectorAll<HTMLElement>('[data-cart-label]').forEach((el) => {
+      el.hidden = count > 0;
     });
   });
 </script>

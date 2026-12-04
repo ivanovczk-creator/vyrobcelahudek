@@ -14,17 +14,60 @@ const tabs = [{ id: 'all', name: 'Vše' }, ...categories.map((c) => ({ id: c.id,
   description="Čerstvé domácí chlebíčky, obložené mísy, mini chlebíčky a bagety bez chemie. Online objednávka a osobní odběr v Pohořelicích (okolí Židlochovice, Rajhrad, Ivančice, Hustopeče, Brno-venkov)."
   jsonLd={[localBusinessJsonLd(), productListJsonLd()]}
 >
-  <h1 class="px-4 pb-2 pt-1 font-serif text-2xl font-bold leading-tight md:px-0 md:pt-4 md:text-3xl">Chlebíčky a obložené mísy z Pohořelic</h1>
-  <p class="mx-4 mb-3 rounded-xl bg-white px-3 py-2 text-sm md:mx-0 md:mb-4 text-slate-soft ring-1 ring-cream-300">
-    🥪 Vyrábíme čerstvé na objednávku – vyzvednutí osobně v Pohořelicích, nejdříve za {orderConfig.minLeadDays} dny.
-  </p>
+  <!-- Hero: H1 + krátký popis + 3 štítky -->
+  <section
+    class="relative mx-3 mt-3 overflow-hidden rounded-3xl border border-cream-300 bg-gradient-to-br from-cream-50 via-cream-100 to-cream-200 px-5 py-6 md:mx-0 md:mt-6 md:px-10 md:py-10"
+  >
+    <div aria-hidden="true" class="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-wine-600/10 blur-2xl md:-right-10 md:size-96"></div>
+    <div aria-hidden="true" class="pointer-events-none absolute -bottom-24 right-1/4 hidden size-64 rounded-full bg-cream-300/60 blur-3xl md:block"></div>
 
-  <!-- Sticky lišta kategorií -->
+    <div class="relative max-w-3xl">
+      <h1 class="font-serif text-3xl font-bold leading-[1.1] tracking-tight text-slate-ink sm:text-4xl md:text-5xl">
+        Chlebíčky a obložené mísy z Pohořelic
+      </h1>
+      <p class="mt-3 max-w-2xl text-base leading-relaxed text-slate-soft md:mt-4 md:text-lg">
+        Poctivé lahůdky vyrábíme ručně z kvalitních surovin a podle tradičních receptur. Vždy čerstvé, na objednávku –
+        vyzvednutí osobně nejdříve za {orderConfig.minLeadDays} dny.
+      </p>
+
+      <ul class="mt-4 flex flex-wrap gap-1.5 sm:gap-2 md:mt-6 md:gap-3">
+        <li class="inline-flex items-center gap-2 rounded-full bg-white/80 py-1 pl-1 pr-3 text-[0.8rem] font-semibold shadow-sm ring-1 ring-cream-300 sm:py-1.5 sm:pl-2 sm:pr-3.5 sm:text-sm md:text-[0.95rem]">
+          <span class="grid size-6 place-items-center rounded-full bg-wine-50 text-wine-700 sm:size-7">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"></path>
+              <path d="M2 21c0-3 1.9-5.4 5-6 3-.5 6-2 8-4"></path>
+            </svg>
+          </span>
+          Bez chemie a glutamátu
+        </li>
+        <li class="inline-flex items-center gap-2 rounded-full bg-white/80 py-1 pl-1 pr-3 text-[0.8rem] font-semibold shadow-sm ring-1 ring-cream-300 sm:py-1.5 sm:pl-2 sm:pr-3.5 sm:text-sm md:text-[0.95rem]">
+          <span class="grid size-6 place-items-center rounded-full bg-wine-50 text-wine-700 sm:size-7">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 7v5l3 2"></path>
+            </svg>
+          </span>
+          Čerstvé na objednávku
+        </li>
+        <li class="inline-flex items-center gap-2 rounded-full bg-white/80 py-1 pl-1 pr-3 text-[0.8rem] font-semibold shadow-sm ring-1 ring-cream-300 sm:py-1.5 sm:pl-2 sm:pr-3.5 sm:text-sm md:text-[0.95rem]">
+          <span class="grid size-6 place-items-center rounded-full bg-wine-50 text-wine-700 sm:size-7">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+          </span>
+          Odběr v Pohořelicích (D52)
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Sticky lišta kategorií (pod sticky hlavičkou; na tabletu statická, ať se nezalamuje do dvou sticky řádků) -->
   <nav
     aria-label="Kategorie"
-    class="sticky top-0 z-30 border-b border-cream-300 bg-cream-100/95 backdrop-blur"
+    class="sticky top-16 z-30 mt-3 border-b border-cream-300/80 bg-cream-100/90 backdrop-blur-md md:static md:mt-6 md:border-0 md:bg-transparent md:backdrop-blur-none lg:sticky lg:top-16 lg:z-30 lg:-mx-8 lg:border-b lg:bg-cream-100/90 lg:px-8 lg:backdrop-blur-md"
   >
-    <ul class="no-scrollbar flex gap-2 overflow-x-auto px-4 py-2.5 md:flex-wrap md:overflow-visible md:px-0 md:py-3" data-filters>
+    <ul class="no-scrollbar flex gap-2 overflow-x-auto px-4 py-2.5 md:flex-wrap md:overflow-visible md:px-0 md:py-1 lg:py-3" data-filters>
       {
         tabs.map((t) => (
           <li class="shrink-0">
@@ -32,7 +75,7 @@ const tabs = [{ id: 'all', name: 'Vše' }, ...categories.map((c) => ({ id: c.id,
               href={t.id === 'all' ? '/' : `/?kategorie=${t.id}`}
               data-filter={t.id}
               aria-current={t.id === 'all' ? 'true' : 'false'}
-              class="block whitespace-nowrap rounded-full border border-slate-ink/20 bg-white px-4 py-2 text-sm font-semibold transition-transform duration-100 active:scale-[0.96] aria-[current=true]:border-wine-700 aria-[current=true]:bg-wine-700 aria-[current=true]:text-white"
+              class="block whitespace-nowrap rounded-full border border-slate-ink/20 bg-white px-4 py-2 text-sm font-semibold transition duration-150 hover:border-wine-700/50 active:scale-[0.96] aria-[current=true]:border-wine-700 aria-[current=true]:bg-wine-700 aria-[current=true]:text-white aria-[current=true]:shadow-md aria-[current=true]:shadow-wine-700/30 md:px-5 md:py-2.5 md:text-[0.95rem]"
             >
               {t.name}
             </a>
@@ -42,7 +85,7 @@ const tabs = [{ id: 'all', name: 'Vše' }, ...categories.map((c) => ({ id: c.id,
     </ul>
   </nav>
 
-  <ul class="grid scroll-mt-16 grid-cols-2 gap-3 px-3 pt-4 md:grid-cols-3 md:gap-4 md:px-0 md:pt-6 lg:grid-cols-4" id="product-grid">
+  <ul class="grid scroll-mt-32 grid-cols-2 gap-3 px-3 pt-4 md:grid-cols-3 md:gap-5 md:px-0 md:pt-6 lg:grid-cols-4" id="product-grid">
     {
       products.map((p) => (
         <li data-item-category={p.category} class="flex">
@@ -71,7 +114,22 @@ const tabs = [{ id: 'all', name: 'Vše' }, ...categories.map((c) => ({ id: c.id,
 </Layout>
 
 <script>
-  import { getQty, onCartChange } from '../lib/cart';
+  import { getQty, onCartChange, setQty } from '../lib/cart';
+  import { haptic } from '../lib/haptics';
+
+  // ── Rychlé přidání (+) přímo z karty ──
+  document.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-quick-add]');
+    if (!btn) return;
+    haptic(15);
+    setQty(btn.dataset.id!, getQty(btn.dataset.id!) + 1);
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      btn.animate(
+        [{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }],
+        { duration: 280, easing: 'ease-out' },
+      );
+    }
+  });
 
   // ── Odznaky s počtem kusů na dlaždicích ──
   const tiles = document.querySelectorAll<HTMLElement>('[data-tile]');
