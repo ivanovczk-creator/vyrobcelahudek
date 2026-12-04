@@ -46,7 +46,8 @@ export type ValidationResult =
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
-export function validateOrder(raw: unknown): ValidationResult {
+/** lockedDates = termíny zablokované v administraci (načtené na serveru z úložiště). */
+export function validateOrder(raw: unknown, blockedDates: readonly string[] = []): ValidationResult {
   const errors: Record<string, string> = {};
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
 
@@ -85,7 +86,7 @@ export function validateOrder(raw: unknown): ValidationResult {
   const note = str(r.note, 1000);
 
   const date = str(r.date, 10);
-  const dateProblem = pickupDateProblem(date);
+  const dateProblem = pickupDateProblem(date, new Date(), blockedDates);
   if (dateProblem) errors.date = dateProblem;
 
   const time = str(r.time, 40);

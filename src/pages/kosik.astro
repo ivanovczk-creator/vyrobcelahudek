@@ -58,6 +58,7 @@ const { pickup } = siteConfig;
               <label class="label" for="f-date">Datum vyzvednutí *</label>
               <input class="field" type="date" id="f-date" name="date" required />
               <p id="date-error" class="mt-1 text-sm font-medium text-wine-700" role="alert"></p>
+              <p id="blocked-hint" hidden class="mt-1 text-xs text-slate-soft"></p>
             </div>
             <div>
               <label class="label" for="f-time">Přibližný čas *</label>
@@ -182,14 +183,43 @@ const { pickup } = siteConfig;
   dateInput.min = bounds.min;
   dateInput.max = bounds.max;
 
+  // Termíny zablokované v administraci (/api/availability). Server je kontroluje i při odeslání objednávky.
+  let blockedDates: string[] = [];
+  const blockedHint = $('#blocked-hint');
+
   function validateDate(): boolean {
-    const problem = pickupDateProblem(dateInput.value);
+    const problem = pickupDateProblem(dateInput.value, new Date(), blockedDates);
     dateError.textContent = problem;
     dateInput.setCustomValidity(problem);
     dateInput.setAttribute('aria-invalid', problem ? 'true' : 'false');
     return !problem;
   }
   dateInput.addEventListener('change', validateDate);
+  dateInput.addEventListener('input', validateDate);
+
+  async function loadAvailability() {
+    try {
+      const res = await fetch('/api/availability', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = (await res.json()) as { blockedDates?: unknown };
+      if (!Array.isArray(data.blockedDates)) return;
+      blockedDates = data.blockedDates.filter((d): d is string => typeof d === 'string');
+      const inRange = blockedDates.filter((d) => d >= bounds.min && d <= bounds.max);
+      const upcoming = inRange.slice(0, 8);
+      if (upcoming.length) {
+        const fmt = (iso: string) => {
+          const [, m, d] = iso.split('-').map(Number);
+          return `${d}. ${m}.`;
+        };
+        blockedHint.textContent = `Plně obsazené termíny: ${upcoming.map(fmt).join(', ')}${inRange.length > upcoming.length ? '…' : ''}`;
+        blockedHint.hidden = false;
+      }
+      if (dateInput.value) validateDate();
+    } catch {
+      /* bez dostupnosti se spolehneme na kontrolu na serveru */
+    }
+  }
+  loadAvailability();
 
   // ---------- Vykreslení košíku ----------
   function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') {

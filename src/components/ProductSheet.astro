@@ -88,7 +88,7 @@
 </div>
 
 <script>
-  import { ALLERGENS, formatPrice, productById, type Product } from '../data/products';
+  import { ALLERGENS, formatPrice, productById, productImageUrl, type Product } from '../data/products';
   import { getQty, setQty } from '../lib/cart';
   import { haptic } from '../lib/haptics';
 
@@ -127,7 +127,7 @@
     qty = inCart > 0 ? inCart : 1;
 
     const img = $<HTMLImageElement>('sheet-img');
-    img.src = p.image;
+    img.src = productImageUrl(p.id);
     img.alt = p.name;
     $('sheet-title').textContent = p.name;
     $('sheet-price').textContent = formatPrice(p.price);

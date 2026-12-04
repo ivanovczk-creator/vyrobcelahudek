@@ -57,6 +57,12 @@ export const ALLERGENS: Record<number, string> = {
 /** Fotky leží v /public/images/products/ a jmenují se podle id produktu (např. chl-sunkovy.webp). */
 const productImage = (id: string) => `/images/products/${id}.webp`;
 
+/**
+ * Adresa fotky pro zobrazení v obchodě: vrací fotku nahranou v administraci (Netlify Blobs),
+ * jinak přesměruje na původní statický soubor. `Product.image` zůstává statická cesta (JSON-LD, záloha).
+ */
+export const productImageUrl = (id: string) => `/api/product-image/${id}`;
+
 export const categories: Category[] = [
   { id: 'chlebicky', name: 'Chlebíčky' },
   { id: 'mini-chlebicky', name: 'MINI chlebíčky' },

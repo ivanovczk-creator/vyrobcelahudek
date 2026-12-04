@@ -52,13 +52,15 @@ export function pickupBounds(now = new Date()) {
 }
 
 /** Vrací text chyby (česky), nebo prázdný řetězec, pokud je datum v pořádku. */
-export function pickupDateProblem(value: string, now = new Date()): string {
+export const BLOCKED_DATE_MESSAGE = 'Tento termín je již plně obsazen. Zvolte prosím jiný.';
+
+export function pickupDateProblem(value: string, now = new Date(), blockedDates: readonly string[] = []): string {
   if (!value) return 'Vyberte datum vyzvednutí.';
   if (!isValidISO(value)) return 'Zadejte platné datum.';
   const { min, max } = pickupBounds(now);
   if (value < min) return `Nejdříve lze vyzvednout ${formatDateCz(min)}.`;
   if (value > max) return 'Takto daleko dopředu zatím objednávky nepřijímáme.';
-  if (orderConfig.blockedDates.includes(value)) return 'Na tento den bohužel nepřijímáme objednávky. Zvolte prosím jiný.';
+  if (orderConfig.blockedDates.includes(value) || blockedDates.includes(value)) return BLOCKED_DATE_MESSAGE;
   if (orderConfig.blockedWeekdays.includes(weekdayOf(value))) return 'V tento den v týdnu se nevyzvedává. Zvolte prosím jiný den.';
   return '';
 }

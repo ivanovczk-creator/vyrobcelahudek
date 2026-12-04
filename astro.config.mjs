@@ -12,7 +12,10 @@ export default defineConfig({
   integrations: [
     sitemap({
       // Košík se neindexuje, proto ho ve sitemapě nechceme.
-      filter: (page) => !new URL(page).pathname.startsWith('/kosik'),
+      filter: (page) => {
+        const path = new URL(page).pathname;
+        return !path.startsWith('/kosik') && !path.startsWith('/admin') && !path.startsWith('/api');
+      },
     }),
   ],
 

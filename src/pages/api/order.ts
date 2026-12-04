@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { sendOrderEmails } from '../../lib/mail';
 import { buildOrder, validateOrder } from '../../lib/order';
+import { getBlockedDates } from '../../lib/storage';
 
 // Běží na serveru (Netlify Function), ne při buildu.
 export const prerender = false;
@@ -21,7 +22,16 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ ok: false, errors: { _: 'Neplatný požadavek.' } }, 400);
   }
 
-  const result = validateOrder(raw);
+  // Termíny zablokované v administraci – kontrola na serveru, aby ji nešlo obejít úpravou stránky.
+  let blockedDates: string[];
+  try {
+    blockedDates = await getBlockedDates();
+  } catch (err) {
+    console.error('[ORDER] nepodařilo se načíst blokované termíny:', err);
+    return json({ ok: false, errors: { _: 'Objednávku se teď nepodařilo ověřit. Zkuste to prosím za chvíli.' } }, 503);
+  }
+
+  const result = validateOrder(raw, blockedDates);
   if (!result.ok) return json({ ok: false, errors: result.errors }, 400);
 
   const order = buildOrder(result.data);

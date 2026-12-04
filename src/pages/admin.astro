@@ -1,0 +1,413 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { adminPassword, isAuthed } from '../lib/auth';
+import { products, productImageUrl } from '../data/products';
+import { getBlockedDates, listKeys } from '../lib/storage';
+
+// Stránka závisí na cookie, proto se vykresluje na serveru při každém požadavku.
+export const prerender = false;
+
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+Astro.response.headers.set('Cache-Control', 'no-store');
+
+const configured = Boolean(adminPassword());
+const authed = configured && (await isAuthed(Astro.cookies));
+
+let blocked: string[] = [];
+let customImages: string[] = [];
+let storageError = '';
+if (authed) {
+  try {
+    [blocked, customImages] = await Promise.all([getBlockedDates(), listKeys('product-images')]);
+  } catch (err) {
+    console.error('[admin] načtení úložiště selhalo:', err);
+    storageError = 'Úložiště (Netlify Blobs) se nepodařilo načíst. Změny by se nemusely uložit.';
+  }
+}
+const custom = new Set(customImages);
+const stamp = Date.now();
+---
+
+<Layout
+  title="Administrace | Výrobce lahůdek"
+  description="Administrace obchodu."
+  noindex
+  header={false}
+  cartBar={false}
+>
+  <div class="px-4 py-6 md:px-0 md:py-10">
+    {
+      !authed ? (
+        <section class="mx-auto max-w-sm rounded-2xl border border-cream-300 bg-white p-6 shadow-sm">
+          <h1 class="font-serif text-2xl font-bold">Administrace</h1>
+          {configured ? (
+            <form id="login-form" class="mt-4 space-y-4" novalidate>
+              <div>
+                <label class="label" for="admin-password">Heslo</label>
+                <input class="field" type="password" id="admin-password" name="password" autocomplete="current-password" required autofocus />
+              </div>
+              <p id="login-error" class="text-sm font-medium text-wine-700" role="alert"></p>
+              <button type="submit" class="btn-primary w-full">Přihlásit se</button>
+            </form>
+          ) : (
+            <p class="mt-4 rounded-xl bg-wine-50 p-3 text-sm text-wine-800">
+              Administrace není nastavena. Nastavte proměnnou prostředí <code class="font-mono">ADMIN_PASSWORD</code> (na Netlify v
+              Site configuration → Environment variables, lokálně v souboru <code class="font-mono">.env</code>) a spusťte server znovu.
+            </p>
+          )}
+          <p class="mt-6 text-center text-sm"><a href="/" class="text-slate-soft underline">← Zpět do obchodu</a></p>
+        </section>
+      ) : (
+        <div id="admin-root" data-blocked={JSON.stringify(blocked)}>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="font-serif text-3xl font-bold md:text-4xl">Administrace</h1>
+            <div class="flex items-center gap-2">
+              <a href="/" class="btn-secondary !min-h-10 !px-4 !text-sm">Zobrazit web</a>
+              <button type="button" id="logout-btn" class="btn-secondary !min-h-10 !px-4 !text-sm">Odhlásit se</button>
+            </div>
+          </div>
+
+          {storageError && <p class="mt-4 rounded-xl bg-wine-50 p-3 text-sm font-medium text-wine-800" role="alert">{storageError}</p>}
+
+          <div role="tablist" aria-label="Sekce administrace" class="mt-6 flex gap-2 border-b border-cream-300">
+            <button type="button" role="tab" id="tab-calendar" aria-controls="panel-calendar" aria-selected="true" class="-mb-px rounded-t-xl border-b-2 border-transparent px-4 py-2.5 font-semibold text-slate-soft aria-selected:border-wine-700 aria-selected:text-wine-700">
+              Blokované termíny
+            </button>
+            <button type="button" role="tab" id="tab-photos" aria-controls="panel-photos" aria-selected="false" class="-mb-px rounded-t-xl border-b-2 border-transparent px-4 py-2.5 font-semibold text-slate-soft aria-selected:border-wine-700 aria-selected:text-wine-700">
+              Fotky produktů
+            </button>
+          </div>
+
+          <!-- Kalendář -->
+          <section id="panel-calendar" role="tabpanel" aria-labelledby="tab-calendar" class="mt-6 grid gap-8 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <button type="button" id="cal-prev" class="grid size-11 place-items-center rounded-full border border-slate-ink/20 bg-white text-xl" aria-label="Předchozí měsíc">‹</button>
+                <h2 id="cal-title" class="text-center font-serif text-xl font-bold capitalize" aria-live="polite"></h2>
+                <button type="button" id="cal-next" class="grid size-11 place-items-center rounded-full border border-slate-ink/20 bg-white text-xl" aria-label="Další měsíc">›</button>
+              </div>
+              <div class="mt-4 grid grid-cols-7 gap-1.5 text-center text-xs font-semibold uppercase tracking-wide text-slate-soft" id="cal-weekdays" aria-hidden="true"></div>
+              <div class="mt-1.5 grid grid-cols-7 gap-1.5" id="cal-grid"></div>
+              <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-soft">
+                <span class="inline-flex items-center gap-2"><span class="size-4 rounded border border-cream-300 bg-white"></span>volno</span>
+                <span class="inline-flex items-center gap-2"><span class="size-4 rounded bg-red-600"></span>zablokováno</span>
+                <button type="button" id="cal-today" class="ml-auto font-semibold text-wine-700 underline">Dnes</button>
+              </div>
+              <p id="cal-status" class="mt-3 min-h-6 text-sm font-medium text-slate-soft" role="status"></p>
+            </div>
+
+            <div>
+              <h2 class="text-xl font-bold">Zablokované termíny</h2>
+              <p class="mt-1 text-sm text-slate-soft">Klikněte na den v kalendáři – přepne se mezi „volno“ a „zablokováno“ a změna se hned uloží. Zákazníci takový den v košíku nevyberou a server objednávku na něj nepřijme.</p>
+              <ul id="cal-list" class="mt-4 flex flex-wrap gap-2"></ul>
+              <p id="cal-empty" class="mt-4 text-sm text-slate-soft" hidden>Žádný termín není zablokovaný.</p>
+            </div>
+          </section>
+
+          <!-- Fotky produktů -->
+          <section id="panel-photos" role="tabpanel" aria-labelledby="tab-photos" class="mt-6" hidden>
+            <p class="text-sm text-slate-soft">Nová fotka se v prohlížeči zmenší na šířku max. 800 px a převede na WebP. Na webu se projeví okamžitě (nejpozději do minuty kvůli mezipaměti).</p>
+            <ul class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" id="photo-grid">
+              {
+                products.map((p) => (
+                  <li class="flex gap-4 rounded-2xl border border-cream-300 bg-white p-3" data-product={p.id} data-custom={custom.has(p.id) ? 'true' : 'false'}>
+                    <img src={`${productImageUrl(p.id)}?v=${stamp}`} alt="" width="800" height="600" loading="lazy" class="aspect-[4/3] w-28 shrink-0 rounded-xl bg-cream-200 object-cover" data-photo />
+                    <div class="flex min-w-0 flex-1 flex-col gap-2">
+                      <div>
+                        <h3 class="font-semibold leading-snug">{p.name}</h3>
+                        <p class="text-xs text-slate-soft" data-photo-state>{custom.has(p.id) ? 'Vlastní fotka' : 'Původní fotka'}</p>
+                      </div>
+                      <div class="mt-auto flex flex-wrap gap-2">
+                        <button type="button" data-change class="btn-primary !min-h-9 !px-3 !py-1 !text-sm">Změnit fotku</button>
+                        <button type="button" data-reset class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm" hidden={!custom.has(p.id)}>Vrátit původní</button>
+                      </div>
+                      <p class="min-h-4 text-xs font-medium" data-photo-msg role="status" />
+                    </div>
+                  </li>
+                ))
+              }
+            </ul>
+            <input type="file" id="photo-file" accept="image/*" class="sr-only" tabindex="-1" aria-hidden="true" />
+          </section>
+        </div>
+      )
+    }
+  </div>
+</Layout>
+
+<script>
+  import { todayISO } from '../lib/dates';
+
+  // ───────────── Přihlášení ─────────────
+  const loginForm = document.querySelector<HTMLFormElement>('#login-form');
+  loginForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = document.getElementById('login-error')!;
+    const input = document.getElementById('admin-password') as HTMLInputElement;
+    const btn = loginForm.querySelector('button')!;
+    err.textContent = '';
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: input.value }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (res.ok) {
+        location.reload();
+        return;
+      }
+      err.textContent = data.error ?? 'Přihlášení se nepodařilo.';
+      input.select();
+    } catch {
+      err.textContent = 'Spojení se serverem selhalo.';
+    }
+    btn.disabled = false;
+  });
+
+  const root = document.getElementById('admin-root');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+    /** Odpověď 401 = vypršelo přihlášení → znovu načíst (zobrazí se formulář). */
+    async function api(url: string, init?: RequestInit) {
+      const res = await fetch(url, init);
+      if (res.status === 401) {
+        location.reload();
+        throw new Error('Vypršelo přihlášení.');
+      }
+      return res;
+    }
+
+    $('logout-btn').addEventListener('click', async () => {
+      await fetch('/api/admin/logout', { method: 'POST' });
+      location.reload();
+    });
+
+    // ───────────── Záložky ─────────────
+    const tabs = ['calendar', 'photos'] as const;
+    function showTab(name: (typeof tabs)[number]) {
+      for (const t of tabs) {
+        $(`tab-${t}`).setAttribute('aria-selected', String(t === name));
+        $(`panel-${t}`).hidden = t !== name;
+      }
+    }
+    for (const t of tabs) $(`tab-${t}`).addEventListener('click', () => showTab(t));
+
+    // ───────────── Kalendář ─────────────
+    const MONTHS = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
+    const WEEKDAYS = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
+    const MONTHS_GEN = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'];
+
+    const blocked = new Set<string>(JSON.parse(root.dataset.blocked ?? '[]'));
+    const today = todayISO();
+    let [viewY, viewM] = today.split('-').map(Number) as [number, number];
+    viewM -= 1;
+
+    const grid = $('cal-grid');
+    const title = $('cal-title');
+    const status = $('cal-status');
+    const list = $('cal-list');
+    const listEmpty = $('cal-empty');
+
+    $('cal-weekdays').innerHTML = WEEKDAYS.map((d) => `<div>${d}</div>`).join('');
+
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const isoOf = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
+    const labelOf = (iso: string) => {
+      const [, m, d] = iso.split('-').map(Number);
+      return `${d}. ${MONTHS_GEN[m - 1]} ${iso.slice(0, 4)}`;
+    };
+
+    function say(text: string, isError = false) {
+      status.textContent = text;
+      status.className = `mt-3 min-h-6 text-sm font-medium ${isError ? 'text-wine-700' : 'text-slate-soft'}`;
+    }
+
+    function renderCalendar() {
+      title.textContent = `${MONTHS[viewM]} ${viewY}`;
+      const offset = (new Date(Date.UTC(viewY, viewM, 1)).getUTCDay() + 6) % 7;
+      const days = new Date(Date.UTC(viewY, viewM + 1, 0)).getUTCDate();
+      const cells: string[] = Array.from({ length: offset }, () => '<div></div>');
+      for (let d = 1; d <= days; d++) {
+        const iso = isoOf(viewY, viewM, d);
+        const isBlocked = blocked.has(iso);
+        const cls = [
+          'aspect-square rounded-xl border text-base font-semibold transition-colors',
+          isBlocked ? 'border-red-700 bg-red-600 text-white hover:bg-red-700' : 'border-cream-300 bg-white hover:border-wine-700/60',
+          iso < today && !isBlocked ? 'opacity-50' : '',
+          iso === today ? 'ring-2 ring-slate-ink ring-offset-2 ring-offset-cream-100' : '',
+        ].join(' ');
+        cells.push(
+          `<button type="button" data-iso="${iso}" aria-pressed="${isBlocked}" class="${cls}" aria-label="${labelOf(iso)} – ${isBlocked ? 'zablokováno' : 'volno'}">${d}</button>`,
+        );
+      }
+      grid.innerHTML = cells.join('');
+    }
+
+    function renderList() {
+      const sorted = [...blocked].sort();
+      listEmpty.hidden = sorted.length > 0;
+      list.innerHTML = sorted
+        .map(
+          (iso) =>
+            `<li><button type="button" data-unblock="${iso}" class="inline-flex items-center gap-2 rounded-full bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-700 ring-1 ring-red-200 hover:bg-red-100" aria-label="Odblokovat ${labelOf(iso)}">${labelOf(iso)} <span aria-hidden="true">✕</span></button></li>`,
+        )
+        .join('');
+    }
+
+    const render = () => {
+      renderCalendar();
+      renderList();
+    };
+
+    // Ukládání: zápisy se řadí za sebe, vždy se odešle poslední stav.
+    let saving = false;
+    let dirty = false;
+    async function persist() {
+      dirty = true;
+      if (saving) return;
+      saving = true;
+      say('Ukládám…');
+      try {
+        while (dirty) {
+          dirty = false;
+          const res = await api('/api/admin/blocked-dates', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify([...blocked].sort()),
+          });
+          if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? 'Uložení selhalo.');
+        }
+        say('Uloženo ✓');
+      } catch (err) {
+        say(`${(err as Error).message} Obnovuji stav ze serveru…`, true);
+        try {
+          const res = await api('/api/admin/blocked-dates');
+          blocked.clear();
+          for (const d of (await res.json()) as string[]) blocked.add(d);
+          render();
+          say('Změnu se nepodařilo uložit, zobrazen je uložený stav.', true);
+        } catch {
+          /* necháme chybovou hlášku */
+        }
+      } finally {
+        saving = false;
+      }
+    }
+
+    function toggle(iso: string) {
+      if (blocked.has(iso)) blocked.delete(iso);
+      else blocked.add(iso);
+      render();
+      say(blocked.has(iso) ? `${labelOf(iso)}: zablokováno` : `${labelOf(iso)}: volno`);
+      persist();
+    }
+
+    grid.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-iso]');
+      if (!btn) return;
+      toggle(btn.dataset.iso!);
+      // po překreslení vrátit fokus na stejný den (klávesnice)
+      grid.querySelector<HTMLElement>(`[data-iso="${btn.dataset.iso}"]`)?.focus();
+    });
+    list.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-unblock]');
+      if (btn) toggle(btn.dataset.unblock!);
+    });
+
+    const shift = (delta: number) => {
+      viewM += delta;
+      if (viewM < 0) [viewM, viewY] = [11, viewY - 1];
+      if (viewM > 11) [viewM, viewY] = [0, viewY + 1];
+      renderCalendar();
+    };
+    $('cal-prev').addEventListener('click', () => shift(-1));
+    $('cal-next').addEventListener('click', () => shift(1));
+    $('cal-today').addEventListener('click', () => {
+      [viewY, viewM] = [Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1];
+      renderCalendar();
+    });
+    render();
+
+    // ───────────── Fotky produktů ─────────────
+    const fileInput = $<HTMLInputElement>('photo-file');
+    let activeCard: HTMLElement | null = null;
+
+    const cardMsg = (card: HTMLElement, text: string, isError = false) => {
+      const el = card.querySelector<HTMLElement>('[data-photo-msg]')!;
+      el.textContent = text;
+      el.className = `min-h-4 text-xs font-medium ${isError ? 'text-wine-700' : 'text-slate-soft'}`;
+    };
+
+    function markCustom(card: HTMLElement, custom: boolean) {
+      card.dataset.custom = String(custom);
+      card.querySelector<HTMLElement>('[data-photo-state]')!.textContent = custom ? 'Vlastní fotka' : 'Původní fotka';
+      card.querySelector<HTMLElement>('[data-reset]')!.hidden = !custom;
+      card.querySelector<HTMLImageElement>('[data-photo]')!.src = `/api/product-image/${card.dataset.product}?v=${Date.now()}`;
+    }
+
+    /** Zmenší na max. 800 px na šířku a převede na WebP (kvalita 0,82). */
+    async function toWebp(file: File): Promise<Blob> {
+      const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      const scale = Math.min(1, 800 / bitmap.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = '#fff'; // průhledné PNG na bílém podkladu
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.82));
+      if (!blob || blob.type !== 'image/webp') throw new Error('Tento prohlížeč neumí ukládat WebP. Použijte Chrome, Edge nebo Firefox.');
+      return blob;
+    }
+
+    $('photo-grid').addEventListener('click', async (e) => {
+      const target = e.target as HTMLElement;
+      const card = target.closest<HTMLElement>('[data-product]');
+      if (!card) return;
+
+      if (target.closest('[data-change]')) {
+        activeCard = card;
+        fileInput.value = '';
+        fileInput.click();
+      } else if (target.closest('[data-reset]')) {
+        if (!confirm('Vrátit původní fotku produktu?')) return;
+        cardMsg(card, 'Vracím původní…');
+        try {
+          const res = await api(`/api/admin/product-image/${card.dataset.product}`, { method: 'DELETE' });
+          if (!res.ok) throw new Error('Nepodařilo se vrátit původní fotku.');
+          markCustom(card, false);
+          cardMsg(card, 'Původní fotka vrácena ✓');
+        } catch (err) {
+          cardMsg(card, (err as Error).message, true);
+        }
+      }
+    });
+
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files?.[0];
+      const card = activeCard;
+      if (!file || !card) return;
+      cardMsg(card, 'Zpracovávám a nahrávám…');
+      try {
+        const blob = await toWebp(file);
+        const res = await api(`/api/admin/product-image/${card.dataset.product}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'image/webp' },
+          body: blob,
+        });
+        if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? 'Nahrání selhalo.');
+        markCustom(card, true);
+        cardMsg(card, `Nahráno ✓ (${Math.round(blob.size / 1024)} kB)`);
+      } catch (err) {
+        cardMsg(card, (err as Error).message || 'Soubor se nepodařilo zpracovat.', true);
+      }
+    });
+  }
+</script>

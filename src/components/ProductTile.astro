@@ -1,5 +1,5 @@
 ---
-import { formatPrice, type Product } from '../data/products';
+import { formatPrice, productImageUrl, type Product } from '../data/products';
 
 interface Props {
   product: Product;
@@ -34,7 +34,7 @@ const { product } = Astro.props;
     </span>
     <span class="block aspect-[4/3] w-full overflow-hidden bg-cream-200">
       <img
-        src={product.image}
+        src={productImageUrl(product.id)}
         alt=""
         width="800"
         height="600"

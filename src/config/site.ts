@@ -57,6 +57,7 @@ export const DEFAULT_ORDER_EMAIL_FROM = 'Výrobce lahůdek <objednavky@vyrobcela
 
 export const siteConfig = {
   name: 'Výrobce lahůdek',
+  owner: 'Martin Mezera',
   city: 'Pohořelice',
   slogan: 'Poctivé lahůdky bez chemie',
 

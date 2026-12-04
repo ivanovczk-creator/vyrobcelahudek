@@ -27,3 +27,7 @@ pnpm-debug.log*
 
 # zdrojova PDF (nepushovat)
 raw-pdfs/
+
+# lokalni fallback uloziste administrace
+.tmp/
+.env.local
