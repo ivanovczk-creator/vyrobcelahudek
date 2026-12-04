@@ -55,6 +55,9 @@ export const ORDER_NOTIFICATION_EMAIL = 'martinmezera@volny.cz';
  */
 export const DEFAULT_ORDER_EMAIL_FROM = 'Výrobce lahůdek <objednavky@vyrobcelahudek.cz>';
 
+/** Odkaz na napsání recenze na Googlu (zobrazí se na konci potvrzovacího e-mailu zákazníkovi). */
+export const googleReviewUrl = 'https://g.page/r/CVsd2qiBGN5vEBM/review';
+
 export const siteConfig = {
   name: 'Výrobce lahůdek',
   owner: 'Martin Mezera',

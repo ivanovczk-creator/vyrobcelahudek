@@ -1,4 +1,10 @@
-import { DEFAULT_ORDER_EMAIL_FROM, ORDER_NOTIFICATION_EMAIL, paymentConfig, siteConfig } from '../config/site';
+import {
+  DEFAULT_ORDER_EMAIL_FROM,
+  ORDER_NOTIFICATION_EMAIL,
+  googleReviewUrl,
+  paymentConfig,
+  siteConfig,
+} from '../config/site';
 import { formatDateCz } from './dates';
 import type { OrderResult } from './order';
 
@@ -24,7 +30,8 @@ const esc = (s: string) =>
 
 const kc = (n: number) => `${n.toLocaleString('cs-CZ')} Kč`;
 
-async function send(apiKey: string, payload: { from: string; to: string[]; subject: string; html: string; reply_to?: string }) {
+async function send(apiKey: string, payload: { from: string; to: string[]; subject: string; html: string; text?: string; reply_to?: string },
+) {
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
@@ -39,6 +46,28 @@ function summaryHtml(o: OrderResult) {
 <p>Vyzvednutí: <strong>${esc(formatDateCz(o.date))}, ${esc(o.time)}</strong><br>
 ${esc(siteConfig.pickup.shopName)}, ${esc(siteConfig.pickup.street)}, ${esc(siteConfig.pickup.zip)} ${esc(siteConfig.pickup.city)}</p>`;
 }
+
+function summaryText(o: OrderResult) {
+  const rows = o.lines.map((l) => `- ${l.qty}× ${l.name} – ${kc(l.lineTotal)}`).join('\n');
+  return `${rows}
+
+Celkem: ${kc(o.total)}
+
+Vyzvednutí: ${formatDateCz(o.date)}, ${o.time}
+${siteConfig.pickup.shopName}, ${siteConfig.pickup.street}, ${siteConfig.pickup.zip} ${siteConfig.pickup.city}`;
+}
+
+const REVIEW_INTRO = 'Až si lahůdky vyzvednete a ochutnáte, budeme moc rádi za krátké hodnocení na Googlu:';
+const REVIEW_LABEL = 'Napsat recenzi na Googlu';
+
+/** Doporučení recenze – jen na konci potvrzení pro zákazníka (ne v notifikaci pro obchodníka). */
+const reviewHtml = `<hr style="border:0;border-top:1px solid #e5e5e5;margin:24px 0 16px">
+<p>${REVIEW_INTRO}</p>
+<p><a href="${esc(googleReviewUrl)}" style="display:inline-block;padding:10px 18px;background:#7a1f2b;color:#ffffff;text-decoration:none;border-radius:999px;font-weight:600">${REVIEW_LABEL}</a></p>`;
+
+const reviewText = `--
+${REVIEW_INTRO}
+${REVIEW_LABEL}: ${googleReviewUrl}`;
 
 export async function sendOrderEmails(o: OrderResult): Promise<void> {
   const apiKey = env('RESEND_API_KEY');
@@ -68,7 +97,18 @@ ${summaryHtml(o)}
 ${summaryHtml(o)}
 <p>Platba převodem: IBAN <strong>${esc(paymentConfig.iban)}</strong>, variabilní symbol <strong>${esc(o.vs)}</strong>, částka <strong>${kc(o.total)}</strong>.
 QR kód najdete na stránce po odeslání objednávky.</p>
-<p>V případě dotazů volejte ${esc(siteConfig.contact.phone)}.</p>`,
+<p>V případě dotazů volejte ${esc(siteConfig.contact.phone)}.</p>
+${reviewHtml}`,
+    text: `Děkujeme za objednávku!
+
+${summaryText(o)}
+
+Platba převodem: IBAN ${paymentConfig.iban}, variabilní symbol ${o.vs}, částka ${kc(o.total)}.
+QR kód najdete na stránce po odeslání objednávky.
+
+V případě dotazů volejte ${siteConfig.contact.phone}.
+
+${reviewText}`,
   });
 
   const results = await Promise.allSettled([shopMail, customerMail]);
