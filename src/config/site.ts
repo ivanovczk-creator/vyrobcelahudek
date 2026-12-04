@@ -2,29 +2,8 @@ import type { MainCategoryId } from '../data/products';
 
 /**
  * Centrální nastavení webu a e-shopu.
- * Vše, co se bude měnit (účet, blokované dny, kontakty), je tady.
+ * Vše, co se bude měnit (blokované dny, kontakty), je tady.
  */
-
-/** IBAN pro QR platbu (SPAYD) – vždy bez mezer. */
-export const PAYMENT_IBAN = 'CZ9308000000004022381359';
-
-/** IBAN pro zobrazení člověku (po čtveřicích). */
-export const PAYMENT_IBAN_FORMATTED = PAYMENT_IBAN.replace(/(.{4})(?=.)/g, '$1 ');
-
-export const paymentConfig = {
-  iban: PAYMENT_IBAN,
-  /** IBAN formátovaný pro zobrazení: CZ93 0800 0000 0040 2238 1359. */
-  ibanFormatted: PAYMENT_IBAN_FORMATTED,
-  /** Číslo účtu v tuzemském tvaru. */
-  accountNumber: '4022381359/0800',
-  /** Jméno příjemce (zobrazí se v bankovní aplikaci). */
-  recipientName: 'MEMA Food s.r.o.',
-  currency: 'CZK',
-  /** Záloha (Kč) předem přes QR při volbě „platba při vyzvednutí“; nabízí se jen u objednávek nad tuto částku. */
-  depositAmount: 100,
-  /** Zpráva pro příjemce – bez diakritiky, bez znaku '*'. */
-  message: 'Objednavka lahudek',
-} as const;
 
 /** Veřejná adresa webu (bez lomítka na konci). Použije se pro canonical, OpenGraph a JSON-LD. */
 export const SITE_URL = 'https://vyrobcelahudek.cz';
@@ -135,6 +114,9 @@ export const WITHDRAWAL_NOTICE =
 
 /** Informace o obalovém materiálu (košík, potvrzovací e-mail) – účtuje se až při převzetí, není součástí ceny objednávky. */
 export const PACKAGING_NOTICE = 'Obalový materiál (krabice apod.) bude naúčtován při převzetí objednávky.';
+
+/** Způsob platby: jediný – při převzetí objednávky (košík, potvrzení, e-maily). */
+export const PAYMENT_NOTICE = 'Platba probíhá při převzetí objednávky v provozovně. Předem se nic neplatí.';
 
 /** Text na finálním tlačítku (tlačítková novela – musí zůstat přesně takto). */
 export const ORDER_BUTTON_LABEL = 'Objednat s povinností platby';

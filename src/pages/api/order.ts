@@ -40,7 +40,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   const order = buildOrder(result.data, catalog);
 
-  // Záloha: objednávka je vždy v logu funkce (Netlify → Logs → Functions).
+  // Záloha (záznam): objednávka je vždy v logu funkce (Netlify → Logs → Functions).
   console.log('[ORDER]', JSON.stringify(order));
 
   // Volitelné e-maily (viz src/lib/mail.ts). Chyba e-mailu nesmí zrušit objednávku.

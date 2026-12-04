@@ -1,9 +1,17 @@
-import { orderConfig, paymentConfig } from '../config/site';
+import { orderConfig } from '../config/site';
 import type { Product } from '../data/products';
 import { pickupDateProblem, todayISO } from './dates';
 import { leadDaysFor } from './leadtime';
-import { depositAvailable, isPaymentMethod, paymentSplit, type PaymentMethod } from './payment';
-import { buildSpayd, generateVariableSymbol } from './spayd';
+
+/**
+ * Číslo objednávky: RRMMDD + 4 náhodné číslice (10 číslic).
+ * @param isoDate datum objednávky ve formátu YYYY-MM-DD
+ */
+export function generateOrderNumber(isoDate: string): string {
+  const [y, m, d] = isoDate.split('-');
+  const rand = String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, '0');
+  return `${y.slice(-2)}${m}${d}${rand}`;
+}
 
 /** Co posílá prohlížeč na /api/order. */
 export interface OrderRequest {
@@ -15,8 +23,6 @@ export interface OrderRequest {
   date: string; // YYYY-MM-DD
   time: string;
   consent: boolean;
-  /** Způsob platby: celá částka předem, nebo záloha předem + doplatek při vyzvednutí. */
-  paymentMethod: PaymentMethod;
   /** Honeypot – musí zůstat prázdný. */
   website?: string;
 }
@@ -31,7 +37,8 @@ export interface OrderLine {
 
 /** Co vrací /api/order (a co se zobrazí v potvrzení). */
 export interface OrderResult {
-  vs: string;
+  /** Číslo objednávky. */
+  orderNumber: string;
   total: number;
   name: string;
   email: string;
@@ -40,13 +47,6 @@ export interface OrderResult {
   date: string;
   time: string;
   lines: OrderLine[];
-  paymentMethod: PaymentMethod;
-  /** Částka k úhradě předem – přesně ta, na kterou je vystaven QR kód. */
-  amountToPayNow: number;
-  /** Doplatek při převzetí (0 u platby předem). */
-  remainingOnPickup: number;
-  /** Řetězec SPAYD pro QR kód (částka = amountToPayNow). */
-  spayd: string;
 }
 
 export type ValidationResult =
@@ -109,27 +109,15 @@ export function validateOrder(
 
   if (r.consent !== true) errors.consent = 'Pro odeslání je nutný souhlas s podmínkami.';
 
-  // Způsob platby (bez udání = celá částka předem). Záloha má smysl jen u objednávek nad její výši –
-  // celková částka se počítá ze serverového katalogu, ne z hodnot z prohlížeče.
-  const paymentMethod: PaymentMethod = r.paymentMethod === undefined ? 'full' : (r.paymentMethod as PaymentMethod);
-  if (!isPaymentMethod(paymentMethod)) {
-    errors.paymentMethod = 'Vyberte způsob platby.';
-  } else if (paymentMethod === 'deposit' && !errors.items) {
-    const total = Math.round(items.reduce((s, i) => s + catalog.get(i.id)!.price * i.qty, 0) * 100) / 100;
-    if (!depositAvailable(total)) {
-      errors.paymentMethod = `Platba při vyzvednutí je dostupná jen u objednávek nad ${paymentConfig.depositAmount} Kč.`;
-    }
-  }
-
   if (str(r.website, 200)) errors.website = 'Odeslání odmítnuto.';
 
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, data: { items, name, phone, email, note, date, time, consent: true, paymentMethod } };
+  return { ok: true, data: { items, name, phone, email, note, date, time, consent: true } };
 }
 
 /**
  * Přepočítá ceny ze serverového katalogu (výchozí produkty + úpravy z administrace; ceně z prohlížeče se nevěří),
- * a vygeneruje VS + SPAYD. Obalový materiál se neúčtuje – naúčtuje se při převzetí.
+ * a vygeneruje číslo objednávky. Platí se při převzetí; obalový materiál se naúčtuje také až při převzetí.
  */
 export function buildOrder(data: OrderRequest, catalog: ReadonlyMap<string, Product>): OrderResult {
   const lines: OrderLine[] = data.items.map(({ id, qty }) => {
@@ -144,25 +132,11 @@ export function buildOrder(data: OrderRequest, catalog: ReadonlyMap<string, Prod
   });
 
   const total = Math.round(lines.reduce((s, l) => s + l.lineTotal, 0) * 100) / 100;
-  const vs = generateVariableSymbol(todayISO());
-
-  // QR kód vždy přesně na částku k úhradě předem (celá objednávka, nebo záloha), stejný VS u obou variant.
-  const { amountToPayNow, remainingOnPickup } = paymentSplit(total, data.paymentMethod);
-  const spayd = buildSpayd({
-    iban: paymentConfig.iban,
-    amount: amountToPayNow,
-    currency: paymentConfig.currency,
-    variableSymbol: vs,
-    message: `${data.paymentMethod === 'deposit' ? 'Zaloha ' : ''}${paymentConfig.message} ${vs}`,
-    recipientName: paymentConfig.recipientName,
-  });
+  const orderNumber = generateOrderNumber(todayISO());
 
   return {
-    vs,
+    orderNumber,
     total,
-    paymentMethod: data.paymentMethod,
-    amountToPayNow,
-    remainingOnPickup,
     name: data.name,
     email: data.email,
     phone: data.phone,
@@ -170,6 +144,5 @@ export function buildOrder(data: OrderRequest, catalog: ReadonlyMap<string, Prod
     date: data.date,
     time: data.time,
     lines,
-    spayd,
   };
 }

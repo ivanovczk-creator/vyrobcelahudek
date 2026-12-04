@@ -7,7 +7,7 @@
  *
  * CSP: web nepoužívá žádné externí skripty ani fonty (systémové písmo), jediný externí obsah je
  * volitelná mapa Google (iframe po kliknutí na /kontakt). 'unsafe-inline' je potřeba pro inline
- * skripty/styly, které Astro a Tailwind generují. QR kód (data: URI / canvas) a náhled fotky
+ * skripty/styly, které Astro a Tailwind generují. Náhled fotky
  * v administraci (blob:) jsou povoleny přes img-src.
  */
 export const CONTENT_SECURITY_POLICY = [

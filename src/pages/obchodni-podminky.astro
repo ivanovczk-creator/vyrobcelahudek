@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { orderConfig, paymentConfig, siteConfig } from '../config/site';
+import { PACKAGING_NOTICE, PAYMENT_NOTICE, orderConfig, siteConfig } from '../config/site';
 import { daysLabel } from '../lib/leadtime';
 
 const { operator, pickup, contact } = siteConfig;
@@ -8,7 +8,7 @@ const { operator, pickup, contact } = siteConfig;
 
 <Layout
   title="Obchodní podmínky | Výrobce lahůdek Pohořelice"
-  description={`Všeobecné obchodní podmínky e-shopu ${operator.name}: objednávka, QR platba, osobní odběr, odstoupení od smlouvy a reklamace čerstvých potravin.`}
+  description={`Všeobecné obchodní podmínky e-shopu ${operator.name}: objednávka, platba při převzetí, osobní odběr, odstoupení od smlouvy a reklamace čerstvých potravin.`}
 >
   <article class="legal mx-auto w-full max-w-3xl px-4 pb-4 pt-2 md:px-0 md:pt-4">
     <a href="/" class="inline-flex min-h-11 items-center gap-1 text-sm font-semibold !text-wine-700 no-underline hover:underline">← Zpět do obchodu</a>
@@ -58,7 +58,7 @@ const { operator, pickup, contact } = siteConfig;
       </li>
       <li>
         Prodávající je oprávněn objednávku odmítnout nebo zrušit zejména při zjevné chybě v ceně, nemožnosti zboží
-        vyrobit v požadovaném termínu nebo při neuhrazení kupní ceny. O zrušení objednávky bude kupující informován.
+        vyrobit v požadovaném termínu nebo při nevyzvednutí objednávky v dohodnutém termínu. O zrušení objednávky bude kupující informován.
       </li>
       <li>
         Protože zboží vyrábíme čerstvé na objednávku, lze termín vyzvednutí zvolit nejdříve za {daysLabel(orderConfig.leadDays['studena-kuchyne'])} od odeslání
@@ -75,21 +75,12 @@ const { operator, pickup, contact } = siteConfig;
     <ol>
       <li>Všechny ceny jsou uvedeny v českých korunách (CZK) včetně DPH. Osobní odběr je bez dalších poplatků.</li>
       <li>
-        Platba probíhá <strong>bankovním převodem pomocí QR platby</strong> (česká QR platba, standard SPAYD). Po odeslání objednávky
-        se zobrazí QR kód, číslo účtu, částka a <strong>variabilní symbol</strong>, který je u každé objednávky jedinečný.
-        Při platbě je nutné uvést správný variabilní symbol a částku.
+        Kupní cena se platí <strong>až při převzetí objednávky</strong> v provozovně. Předem se neplatí žádná záloha
+        ani platba převodem, ani prostřednictvím QR kódu. {PAYMENT_NOTICE}
       </li>
+      <li>{PACKAGING_NOTICE}</li>
       <li>
-        Kupující si při objednávce zvolí jeden ze dvou způsobů platby: <strong>platba předem</strong> (celá kupní cena
-        převodem / QR kódem), nebo – u objednávek nad {paymentConfig.depositAmount} Kč – <strong>platba při vyzvednutí se zálohou
-        {paymentConfig.depositAmount} Kč</strong>, kdy se předem převodem / QR kódem uhradí záloha a zbývající část kupní ceny
-        (včetně případného obalového materiálu) se doplatí při převzetí objednávky. Částka v QR kódu vždy odpovídá částce
-        k úhradě předem. Obchodní podmínky se vztahují na oba způsoby platby shodně.
-      </li>
-      <li>
-        Kupující je povinen částku k úhradě předem (celou kupní cenu, resp. zálohu) uhradit bezodkladně po odeslání objednávky.
-        Objednávka je připravena k vyzvednutí po připsání platby, resp. zálohy na účet prodávajícího. Neuhrazenou objednávku
-        může prodávající zrušit.
+        Kupující je povinen objednávku v dohodnutém termínu vyzvednout a kupní cenu při převzetí uhradit.
       </li>
       <li>Doklad o koupi obdrží kupující při převzetí zboží.</li>
     </ol>
@@ -130,7 +121,7 @@ const { operator, pickup, contact } = siteConfig;
       <li>Tím nejsou dotčena práva kupujícího z vadného plnění uvedená v následujícím článku.</li>
       <li>
         Kupující může svou objednávku <strong>před jejím zhotovením</strong> zrušit po dohodě s prodávajícím (telefonicky nebo
-        e-mailem). Již uhrazená částka bude v takovém případě vrácena bankovním převodem na účet kupujícího.
+        e-mailem).
       </li>
     </ol>
 
@@ -153,7 +144,7 @@ const { operator, pickup, contact } = siteConfig;
       <li>
         Reklamaci lze uplatnit osobně v provozovně ({pickup.shopName}, {pickup.street}, {pickup.zip} {pickup.city}), telefonicky na
         {contact.phones.map((p, i) => (<>{i > 0 && ' nebo '}<a href={`tel:${p.replace(/\s/g, '')}`}>{p}</a></>))} nebo e-mailem na <a href={`mailto:${contact.email}`}>{contact.email}</a>.
-        Kupující by měl uvést číslo objednávky (variabilní symbol), popis vady a – pokud je to možné – předložit
+        Kupující by měl uvést číslo objednávky, popis vady a – pokud je to možné – předložit
         reklamované zboží, případně jeho fotografii.
       </li>
       <li>

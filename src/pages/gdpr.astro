@@ -30,15 +30,14 @@ const { operator, contact, pickup } = siteConfig;
     <h2>2. Jaké údaje zpracováváme</h2>
     <ul>
       <li>identifikační a kontaktní údaje: jméno a příjmení, telefon, e-mail;</li>
-      <li>údaje o objednávce: objednané zboží, cena, termín a čas vyzvednutí, variabilní symbol, poznámka k objednávce;</li>
-      <li>údaje o platbě: částka a variabilní symbol (číslo účtu plátce získáváme z bankovního výpisu, nikoli z webu).</li>
+      <li>údaje o objednávce: objednané zboží, cena, termín a čas vyzvednutí, číslo objednávky, poznámka k objednávce;</li>
     </ul>
     <p>Údaje, které nám kupující sám sdělí v poznámce k objednávce (např. informace o alergii), používáme jen pro přípravu objednávky.</p>
 
     <h2>3. Účel a právní základ zpracování</h2>
     <ul>
       <li>
-        <strong>Vyřízení objednávky</strong> – uzavření a plnění kupní smlouvy, komunikace o vyzvednutí a platbě
+        <strong>Vyřízení objednávky</strong> – uzavření a plnění kupní smlouvy, komunikace o vyzvednutí
         (čl. 6 odst. 1 písm. b) GDPR).
       </li>
       <li>
@@ -67,7 +66,7 @@ const { operator, contact, pickup } = siteConfig;
     <ul>
       <li>poskytovatel hostingu a serverových funkcí webu (Netlify, Inc.);</li>
       <li>poskytovatel e-mailových služeb pro odesílání potvrzení objednávek (je-li zapnuto);</li>
-      <li>účetní a daňový poradce, banka (v rozsahu nutném pro platbu a účetnictví).</li>
+      <li>účetní a daňový poradce (v rozsahu nutném pro účetnictví).</li>
     </ul>
     <p>
       Někteří poskytovatelé mohou sídlit mimo EU. Předání údajů do třetích zemí probíhá jen na základě rozhodnutí o
@@ -105,8 +104,8 @@ const { operator, contact, pickup } = siteConfig;
     </p>
     <p>
       Používáme pouze technické <strong>úložiště prohlížeče (localStorage)</strong>, které je nezbytné pro funkci nákupního
-      košíku (obsah košíku) a pro opětovné zobrazení potvrzení poslední objednávky včetně QR kódu (jméno, zboží,
-      termín, variabilní symbol). Tato data zůstávají pouze ve vašem zařízení a nikam se neodesílají. Smažete je tlačítkem
+      košíku (obsah košíku) a pro opětovné zobrazení potvrzení poslední objednávky (jméno, zboží,
+      termín, číslo objednávky). Tato data zůstávají pouze ve vašem zařízení a nikam se neodesílají. Smažete je tlačítkem
       „Nová objednávka“ nebo vymazáním dat webu v prohlížeči.
     </p>
     <p>
@@ -118,7 +117,7 @@ const { operator, contact, pickup } = siteConfig;
     <h2>9. Zabezpečení</h2>
     <p>
       Web je provozován přes šifrované spojení (HTTPS). Přístup k objednávkám mají jen oprávněné osoby. Platební údaje
-      (číslo účtu, platební karta) web nezpracovává ani neukládá – platba probíhá mimo web v bankovní aplikaci.
+      (číslo účtu, platební karta) web nezpracovává ani neukládá – platba probíhá až při převzetí objednávky v provozovně.
     </p>
 
     <p class="mt-8 text-sm text-slate-soft">

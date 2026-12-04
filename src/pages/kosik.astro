@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { ORDER_BUTTON_LABEL, PACKAGING_NOTICE, WITHDRAWAL_NOTICE, orderConfig, paymentConfig, siteConfig } from '../config/site';
+import { ORDER_BUTTON_LABEL, PACKAGING_NOTICE, PAYMENT_NOTICE, WITHDRAWAL_NOTICE, orderConfig, siteConfig } from '../config/site';
 import { MIN_LEAD_DAYS, daysLabel } from '../lib/leadtime';
 
 const { pickup } = siteConfig;
@@ -8,7 +8,7 @@ const { pickup } = siteConfig;
 
 <Layout
   title="Košík a objednávka | Výrobce lahůdek Pohořelice"
-  description="Dokončete objednávku čerstvých lahůdek s osobním odběrem v Pohořelicích a rychlou QR platbou."
+  description="Dokončete objednávku čerstvých lahůdek s osobním odběrem v Pohořelicích. Platba až při převzetí."
   noindex
   cartBar={false}
 >
@@ -32,15 +32,8 @@ const { pickup } = siteConfig;
           <span class="font-semibold">Celkem k úhradě</span>
           <span class="text-2xl font-bold text-wine-700" data-total>0 Kč</span>
         </p>
-        <div id="pay-split" hidden class="mt-3 space-y-1 rounded-xl bg-wine-50 p-3 text-sm ring-1 ring-wine-600/20">
-          <p class="flex items-baseline justify-between gap-3">
-            <span>Záloha k úhradě teď:</span><strong class="text-base text-wine-700" data-pay-now>0 Kč</strong>
-          </p>
-          <p class="flex items-baseline justify-between gap-3">
-            <span>Doplatek při vyzvednutí:</span><strong class="text-base" data-pay-rest>0 Kč</strong>
-          </p>
-        </div>
         <p class="mt-3 text-xs leading-relaxed text-slate-soft" id="packaging-note">{PACKAGING_NOTICE}</p>
+        <p class="mt-2 text-sm font-semibold text-wine-700" id="payment-note">{PAYMENT_NOTICE}</p>
       </section>
 
       <form id="order-form" class="space-y-5 lg:col-start-1 lg:row-start-1" novalidate>
@@ -103,26 +96,14 @@ const { pickup } = siteConfig;
         </section>
 
         <section aria-labelledby="platba-h" class="rounded-2xl border border-cream-300 bg-white p-4">
-          <h2 id="platba-h" class="text-xl font-bold">Způsob platby</h2>
-          <div class="mt-3 grid gap-3" role="radiogroup" aria-labelledby="platba-h">
-            <label class="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-cream-300 p-3 has-[:checked]:border-wine-600 has-[:checked]:bg-wine-50">
-              <input type="radio" name="paymentMethod" value="full" checked class="mt-1 size-5 shrink-0 accent-wine-700" />
-              <span class="text-sm">
-                <strong>Platba předem (převodem / QR kódem)</strong><br />
-                <span class="text-slate-soft">Platí se celá částka – <span data-pay-full>0 Kč</span>.</span>
-              </span>
-            </label>
-            <label id="pay-deposit-option" hidden class="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-cream-300 p-3 has-[:checked]:border-wine-600 has-[:checked]:bg-wine-50">
-              <input type="radio" name="paymentMethod" value="deposit" class="mt-1 size-5 shrink-0 accent-wine-700" />
-              <span class="text-sm">
-                <strong>Platba při vyzvednutí (záloha {paymentConfig.depositAmount} Kč předem přes QR)</strong><br />
-                <span class="text-slate-soft">
-                  Teď zaplatíte jen zálohu {paymentConfig.depositAmount} Kč, doplatek <span data-pay-rest-inline>0 Kč</span> uhradíte při převzetí objednávky.
-                </span>
-              </span>
-            </label>
+          <h2 id="platba-h" class="text-xl font-bold">Platba</h2>
+          <div class="mt-3 flex items-start gap-3 rounded-xl border-2 border-wine-600 bg-wine-50 p-3">
+            <span class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-wine-700 text-xs text-white" aria-hidden="true">✓</span>
+            <p class="text-sm">
+              <strong>Platba při převzetí objednávky</strong><br />
+              Předem se nic neplatí – zaplatíte až při vyzvednutí v provozovně.
+            </p>
           </div>
-          <p class="mt-3 text-xs text-slate-soft">U objednávek do {paymentConfig.depositAmount} Kč se hradí vždy celá částka předem.</p>
         </section>
 
         <section class="space-y-4 rounded-2xl border border-cream-300 bg-white p-4">
@@ -149,7 +130,7 @@ const { pickup } = siteConfig;
           >
             {ORDER_BUTTON_LABEL}
           </button>
-          <p class="mt-2 text-center text-sm text-slate-soft">Po odeslání zobrazíme QR kód pro platbu.</p>
+          <p class="mt-2 text-center text-sm text-slate-soft">Platbu provedete až při převzetí objednávky.</p>
         </div>
       </form>
     </div>
@@ -159,23 +140,16 @@ const { pickup } = siteConfig;
       <div class="rounded-2xl border border-cream-300 bg-white p-5 shadow-sm">
         <p class="text-sm font-semibold uppercase tracking-widest text-wine-700">Objednávka přijata</p>
         <h2 class="mt-1 text-2xl font-bold">Děkujeme, <span data-c="name"></span>!</h2>
-        <p id="c-pay-intro" class="mt-2 text-sm text-slate-soft"></p>
+        <p class="mt-2 text-sm text-slate-soft">
+          Vaši objednávku připravíme čerstvě na vyzvednutí. Potvrzení dostanete také e-mailem.
+        </p>
 
-        <div id="c-pay-banner" class="mt-4 rounded-xl border-2 border-wine-600 bg-wine-50 p-3 text-sm" role="status"></div>
-
-        <div class="mt-5 text-center">
-          <img id="qr-img" alt="QR kód pro platbu" width="260" height="260" class="mx-auto size-64 rounded-xl border border-cream-300 bg-white p-2" />
-          <p id="qr-caption" class="mt-2 text-xs text-slate-soft">Česká QR platba (SPAYD)</p>
+        <div class="mt-4 rounded-xl border-2 border-wine-600 bg-wine-50 p-3 text-sm" role="status">
+          <strong>Platba při převzetí.</strong> Předem se nic neplatí – <strong data-c="total"></strong> zaplatíte až při vyzvednutí v provozovně.
         </div>
 
         <dl class="mt-5 grid gap-3">
-          <div><dt id="c-now-label" class="text-sm text-slate-soft">Částka k úhradě</dt><dd class="text-2xl font-bold text-wine-700" data-c="now"></dd></div>
-          <div id="c-rest-row" hidden><dt class="text-sm text-slate-soft">Doplatek při vyzvednutí</dt><dd class="text-lg font-bold" data-c="rest"></dd></div>
-          <div id="c-total-row" hidden><dt class="text-sm text-slate-soft">Celkem za objednávku</dt><dd class="font-semibold" data-c="total"></dd></div>
-          <div><dt class="text-sm text-slate-soft">Majitel účtu</dt><dd class="font-semibold">{paymentConfig.recipientName}</dd></div>
-          <div><dt class="text-sm text-slate-soft">Číslo účtu</dt><dd class="font-mono text-lg font-bold">{paymentConfig.accountNumber}</dd></div>
-          <div><dt class="text-sm text-slate-soft">IBAN</dt><dd class="break-all font-mono font-semibold">{paymentConfig.ibanFormatted}</dd></div>
-          <div><dt class="text-sm text-slate-soft">Variabilní symbol</dt><dd class="font-mono text-lg font-bold" data-c="vs"></dd></div>
+          <div><dt class="text-sm text-slate-soft">Číslo objednávky</dt><dd class="font-mono text-lg font-bold" data-c="orderNumber"></dd></div>
           <div><dt class="text-sm text-slate-soft">Vyzvednutí</dt><dd class="font-semibold"><span data-c="date"></span>, <span data-c="time"></span></dd></div>
           <div><dt class="text-sm text-slate-soft">Kde</dt><dd class="font-semibold">{pickup.shopName}, {pickup.street}, {pickup.zip} {pickup.city}</dd></div>
         </dl>
@@ -204,9 +178,8 @@ const { pickup } = siteConfig;
   import { formatDateCz, pickupBounds, pickupDateProblem } from '../lib/dates';
   import { haptic } from '../lib/haptics';
   import type { OrderResult } from '../lib/order';
-  import { depositAvailable, paymentSplit, type PaymentMethod } from '../lib/payment';
 
-  const LAST_ORDER_KEY = 'lahudky-last-order-v1';
+  const LAST_ORDER_KEY = 'lahudky-last-order-v2';
 
   const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
   const emptyEl = $('#cart-empty');
@@ -304,36 +277,10 @@ const { pickup } = siteConfig;
     return b;
   }
 
-  // ---------- Způsob platby ----------
-  const depositOption = $('#pay-deposit-option');
-  const depositRadio = depositOption.querySelector<HTMLInputElement>('input')!;
-  const fullRadio = $<HTMLInputElement>('input[name="paymentMethod"][value="full"]');
-  const paySplit = $('#pay-split');
-
-  const currentMethod = (): PaymentMethod => (depositRadio.checked && !depositOption.hidden ? 'deposit' : 'full');
-
-  function renderPayment(total: number) {
-    const available = depositAvailable(total);
-    depositOption.hidden = !available;
-    // Při poklesu pod limit (např. odebrání položky) se vracíme k platbě celé částky předem.
-    if (!available && depositRadio.checked) fullRadio.checked = true;
-    const method = currentMethod();
-    const { amountToPayNow, remainingOnPickup } = paymentSplit(total, 'deposit');
-    document.querySelectorAll('[data-pay-full]').forEach((n) => (n.textContent = formatPrice(total)));
-    document.querySelectorAll('[data-pay-rest-inline]').forEach((n) => (n.textContent = formatPrice(remainingOnPickup)));
-    document.querySelectorAll('[data-pay-now]').forEach((n) => (n.textContent = formatPrice(amountToPayNow)));
-    document.querySelectorAll('[data-pay-rest]').forEach((n) => (n.textContent = formatPrice(remainingOnPickup)));
-    paySplit.hidden = method !== 'deposit';
-  }
-  document.querySelectorAll('input[name="paymentMethod"]').forEach((r) =>
-    r.addEventListener('change', () => renderPayment(getSummary().total)),
-  );
-
   function renderCart() {
     const { lines, total, leadDays: lead } = getSummary();
     applyLeadDays(lead);
     document.querySelectorAll('[data-total]').forEach((n) => (n.textContent = formatPrice(total)));
-    renderPayment(total);
 
     linesEl.replaceChildren(
       ...lines.map(({ product, qty, total: lineTotal }) => {
@@ -364,31 +311,13 @@ const { pickup } = siteConfig;
     emptyEl.hidden = lines.length !== 0;
   }
 
-  // ---------- Potvrzení + QR ----------
+  // ---------- Potvrzení ----------
   async function showConfirmation(order: OrderResult) {
     const set = (key: string, text: string) =>
       document.querySelectorAll(`[data-c="${key}"]`).forEach((n) => (n.textContent = text));
     set('name', order.name.split(' ')[0] || order.name);
-    // Starší uložené objednávky (před zavedením zálohy) nemají pole o platbě = celá částka předem.
-    const deposit = order.paymentMethod === 'deposit';
-    const now = order.amountToPayNow ?? order.total;
-    const rest = order.remainingOnPickup ?? 0;
     set('total', formatPrice(order.total));
-    set('now', formatPrice(now));
-    set('rest', formatPrice(rest));
-    $('#c-rest-row').hidden = !deposit;
-    $('#c-total-row').hidden = !deposit;
-    $('#c-now-label').textContent = deposit ? 'Záloha k úhradě teď' : 'Částka k úhradě';
-    $('#c-pay-intro').textContent = deposit
-      ? 'Pro potvrzení objednávky prosím uhraďte zálohu – naskenujte QR kód v aplikaci své banky. Objednávku připravíme po připsání zálohy.'
-      : 'Pro dokončení objednávky prosím uhraďte celou částku – naskenujte QR kód v aplikaci své banky. Objednávku připravíme po připsání platby.';
-    $('#c-pay-banner').innerHTML = deposit
-      ? `<strong>QR kód platí pouze zálohu ${formatPrice(now)}.</strong> Doplatek <strong>${formatPrice(rest)}</strong> uhradíte při převzetí objednávky (celkem ${formatPrice(order.total)}).`
-      : `<strong>QR kód platí celou objednávku – ${formatPrice(now)}.</strong> Při převzetí už nic doplácet nebudete.`;
-    $('#qr-caption').textContent = deposit
-      ? `Česká QR platba (SPAYD) – záloha ${formatPrice(now)}`
-      : 'Česká QR platba (SPAYD) – celá objednávka';
-    set('vs', order.vs);
+    set('orderNumber', order.orderNumber);
     set('date', formatDateCz(order.date));
     set('time', order.time);
     $('#c-items').replaceChildren(
@@ -400,12 +329,6 @@ const { pickup } = siteConfig;
     confirmEl.hidden = false;
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    const QRCode = (await import('qrcode')).default;
-    $<HTMLImageElement>('#qr-img').src = await QRCode.toDataURL(order.spayd, {
-      width: 520,
-      margin: 2,
-      errorCorrectionLevel: 'M',
-    });
   }
 
   function showError(msg: string) {
@@ -439,7 +362,6 @@ const { pickup } = siteConfig;
       date: dateInput.value,
       time: String(fd.get('time') ?? ''),
       consent: $<HTMLInputElement>('#f-consent').checked,
-      paymentMethod: currentMethod(),
       website: String(fd.get('website') ?? ''),
     };
 
@@ -492,7 +414,7 @@ const { pickup } = siteConfig;
   // ---------- Start ----------
   onCartChange(renderCart);
 
-  // Prázdný košík + existující poslední objednávka → znovu ukážeme potvrzení a QR (např. po refreshi).
+  // Prázdný košík + existující poslední objednávka → znovu ukážeme potvrzení (např. po refreshi).
   // (V košíku může být produkt přidaný v administraci, který zatím nezná mezipaměť – tehdy potvrzení neukazujeme.)
   const rawCart = (() => {
     try {
