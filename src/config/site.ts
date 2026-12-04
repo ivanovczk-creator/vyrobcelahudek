@@ -20,6 +20,8 @@ export const paymentConfig = {
   /** Jméno příjemce (zobrazí se v bankovní aplikaci). */
   recipientName: 'MEMA Food s.r.o.',
   currency: 'CZK',
+  /** Záloha (Kč) předem přes QR při volbě „platba při vyzvednutí“; nabízí se jen u objednávek nad tuto částku. */
+  depositAmount: 100,
   /** Zpráva pro příjemce – bez diakritiky, bez znaku '*'. */
   message: 'Objednavka lahudek',
 } as const;

@@ -2,6 +2,7 @@ import { orderConfig, paymentConfig } from '../config/site';
 import type { Product } from '../data/products';
 import { pickupDateProblem, todayISO } from './dates';
 import { leadDaysFor } from './leadtime';
+import { depositAvailable, isPaymentMethod, paymentSplit, type PaymentMethod } from './payment';
 import { buildSpayd, generateVariableSymbol } from './spayd';
 
 /** Co posílá prohlížeč na /api/order. */
@@ -14,6 +15,8 @@ export interface OrderRequest {
   date: string; // YYYY-MM-DD
   time: string;
   consent: boolean;
+  /** Způsob platby: celá částka předem, nebo záloha předem + doplatek při vyzvednutí. */
+  paymentMethod: PaymentMethod;
   /** Honeypot – musí zůstat prázdný. */
   website?: string;
 }
@@ -37,7 +40,12 @@ export interface OrderResult {
   date: string;
   time: string;
   lines: OrderLine[];
-  /** Řetězec SPAYD pro QR kód. */
+  paymentMethod: PaymentMethod;
+  /** Částka k úhradě předem – přesně ta, na kterou je vystaven QR kód. */
+  amountToPayNow: number;
+  /** Doplatek při převzetí (0 u platby předem). */
+  remainingOnPickup: number;
+  /** Řetězec SPAYD pro QR kód (částka = amountToPayNow). */
   spayd: string;
 }
 
@@ -101,10 +109,22 @@ export function validateOrder(
 
   if (r.consent !== true) errors.consent = 'Pro odeslání je nutný souhlas s podmínkami.';
 
+  // Způsob platby (bez udání = celá částka předem). Záloha má smysl jen u objednávek nad její výši –
+  // celková částka se počítá ze serverového katalogu, ne z hodnot z prohlížeče.
+  const paymentMethod: PaymentMethod = r.paymentMethod === undefined ? 'full' : (r.paymentMethod as PaymentMethod);
+  if (!isPaymentMethod(paymentMethod)) {
+    errors.paymentMethod = 'Vyberte způsob platby.';
+  } else if (paymentMethod === 'deposit' && !errors.items) {
+    const total = Math.round(items.reduce((s, i) => s + catalog.get(i.id)!.price * i.qty, 0) * 100) / 100;
+    if (!depositAvailable(total)) {
+      errors.paymentMethod = `Platba při vyzvednutí je dostupná jen u objednávek nad ${paymentConfig.depositAmount} Kč.`;
+    }
+  }
+
   if (str(r.website, 200)) errors.website = 'Odeslání odmítnuto.';
 
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, data: { items, name, phone, email, note, date, time, consent: true } };
+  return { ok: true, data: { items, name, phone, email, note, date, time, consent: true, paymentMethod } };
 }
 
 /**
@@ -126,18 +146,23 @@ export function buildOrder(data: OrderRequest, catalog: ReadonlyMap<string, Prod
   const total = Math.round(lines.reduce((s, l) => s + l.lineTotal, 0) * 100) / 100;
   const vs = generateVariableSymbol(todayISO());
 
+  // QR kód vždy přesně na částku k úhradě předem (celá objednávka, nebo záloha), stejný VS u obou variant.
+  const { amountToPayNow, remainingOnPickup } = paymentSplit(total, data.paymentMethod);
   const spayd = buildSpayd({
     iban: paymentConfig.iban,
-    amount: total,
+    amount: amountToPayNow,
     currency: paymentConfig.currency,
     variableSymbol: vs,
-    message: `${paymentConfig.message} ${vs}`,
+    message: `${data.paymentMethod === 'deposit' ? 'Zaloha ' : ''}${paymentConfig.message} ${vs}`,
     recipientName: paymentConfig.recipientName,
   });
 
   return {
     vs,
     total,
+    paymentMethod: data.paymentMethod,
+    amountToPayNow,
+    remainingOnPickup,
     name: data.name,
     email: data.email,
     phone: data.phone,

@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { orderConfig, siteConfig } from '../config/site';
+import { orderConfig, paymentConfig, siteConfig } from '../config/site';
 import { daysLabel } from '../lib/leadtime';
 
 const { operator, pickup, contact } = siteConfig;
@@ -80,8 +80,16 @@ const { operator, pickup, contact } = siteConfig;
         Při platbě je nutné uvést správný variabilní symbol a částku.
       </li>
       <li>
-        Kupující je povinen kupní cenu uhradit bezodkladně po odeslání objednávky. Objednávka je připravena k vyzvednutí
-        po připsání platby na účet prodávajícího. Neuhrazenou objednávku může prodávající zrušit.
+        Kupující si při objednávce zvolí jeden ze dvou způsobů platby: <strong>platba předem</strong> (celá kupní cena
+        převodem / QR kódem), nebo – u objednávek nad {paymentConfig.depositAmount} Kč – <strong>platba při vyzvednutí se zálohou
+        {paymentConfig.depositAmount} Kč</strong>, kdy se předem převodem / QR kódem uhradí záloha a zbývající část kupní ceny
+        (včetně případného obalového materiálu) se doplatí při převzetí objednávky. Částka v QR kódu vždy odpovídá částce
+        k úhradě předem. Obchodní podmínky se vztahují na oba způsoby platby shodně.
+      </li>
+      <li>
+        Kupující je povinen částku k úhradě předem (celou kupní cenu, resp. zálohu) uhradit bezodkladně po odeslání objednávky.
+        Objednávka je připravena k vyzvednutí po připsání platby, resp. zálohy na účet prodávajícího. Neuhrazenou objednávku
+        může prodávající zrušit.
       </li>
       <li>Doklad o koupi obdrží kupující při převzetí zboží.</li>
     </ol>

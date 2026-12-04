@@ -190,22 +190,32 @@ function customerHtml(o: OrderResult, hasQr: boolean): string {
 
   const items = row(`${smallLabel('Přehled objednávky')}<div style="height:6px;line-height:6px;font-size:0;">&nbsp;</div>${itemsTable(o)}`);
 
+  const deposit = o.paymentMethod === 'deposit';
   const qr = hasQr
-    ? `<div style="padding-top:14px;text-align:center;"><img src="cid:${QR_CID}" width="200" height="200" alt="QR kód pro platbu" style="display:block;border:0;width:200px;height:200px;margin:0 auto;background:#ffffff;"><div style="padding-top:6px;font-family:${SANS};font-size:12px;line-height:16px;color:${C.muted};">Naskenujte v aplikaci své banky (česká QR platba)</div></div>`
+    ? `<div style="padding-top:14px;text-align:center;"><img src="cid:${QR_CID}" width="200" height="200" alt="QR kód pro platbu ${kc(o.amountToPayNow)}" style="display:block;border:0;width:200px;height:200px;margin:0 auto;background:#ffffff;"><div style="padding-top:6px;font-family:${SANS};font-size:12px;line-height:16px;color:${C.muted};">QR kód platí ${deposit ? `<strong>pouze zálohu ${kc(o.amountToPayNow)}</strong>` : '<strong>celou objednávku</strong>'} &ndash; naskenujte v aplikaci své banky</div></div>`
     : '';
+  const payRows: [string, string][] = [
+    ['Číslo účtu', esc(paymentConfig.accountNumber)],
+    ['IBAN', esc(paymentConfig.ibanFormatted)],
+    ['Variabilní symbol', esc(o.vs)],
+    [deposit ? 'Záloha k úhradě nyní' : 'Částka k úhradě', `<span style="color:${C.accent};font-size:17px;">${kc(o.amountToPayNow)}</span>`],
+  ];
+  if (deposit) {
+    payRows.push(['Doplatek při vyzvednutí', kc(o.remainingOnPickup)], ['Celkem za objednávku', kc(o.total)]);
+  }
+  payRows.push(['Příjemce', esc(paymentConfig.recipientName)]);
   const payment = row(
     box(
-      `${smallLabel('Platba převodem')}
-<div style="height:6px;line-height:6px;font-size:0;">&nbsp;</div>
-${kvRows([
-  ['Číslo účtu', esc(paymentConfig.accountNumber)],
-  ['IBAN', esc(paymentConfig.ibanFormatted)],
-  ['Variabilní symbol', esc(o.vs)],
-  ['Částka', `<span style="color:${C.accent};font-size:17px;">${kc(o.total)}</span>`],
-  ['Příjemce', esc(paymentConfig.recipientName)],
-])}
+      `${smallLabel(deposit ? `Záloha ${kc(o.amountToPayNow)} předem` : 'Úhrada objednávky')}
+<div style="padding-top:6px;font-family:${SANS};font-size:14px;line-height:20px;color:${C.text};">${
+        deposit
+          ? `Záloha ${kc(o.amountToPayNow)} k úhradě předem (doplatek ${kc(o.remainingOnPickup)} při vyzvednutí).`
+          : `Celá částka ${kc(o.total)} se hradí předem převodem.`
+      }</div>
+<div style="height:8px;line-height:8px;font-size:0;">&nbsp;</div>
+${kvRows(payRows)}
 ${qr}
-<div style="padding-top:12px;font-family:${SANS};font-size:12px;line-height:18px;color:${C.muted};">Objednávku připravíme po připsání platby.</div>`,
+<div style="padding-top:12px;font-family:${SANS};font-size:12px;line-height:18px;color:${C.muted};">Objednávku připravíme po připsání ${deposit ? 'zálohy' : 'platby'}.</div>`,
       C.cream,
       C.border,
     ),
@@ -243,13 +253,21 @@ ${lines}
 Celkem: ${kc(o.total)}
 ${PACKAGING_NOTICE}
 
-PLATBA PŘEVODEM
+${
+    o.paymentMethod === 'deposit'
+      ? `ZÁLOHA ${kc(o.amountToPayNow).toUpperCase()} PŘEDEM
+Záloha ${kc(o.amountToPayNow)} k úhradě předem (doplatek ${kc(o.remainingOnPickup)} při vyzvednutí).`
+      : `ÚHRADA OBJEDNÁVKY
+Celá částka ${kc(o.total)} se hradí předem převodem.`
+  }
 Číslo účtu: ${paymentConfig.accountNumber}
 IBAN: ${paymentConfig.ibanFormatted}
 Variabilní symbol: ${o.vs}
-Částka: ${kc(o.total)}
+${o.paymentMethod === 'deposit' ? `Záloha k úhradě nyní: ${kc(o.amountToPayNow)}
+Doplatek při vyzvednutí: ${kc(o.remainingOnPickup)}
+Celkem za objednávku: ${kc(o.total)}` : `Částka k úhradě: ${kc(o.amountToPayNow)}`}
 Příjemce: ${paymentConfig.recipientName}
-QR kód pro platbu najdete na stránce po odeslání objednávky. Objednávku připravíme po připsání platby.
+QR kód pro platbu (${o.paymentMethod === 'deposit' ? `pouze záloha ${kc(o.amountToPayNow)}` : 'celá objednávka'}) najdete na stránce po odeslání objednávky. Objednávku připravíme po připsání ${o.paymentMethod === 'deposit' ? 'zálohy' : 'platby'}.
 
 DOTAZY K OBJEDNÁVCE
 ${siteConfig.contact.person}
@@ -267,7 +285,25 @@ ${googleReviewUrl}
 // ---------------------------------------------------------------------------------------------------------------
 
 function shopHtml(o: OrderResult): string {
+  const deposit = o.paymentMethod === 'deposit';
+  // Výrazný štítek se způsobem platby: co hlídat na účtu a co vybrat při výdeji.
+  const payBadge = deposit
+    ? box(
+        `<div style="font-family:${SANS};font-size:12px;line-height:16px;letter-spacing:1px;text-transform:uppercase;font-weight:bold;color:#ffffff;">Platba při vyzvednutí</div>
+<div style="padding-top:4px;font-family:${SANS};font-size:18px;line-height:25px;font-weight:bold;color:#ffffff;">Čekat zálohu ${kc(o.amountToPayNow)}, doplatek ${kc(o.remainingOnPickup)} na místě</div>
+<div style="padding-top:4px;font-family:${SANS};font-size:13px;line-height:19px;color:#f3d9dd;">Celkem ${kc(o.total)} &bull; záloha přijde na účet s VS ${esc(o.vs)}</div>`,
+        C.accent,
+        C.accent,
+      )
+    : box(
+        `<div style="font-family:${SANS};font-size:12px;line-height:16px;letter-spacing:1px;text-transform:uppercase;font-weight:bold;color:#1e5e32;">Platba předem</div>
+<div style="padding-top:4px;font-family:${SANS};font-size:18px;line-height:25px;font-weight:bold;color:#1e5e32;">Celkem ${kc(o.total)} &ndash; hlídat na účtu, na místě nic nevybírat</div>
+<div style="padding-top:4px;font-family:${SANS};font-size:13px;line-height:19px;color:#3d6b4a;">Platba přijde na účet s VS ${esc(o.vs)}</div>`,
+        '#e6f4ea',
+        '#9ccaa8',
+      );
   const top = `<tr><td style="padding:24px 24px 6px;">${smallLabel(`Nová objednávka ${o.vs}`)}</td></tr>
+<tr><td style="padding:0 24px 16px;">${payBadge}</td></tr>
 <tr><td style="padding:0 24px 4px;font-family:${SANS};font-size:13px;line-height:18px;color:${C.muted};">Vyzvednutí</td></tr>
 <tr><td style="padding:0 24px 18px;font-family:${SERIF};font-size:30px;line-height:36px;color:${C.accent};font-weight:bold;">${esc(capitalize(formatDateCz(o.date)))}<br><span style="font-size:26px;line-height:32px;color:${C.text};">${esc(o.time)}</span></td></tr>`;
 
@@ -308,7 +344,7 @@ function shopHtml(o: OrderResult): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:4px;">
 ${items}
 <tr>
-<td colspan="2" style="padding:14px 8px 0 0;font-family:${SANS};font-size:17px;line-height:24px;font-weight:bold;">Celkem<br><span style="font-size:12px;line-height:16px;font-weight:normal;color:${C.muted};">platba převodem, VS ${esc(o.vs)}</span></td>
+<td colspan="2" style="padding:14px 8px 0 0;font-family:${SANS};font-size:17px;line-height:24px;font-weight:bold;">Celkem<br><span style="font-size:12px;line-height:16px;font-weight:normal;color:${C.muted};">${deposit ? `záloha ${kc(o.amountToPayNow)} předem, doplatek ${kc(o.remainingOnPickup)} na místě` : 'platba předem'} &bull; VS ${esc(o.vs)}</span></td>
 <td align="right" style="padding:14px 0 0;font-family:${SANS};font-size:18px;line-height:24px;font-weight:bold;color:${C.accent};white-space:nowrap;">${kc(o.total)}</td>
 </tr>
 </table>`,
@@ -324,7 +360,13 @@ ${items}
 
 function shopText(o: OrderResult): string {
   const lines = o.lines.map((l) => `${l.qty}× ${l.name} (${kc(l.lineTotal)})`).join('\n');
+  const payLine =
+    o.paymentMethod === 'deposit'
+      ? `PLATBA PŘI VYZVEDNUTÍ – čekat zálohu ${kc(o.amountToPayNow)}, doplatek ${kc(o.remainingOnPickup)} na místě (celkem ${kc(o.total)})`
+      : `PLATBA PŘEDEM – celkem ${kc(o.total)}, na místě nic nevybírat`;
   return `NOVÁ OBJEDNÁVKA ${o.vs}
+
+${payLine}
 
 VYZVEDNUTÍ: ${capitalize(formatDateCz(o.date))}, ${o.time}
 
@@ -338,7 +380,7 @@ POZNÁMKA: ${o.note ? o.note : '–'}
 POLOŽKY
 ${lines}
 
-Celkem: ${kc(o.total)} (platba převodem, VS ${o.vs})
+Celkem: ${kc(o.total)} (VS ${o.vs})
 `;
 }
 
