@@ -1,0 +1,47 @@
+---
+import { categories, categoryPath } from '../data/products';
+
+interface Props {
+  /** `all` (úvodní stránka) nebo id kategorie. */
+  active: string;
+}
+
+const { active } = Astro.props;
+
+// Obyčejné odkazy <a> na samostatné stránky – fungují i bez JavaScriptu a prolezou je vyhledávače.
+const tabs = [
+  { id: 'all', name: 'Vše', href: '/' },
+  ...categories.map((c) => ({ id: c.id, name: c.name, href: categoryPath(c) })),
+];
+---
+
+<!-- Sticky lišta kategorií (pod sticky hlavičkou; na tabletu statická, ať se nezalamuje do dvou sticky řádků) -->
+<nav
+  aria-label="Kategorie"
+  class="sticky top-16 z-30 mt-3 border-b border-cream-300/80 bg-cream-100/90 backdrop-blur-md md:static md:mt-6 md:border-0 md:bg-transparent md:backdrop-blur-none lg:sticky lg:top-16 lg:z-30 lg:-mx-8 lg:border-b lg:bg-cream-100/90 lg:px-8 lg:backdrop-blur-md"
+>
+  <ul class="no-scrollbar flex gap-2 overflow-x-auto px-4 py-2.5 md:flex-wrap md:overflow-visible md:px-0 md:py-1 lg:py-3">
+    {
+      tabs.map((t) => (
+        <li class="shrink-0">
+          <a
+            href={t.href}
+            aria-current={t.id === active ? 'page' : undefined}
+            class="block whitespace-nowrap rounded-full border border-slate-ink/20 bg-white px-4 py-2 text-sm font-semibold transition duration-150 hover:border-wine-700/50 active:scale-[0.96] aria-[current=page]:border-wine-700 aria-[current=page]:bg-wine-700 aria-[current=page]:text-white aria-[current=page]:shadow-md aria-[current=page]:shadow-wine-700/30 md:px-5 md:py-2.5 md:text-[0.95rem]"
+          >
+            {t.name}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<script>
+  // Na mobilu (vodorovný posuv) vycentruje aktivní kategorii.
+  const current = document.querySelector<HTMLElement>('nav[aria-label="Kategorie"] [aria-current="page"]');
+  const list = current?.closest<HTMLElement>('ul');
+  if (current && list && list.scrollWidth > list.clientWidth) {
+    list.scrollLeft = current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
+  }
+</script>

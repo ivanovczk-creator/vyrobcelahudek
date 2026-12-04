@@ -1,12 +1,11 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import ProductTile from '../components/ProductTile.astro';
-import ProductSheet from '../components/ProductSheet.astro';
-import { categories, products } from '../data/products';
+import CategoryNav from '../components/CategoryNav.astro';
+import ProductGrid from '../components/ProductGrid.astro';
+import { categories, categoryPath, products } from '../data/products';
 import { orderConfig } from '../config/site';
 import { localBusinessJsonLd, productListJsonLd } from '../lib/seo';
 
-const tabs = [{ id: 'all', name: 'Vše' }, ...categories.map((c) => ({ id: c.id, name: c.name }))];
 ---
 
 <Layout
@@ -43,39 +42,8 @@ const tabs = [{ id: 'all', name: 'Vše' }, ...categories.map((c) => ({ id: c.id,
     </div>
   </section>
 
-  <!-- Sticky lišta kategorií (pod sticky hlavičkou; na tabletu statická, ať se nezalamuje do dvou sticky řádků) -->
-  <nav
-    aria-label="Kategorie"
-    class="sticky top-16 z-30 mt-3 border-b border-cream-300/80 bg-cream-100/90 backdrop-blur-md md:static md:mt-6 md:border-0 md:bg-transparent md:backdrop-blur-none lg:sticky lg:top-16 lg:z-30 lg:-mx-8 lg:border-b lg:bg-cream-100/90 lg:px-8 lg:backdrop-blur-md"
-  >
-    <ul class="no-scrollbar flex gap-2 overflow-x-auto px-4 py-2.5 md:flex-wrap md:overflow-visible md:px-0 md:py-1 lg:py-3" data-filters>
-      {
-        tabs.map((t) => (
-          <li class="shrink-0">
-            <a
-              href={t.id === 'all' ? '/' : `/?kategorie=${t.id}`}
-              data-filter={t.id}
-              aria-current={t.id === 'all' ? 'true' : 'false'}
-              class="block whitespace-nowrap rounded-full border border-slate-ink/20 bg-white px-4 py-2 text-sm font-semibold transition duration-150 hover:border-wine-700/50 active:scale-[0.96] aria-[current=true]:border-wine-700 aria-[current=true]:bg-wine-700 aria-[current=true]:text-white aria-[current=true]:shadow-md aria-[current=true]:shadow-wine-700/30 md:px-5 md:py-2.5 md:text-[0.95rem]"
-            >
-              {t.name}
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-  </nav>
-
-  <ul class="grid scroll-mt-32 grid-cols-2 gap-3 px-3 pt-4 md:grid-cols-3 md:gap-5 md:px-0 md:pt-6 lg:grid-cols-4" id="product-grid">
-    {
-      products.map((p) => (
-        <li data-item-category={p.category} class="flex">
-          <ProductTile product={p} />
-        </li>
-      ))
-    }
-  </ul>
-  <p id="empty" hidden class="mx-4 mt-6 rounded-xl bg-white p-6 md:mx-0 text-center text-slate-soft">V této kategorii zatím nic není.</p>
+  <CategoryNav active="all" />
+  <ProductGrid items={products} />
 
   <!-- Lokální SEO: informační blok pod katalogem -->
   <section class="mx-3 mt-10 rounded-2xl border border-cream-300 bg-white p-5 md:mx-0 md:mt-14 md:p-8" aria-labelledby="lokalni-h">
@@ -91,75 +59,10 @@ const tabs = [{ id: 'all', name: 'Vše' }, ...categories.map((c) => ({ id: c.id,
     </p>
   </section>
 
-  <ProductSheet />
 </Layout>
 
-<script>
-  import { getQty, onCartChange, setQty } from '../lib/cart';
-  import { haptic } from '../lib/haptics';
-
-  // ── Rychlé přidání (+) přímo z karty ──
-  document.addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-quick-add]');
-    if (!btn) return;
-    haptic(15);
-    setQty(btn.dataset.id!, getQty(btn.dataset.id!) + 1);
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      btn.animate(
-        [{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }],
-        { duration: 280, easing: 'ease-out' },
-      );
-    }
-  });
-
-  // ── Odznaky s počtem kusů na dlaždicích ──
-  const tiles = document.querySelectorAll<HTMLElement>('[data-tile]');
-  onCartChange(() => {
-    tiles.forEach((tile) => {
-      const qty = getQty(tile.dataset.id!);
-      const badge = tile.querySelector<HTMLElement>('[data-badge]')!;
-      badge.hidden = qty === 0;
-      badge.textContent = `${qty}×`;
-    });
-  });
-
-  // ── Filtrování podle kategorií ──
-  const tabs = document.querySelectorAll<HTMLAnchorElement>('[data-filter]');
-  const items = document.querySelectorAll<HTMLElement>('[data-item-category]');
-  const empty = document.getElementById('empty')!;
-  const validIds = new Set([...tabs].map((t) => t.dataset.filter));
-
-  function applyFilter(id: string, scroll = false) {
-    let visible = 0;
-    items.forEach((li) => {
-      const show = id === 'all' || li.dataset.itemCategory === id;
-      li.hidden = !show;
-      if (show) visible++;
-    });
-    tabs.forEach((t) => {
-      const active = t.dataset.filter === id;
-      t.setAttribute('aria-current', String(active));
-      if (active) t.scrollIntoView({ inline: 'center', block: 'nearest', behavior: scroll ? 'smooth' : 'instant' });
-    });
-    empty.hidden = visible > 0;
-  }
-
-  const fromUrl = () => {
-    const param = new URLSearchParams(location.search).get('kategorie') ?? 'all';
-    return validIds.has(param) ? param : 'all';
-  };
-
-  tabs.forEach((tab) =>
-    tab.addEventListener('click', (e) => {
-      e.preventDefault();
-      navigator.vibrate?.(15);
-      history.pushState(null, '', tab.getAttribute('href'));
-      applyFilter(tab.dataset.filter!, true);
-      // Pokud jsme scrollovali hluboko do seznamu, vrátíme se na začátek nové kategorie.
-      const grid = document.getElementById('product-grid')!;
-      if (grid.getBoundingClientRect().top < 0) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }),
-  );
-  window.addEventListener('popstate', () => applyFilter(fromUrl()));
-  applyFilter(fromUrl());
+<!-- Staré odkazy /?kategorie=<id> (z dřívějšího filtrování) přesměrujeme na samostatné stránky kategorií. -->
+<script is:inline define:vars={{ paths: Object.fromEntries(categories.map((c) => [c.id, categoryPath(c)])) }}>
+  var k = new URLSearchParams(location.search).get('kategorie');
+  if (k && paths[k]) location.replace(paths[k]);
 </script>

@@ -1,5 +1,5 @@
 import { SITE_URL, DEFAULT_OG_IMAGE, serviceArea, siteConfig } from '../config/site';
-import { categories, products } from '../data/products';
+import { categories, categoryPath, products, type Category, type Product } from '../data/products';
 
 /** Absolutní URL pro cestu v rámci webu. */
 export const absoluteUrl = (path: string) => new URL(path, SITE_URL).href;
@@ -54,16 +54,17 @@ export function localBusinessJsonLd() {
   };
 }
 
-/** ItemList s nabízenými produkty (Product + Offer v CZK). */
-export function productListJsonLd() {
+/** ItemList s nabízenými produkty (Product + Offer v CZK). Bez parametrů = celý sortiment. */
+export function productListJsonLd(options: { name?: string; items?: readonly Product[]; pageUrl?: string } = {}) {
+  const { name = 'Sortiment – Výrobce lahůdek Pohořelice', items = products, pageUrl = `${SITE_URL}/` } = options;
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
 
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: 'Sortiment – Výrobce lahůdek Pohořelice',
-    numberOfItems: products.length,
-    itemListElement: products.map((p, i) => ({
+    name,
+    numberOfItems: items.length,
+    itemListElement: items.map((p, i) => ({
       '@type': 'ListItem',
       position: i + 1,
       item: {
@@ -77,7 +78,7 @@ export function productListJsonLd() {
         brand: { '@type': 'Brand', name: siteConfig.name },
         offers: {
           '@type': 'Offer',
-          url: `${SITE_URL}/`,
+          url: pageUrl,
           price: p.price.toFixed(2),
           priceCurrency: 'CZK',
           availability: 'https://schema.org/InStock',
@@ -85,6 +86,27 @@ export function productListJsonLd() {
         },
       },
     })),
+  };
+}
+
+/** ItemList produktů jedné kategorie. */
+export function categoryJsonLd(category: Category, items: readonly Product[]) {
+  return productListJsonLd({
+    name: `${category.name} – Výrobce lahůdek Pohořelice`,
+    items,
+    pageUrl: absoluteUrl(categoryPath(category)),
+  });
+}
+
+/** Drobečková navigace: Nabídka › Kategorie. */
+export function categoryBreadcrumbJsonLd(category: Category) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Nabídka', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: category.name, item: absoluteUrl(categoryPath(category)) },
+    ],
   };
 }
 

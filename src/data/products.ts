@@ -18,6 +18,16 @@ export type CategoryId =
 export interface Category {
   id: CategoryId;
   name: string;
+  /** Adresa stránky kategorie: /kategorie/<slug>/ */
+  slug: string;
+  /** H1 stránky kategorie. */
+  h1: string;
+  /** <title> stránky kategorie (včetně názvu webu). */
+  title: string;
+  /** <meta name="description"> stránky kategorie. */
+  description: string;
+  /** Krátký úvodní text (1–2 věty) nad produkty. */
+  intro: string;
 }
 
 export interface Product {
@@ -63,14 +73,79 @@ const productImage = (id: string) => `/images/products/${id}.webp`;
  */
 export const productImageUrl = (id: string) => `/api/product-image/${id}`;
 
+const TITLE_SUFFIX = 'Výrobce lahůdek – Martin Mezera';
+
 export const categories: Category[] = [
-  { id: 'chlebicky', name: 'Chlebíčky' },
-  { id: 'mini-chlebicky', name: 'MINI chlebíčky' },
-  { id: 'obloz-misy', name: 'Obložené mísy' },
-  { id: 'pomazanky-salaty', name: 'Pomazánky a saláty' },
-  { id: 'bagety', name: 'Bagety' },
-  { id: 'pochoutky', name: 'Pochoutky' },
+  {
+    id: 'chlebicky',
+    name: 'Chlebíčky',
+    slug: 'chlebicky',
+    h1: 'Chlebíčky z Pohořelic',
+    title: `Chlebíčky Pohořelice | ${TITLE_SUFFIX}`,
+    description:
+      'Čerstvé ručně dělané chlebíčky z Pohořelic – šunkové, deli, sýrové, pivní i MAXI. Objednejte online a vyzvedněte osobně v Pohořelicích, okolí Židlochovice, Rajhrad, Ivančice.',
+    intro:
+      'Klasické chlebíčky šunkové, deli, sýrové či pivní i velké MAXI chlebíčky připravujeme ručně z čerstvých surovin. Objednejte online a vyzvedněte osobně v Pohořelicích.',
+  },
+  {
+    id: 'mini-chlebicky',
+    name: 'MINI chlebíčky',
+    slug: 'mini-chlebicky',
+    h1: 'MINI chlebíčky z Pohořelic',
+    title: `MINI chlebíčky Pohořelice | ${TITLE_SUFFIX}`,
+    description:
+      'MINI chlebíčky na oslavy a firemní akce z Pohořelic. Vyrábíme čerstvé na objednávku, online objednávka a osobní odběr v Pohořelicích (okolí Brno-venkov).',
+    intro:
+      'Malé chlebíčky na jedno sousto, ideální na oslavy, firemní akce i rodinné posezení. Vyrábíme je čerstvé na objednávku podle vašeho výběru.',
+  },
+  {
+    id: 'obloz-misy',
+    name: 'Obložené mísy',
+    slug: 'oblozene-misy',
+    h1: 'Obložené mísy z Pohořelic',
+    title: `Obložené mísy Pohořelice | ${TITLE_SUFFIX}`,
+    description:
+      'Obložené mísy – salámová a sýrová – z Pohořelic na oslavy i firemní akce. Čerstvě na objednávku, online objednávka a osobní odběr v Pohořelicích u D52.',
+    intro:
+      'Salámová a sýrová mísa plná čerstvě naaranžovaných lahůdek pro oslavy i firemní akce. Objednejte předem online a vyzvedněte v Pohořelicích.',
+  },
+  {
+    id: 'pomazanky-salaty',
+    name: 'Pomazánky a saláty',
+    slug: 'pomazanky-a-salaty',
+    h1: 'Pomazánky a saláty z Pohořelic',
+    title: `Pomazánky a saláty Pohořelice | ${TITLE_SUFFIX}`,
+    description:
+      'Domácí pomazánky a saláty z Pohořelic – pařížský, vajíčkový, hermelínový salát, tuňáková, tvarůžková či česneková pomazánka. Online objednávka, odběr v Pohořelicích.',
+    intro:
+      'Pomazánky a saláty v praktických 150g baleních – pařížský, vajíčkový nebo hermelínový salát, tuňáková, tvarůžková, salámová či česneková pomazánka a další.',
+  },
+  {
+    id: 'bagety',
+    name: 'Bagety',
+    slug: 'bagety',
+    h1: 'Bagety z Pohořelic',
+    title: `Bagety Pohořelice | ${TITLE_SUFFIX}`,
+    description:
+      'Čerstvě obložené bagety Exclusive a de Lux z Pohořelic na svačinu, oběd i raut. Online objednávka a osobní odběr v Pohořelicích.',
+    intro:
+      'Bagety Exclusive a de Lux čerstvě obložené na objednávku – na svačinu, oběd i na raut. Objednejte online a vyzvedněte v Pohořelicích.',
+  },
+  {
+    id: 'pochoutky',
+    name: 'Pochoutky',
+    slug: 'pochoutky',
+    h1: 'Pochoutky z Pohořelic',
+    title: `Pochoutky Pohořelice | ${TITLE_SUFFIX}`,
+    description:
+      'Obložená a lahůdková vejce z Pohořelic jako chutný doplněk k mísám a chlebíčkům. Čerstvě na objednávku, online objednávka a odběr v Pohořelicích.',
+    intro:
+      'Obložená a lahůdková vejce jako chutný doplněk k mísám a chlebíčkům na vaši oslavu. Vyrábíme čerstvě na objednávku.',
+  },
 ];
+
+export const categoryById = new Map(categories.map((c) => [c.id, c]));
+export const categoryPath = (c: Category) => `/kategorie/${c.slug}/`;
 
 export const products: Product[] = [
   // ───────── Chlebíčky ─────────

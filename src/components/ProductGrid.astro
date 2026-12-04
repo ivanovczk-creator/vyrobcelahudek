@@ -1,0 +1,53 @@
+---
+import ProductTile from './ProductTile.astro';
+import ProductSheet from './ProductSheet.astro';
+import type { Product } from '../data/products';
+
+interface Props {
+  items: readonly Product[];
+}
+
+const { items } = Astro.props;
+---
+
+<ul class="grid scroll-mt-32 grid-cols-2 gap-3 px-3 pt-4 md:grid-cols-3 md:gap-5 md:px-0 md:pt-6 lg:grid-cols-4" id="product-grid">
+  {
+    items.map((p) => (
+      <li class="flex">
+        <ProductTile product={p} />
+      </li>
+    ))
+  }
+</ul>
+
+<ProductSheet />
+
+<script>
+  import { getQty, onCartChange, setQty } from '../lib/cart';
+  import { haptic } from '../lib/haptics';
+
+  // ── Rychlé přidání (+) přímo z karty ──
+  document.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-quick-add]');
+    if (!btn) return;
+    haptic(15);
+    setQty(btn.dataset.id!, getQty(btn.dataset.id!) + 1);
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      btn.animate(
+        [{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }],
+        { duration: 280, easing: 'ease-out' },
+      );
+    }
+  });
+
+  // ── Odznaky s počtem kusů na dlaždicích ──
+  const tiles = document.querySelectorAll<HTMLElement>('[data-tile]');
+  onCartChange(() => {
+    tiles.forEach((tile) => {
+      const qty = getQty(tile.dataset.id!);
+      const badge = tile.querySelector<HTMLElement>('[data-badge]')!;
+      badge.hidden = qty === 0;
+      badge.textContent = `${qty}×`;
+    });
+  });
+</script>
