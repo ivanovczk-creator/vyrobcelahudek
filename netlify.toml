@@ -5,3 +5,31 @@
 [build.environment]
   # package.json vyžaduje Node >= 22.23.4; "22" Netlify přeloží na nejnovější 22.x
   NODE_VERSION = "22"
+
+# ---------------------------------------------------------------------------
+# Bezpečnostní hlavičky (stejné hodnoty drží src/config/security.ts pro SSR odpovědi a `astro dev`)
+# ---------------------------------------------------------------------------
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src https://www.google.com https://maps.google.com https://www.google.cz; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+
+# ---------------------------------------------------------------------------
+# Cache statických souborů
+# ---------------------------------------------------------------------------
+# Soubory v /_astro/ mají hash v názvu → lze cachovat navždy.
+[[headers]]
+  for = "/_astro/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Obrázky (logo, fotky produktů) – týden; po výměně souboru se změna projeví nejpozději do týdne.
+[[headers]]
+  for = "/images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

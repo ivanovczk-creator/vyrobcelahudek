@@ -8,7 +8,7 @@ export const prerender = false;
  * Veřejná fotka produktu. Pokud admin nahrál novou fotku (Netlify Blobs, store `product-images`),
  * vrátí ji; jinak přesměruje na původní statický soubor /images/products/<id>.webp.
  */
-export const GET: APIRoute = async ({ params }) => {
+export const GET: APIRoute = async ({ params, url }) => {
   const id = params.id ?? '';
   const product = productById.get(id);
   if (!product) return new Response('Not found', { status: 404 });
@@ -27,7 +27,9 @@ export const GET: APIRoute = async ({ params }) => {
   }
 
   if (!data) {
-    return new Response(null, { status: 302, headers: { Location: product.image, ...cache } });
+    // ?s=sm = menší náhled (480 px) pro karty v katalogu; bez parametru plná fotka (800 px).
+    const location = url.searchParams.get('s') === 'sm' ? product.image.replace('/products/', '/products/sm/') : product.image;
+    return new Response(null, { status: 302, headers: { Location: location, ...cache } });
   }
 
   return new Response(data as BodyInit, {

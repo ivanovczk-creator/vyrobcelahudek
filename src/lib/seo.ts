@@ -21,7 +21,7 @@ export function localBusinessJsonLd() {
     name: 'Výrobce lahůdek – Potraviny U Haňulky (MEMA Food s.r.o.)',
     url: SITE_URL,
     image: absoluteUrl(DEFAULT_OG_IMAGE),
-    logo: absoluteUrl('/images/logo.png'),
+    logo: absoluteUrl('/images/logo.webp'),
     telephone: contact.phone.replace(/\s/g, ''),
     email: operator.email,
     servesCuisine: 'Česká studená kuchyně, chlebíčky, obložené mísy',

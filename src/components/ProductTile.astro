@@ -3,9 +3,13 @@ import { formatPrice, productImageUrl, type Product } from '../data/products';
 
 interface Props {
   product: Product;
+  /** Karta nad ohybem: načíst hned (loading=eager), jinak lazy. */
+  eager?: boolean;
+  /** Navíc fetchpriority=high (nejpravděpodobnější LCP prvek). */
+  priority?: boolean;
 }
 
-const { product } = Astro.props;
+const { product, eager = false, priority = false } = Astro.props;
 ---
 
 <!--
@@ -34,11 +38,12 @@ const { product } = Astro.props;
     </span>
     <span class="block aspect-[4/3] w-full overflow-hidden bg-cream-200">
       <img
-        src={productImageUrl(product.id)}
+        src={`${productImageUrl(product.id)}?s=sm`}
         alt=""
-        width="800"
-        height="600"
-        loading="lazy"
+        width="480"
+        height="360"
+        loading={eager ? 'eager' : 'lazy'}
+        fetchpriority={priority ? 'high' : undefined}
         decoding="async"
         class="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
       />

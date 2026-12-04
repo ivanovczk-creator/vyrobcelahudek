@@ -36,5 +36,5 @@ const items = products.filter((p) => p.category === category.id);
   </section>
 
   <CategoryNav active={category.id} />
-  <ProductGrid items={items} />
+  <ProductGrid items={items} priorityFirst />
 </Layout>

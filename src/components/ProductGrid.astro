@@ -5,16 +5,18 @@ import type { Product } from '../data/products';
 
 interface Props {
   items: readonly Product[];
+  /** První fotka dostane fetchpriority=high (stránky kategorií, kde je mřížka nad ohybem). */
+  priorityFirst?: boolean;
 }
 
-const { items } = Astro.props;
+const { items, priorityFirst = false } = Astro.props;
 ---
 
 <ul class="grid scroll-mt-32 grid-cols-2 gap-3 px-3 pt-4 md:grid-cols-3 md:gap-5 md:px-0 md:pt-6 lg:grid-cols-4" id="product-grid">
   {
-    items.map((p) => (
+    items.map((p, i) => (
       <li class="flex">
-        <ProductTile product={p} />
+        <ProductTile product={p} eager={i < 2} priority={priorityFirst && i === 0} />
       </li>
     ))
   }
