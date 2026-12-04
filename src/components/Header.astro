@@ -2,17 +2,38 @@
 import { siteConfig } from '../config/site';
 ---
 
-<header class="flex items-center justify-between gap-3 px-4 pb-2 pt-3">
-  <div class="min-w-0">
-    <a href="/" class="block leading-tight" aria-label={`${siteConfig.name} – ${siteConfig.city}, domů`}>
-      <span class="block truncate font-serif text-lg font-bold text-wine-700 sm:text-xl">{siteConfig.name} – {siteConfig.city}</span>
+<header class="flex items-center justify-between gap-3 px-4 pb-2 pt-3 md:gap-5 md:border-b md:border-cream-300 md:px-0 md:py-4">
+  <div class="flex min-w-0 items-center gap-3 md:flex-1 md:gap-4">
+    <!-- Značka (jen desktop) -->
+    <a
+      href="/"
+      tabindex="-1"
+      aria-hidden="true"
+      class="hidden size-12 shrink-0 place-items-center rounded-full bg-wine-700 font-serif text-lg font-bold tracking-wide text-cream-100 md:grid"
+    >
+      VL
     </a>
-    <p class="text-sm text-slate-soft">
-      {siteConfig.slogan}
-      <span aria-hidden="true" class="mx-1 opacity-40">·</span>
-      <a href="/kontakt" class="underline decoration-slate-ink/30 underline-offset-2 hover:text-wine-700">Kontakt &amp; O nás</a>
-    </p>
+    <div class="min-w-0">
+      <a href="/" class="block leading-tight" aria-label={`${siteConfig.name} – ${siteConfig.city}, domů`}>
+        <span class="block truncate font-serif text-lg font-bold text-wine-700 sm:text-xl md:text-2xl">{siteConfig.name} – {siteConfig.city}</span>
+      </a>
+      <p class="text-sm text-slate-soft">
+        {siteConfig.slogan}
+        <span class="md:hidden">
+          <span aria-hidden="true" class="mx-1 opacity-40">·</span>
+          <a href="/kontakt" class="underline decoration-slate-ink/30 underline-offset-2 hover:text-wine-700">Kontakt &amp; O nás</a>
+        </span>
+      </p>
+    </div>
   </div>
+
+  <!-- Odkaz na kontakt (jen desktop) -->
+  <a
+    href="/kontakt"
+    class="hidden min-h-11 items-center rounded-full px-4 text-base font-semibold text-slate-ink transition-colors hover:bg-cream-200 hover:text-wine-700 md:inline-flex"
+  >
+    Kontakt &amp; O nás
+  </a>
 
   <a
     href="/kosik"

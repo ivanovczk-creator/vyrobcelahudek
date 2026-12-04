@@ -88,6 +88,9 @@
     transform 320ms cubic-bezier(0.32, 0.72, 0, 1),
     visibility 0s linear 320ms;
 }
+.sheet:focus {
+  outline: none;
+}
 .sheet[data-open='true'] {
   transform: translateY(0);
   visibility: visible;
@@ -117,6 +120,14 @@
       transform 220ms ease,
       opacity 220ms ease,
       visibility 0s;
+  }
+}
+
+/* Desktop: sirsi dvousloupcovy modal (max-w-2xl) */
+@media (min-width: 768px) {
+  .sheet {
+    width: min(42rem, calc(100% - 3rem));
+    overflow: hidden auto;
   }
 }
 

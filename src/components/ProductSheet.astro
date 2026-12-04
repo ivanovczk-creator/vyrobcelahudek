@@ -23,10 +23,20 @@
     ✕
   </button>
 
-  <img id="sheet-img" alt="" width="800" height="600" class="mt-2 aspect-[4/3] w-full bg-cream-200 object-cover sm:mt-0 sm:rounded-t-3xl" />
+  <!-- Desktop (md:) = dvousloupcový modal: vlevo fotka, vpravo detail -->
+  <div class="md:grid md:grid-cols-2">
+    <div class="md:relative md:min-h-[26rem]">
+      <img
+        id="sheet-img"
+        alt=""
+        width="800"
+        height="600"
+        class="mt-2 aspect-[4/3] w-full bg-cream-200 object-cover sm:mt-0 sm:rounded-t-3xl md:absolute md:inset-0 md:aspect-auto md:size-full md:rounded-none"
+      />
+    </div>
 
-  <div class="space-y-4 p-5">
-    <div class="flex items-start justify-between gap-4">
+    <div class="space-y-4 p-5 md:flex md:flex-col md:justify-center md:space-y-5 md:p-8">
+    <div class="flex items-start justify-between gap-4 md:flex-col md:gap-1 md:pr-8">
       <h2 id="sheet-title" class="text-2xl font-bold leading-tight"></h2>
       <p id="sheet-price" class="shrink-0 text-2xl font-bold text-wine-700"></p>
     </div>
@@ -73,6 +83,7 @@
     >
       Přidat do košíku
     </button>
+    </div>
   </div>
 </div>
 

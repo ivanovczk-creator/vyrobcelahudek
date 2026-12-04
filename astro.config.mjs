@@ -20,5 +20,8 @@ export default defineConfig({
     plugins: [tailwindcss()],
   },
 
-  adapter: netlify(),
+  adapter: netlify({
+    // Projekt nepoužívá Edge Functions; jejich emulace (Deno) v `astro dev` zbytečně padala.
+    devFeatures: { environmentVariables: false, images: true, edgeFunctions: false },
+  }),
 });

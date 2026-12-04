@@ -74,7 +74,7 @@ const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     {jsonLdList.map((data) => <script type="application/ld+json" set:html={serializeJsonLd(data)} />)}
   </head>
   <body class="bg-cream-200">
-    <div class="mx-auto flex min-h-dvh max-w-3xl flex-col bg-cream-100 sm:shadow-xl sm:shadow-slate-ink/5">
+    <div class="mx-auto flex min-h-dvh max-w-6xl flex-col bg-cream-100 sm:shadow-xl sm:shadow-slate-ink/5 md:px-6 lg:px-8">
       <a href="#obsah" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:p-2">Přeskočit na obsah</a>
       {header && <Header />}
       <main id="obsah" class="flex-1">
