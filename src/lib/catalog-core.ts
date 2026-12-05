@@ -11,15 +11,16 @@ import {
 /**
  * Katalog = výchozí produkty ze `src/data/products.ts` + úpravy z administrace (Netlify Blobs):
  *  - `prices`  – přepsané ceny (id → Kč) u libovolného produktu,
- *  - `edits`   – přepsaný název a/nebo váha (gramáž) výchozích produktů (id → { name?, weight? }); id ani slug
+ *  - `edits`   – přepsaný název, váha (gramáž) a/nebo složení výchozích produktů (id → { name?, weight?, ingredients? }); id ani slug
  *                 se tím nemění, takže zůstávají platné odkazy, SEO i položky v košíku,
  *  - `custom`  – nové produkty přidané v administraci (název a váha jsou přímo součástí produktu).
  * Tento soubor neobsahuje nic závislého na serveru, takže ho používá server i prohlížeč.
  */
-/** Úprava textových údajů výchozího produktu. `weight: ''` = váhu záměrně skrýt (má smysl jen u produktu s výchozí váhou). */
+/** Úprava textových údajů výchozího produktu. Prázdná `weight` / `ingredients` = hodnotu záměrně skrýt (u produktu, který ji má ve výchozích datech). */
 export interface ProductEdit {
   name?: string;
   weight?: string;
+  ingredients?: string;
 }
 
 export interface CatalogOverrides {
@@ -32,6 +33,7 @@ export const emptyOverrides = (): CatalogOverrides => ({ prices: {}, edits: {}, 
 
 export const MAX_NAME = 80;
 export const MAX_WEIGHT = 30;
+export const MAX_INGREDIENTS = 600;
 
 export const MAX_PRICE = 100_000;
 
@@ -53,6 +55,9 @@ export function parseName(value: unknown): string | null {
 
 /** Váha / gramáž jako volný text (max. 30 znaků); prázdný řetězec = bez váhy. */
 export const parseWeight = (value: unknown): string => text(value, MAX_WEIGHT);
+
+/** Složení: volný víceřádkový text (max. 600 znaků), může být prázdné. */
+export const parseIngredients = (value: unknown): string => multiline(value, MAX_INGREDIENTS);
 
 export interface ProductInput {
   name?: unknown;
@@ -89,7 +94,7 @@ export function buildCustomProduct(id: string, input: ProductInput): { ok: true;
       category: input.category as CategoryId,
       price,
       ...(weight ? { weight } : {}),
-      ingredients: multiline(input.ingredients, 600),
+      ingredients: parseIngredients(input.ingredients),
       allergens,
       image: PLACEHOLDER_IMAGE,
       ...(note ? { note } : {}),
@@ -115,11 +120,12 @@ export function normalizeOverrides(raw: unknown): CatalogOverrides {
     const known = new Set(defaultProducts.map((p) => p.id));
     for (const [id, value] of Object.entries(r.edits as Record<string, unknown>)) {
       if (!known.has(id) || !value || typeof value !== 'object') continue;
-      const v = value as { name?: unknown; weight?: unknown };
+      const v = value as { name?: unknown; weight?: unknown; ingredients?: unknown };
       const edit: ProductEdit = {};
       const name = parseName(v.name);
       if (name !== null) edit.name = name;
       if (typeof v.weight === 'string') edit.weight = parseWeight(v.weight);
+      if (typeof v.ingredients === 'string') edit.ingredients = parseIngredients(v.ingredients);
       if (Object.keys(edit).length) out.edits[id] = edit;
     }
   }
@@ -151,10 +157,11 @@ function applyEdits(p: Product, overrides: CatalogOverrides): Product {
     if (edit.weight) out.weight = edit.weight;
     else delete out.weight;
   }
+  if (edit?.ingredients !== undefined) out.ingredients = edit.ingredients;
   return out;
 }
 
-/** Výsledný katalog: výchozí produkty s úpravami (cena, název, váha) + přidané produkty (řazeno podle kategorií). */
+/** Výsledný katalog: výchozí produkty s úpravami (cena, název, váha, složení) + přidané produkty (řazeno podle kategorií). */
 export function mergeCatalog(overrides: CatalogOverrides): Product[] {
   const base = defaultProducts.map((p) => applyEdits(p, overrides));
   const custom = overrides.custom.map((p) => (overrides.prices[p.id] !== undefined ? { ...p, price: overrides.prices[p.id] } : p));

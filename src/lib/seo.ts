@@ -110,7 +110,7 @@ export function productListJsonLd(options: { name?: string; items?: readonly Pro
         name: p.name,
         sku: p.id,
         category: categoryName.get(p.category),
-        description: `Složení: ${p.ingredients}.`,
+        description: p.ingredients.trim() ? `Složení: ${p.ingredients.replace(/\s+/g, ' ')}.` : `${p.name} – čerstvá lahůdka z Pohořelic.`,
         image: absoluteUrl(p.custom ? productImageUrl(p.id) : p.image),
         brand: { '@type': 'Brand', name: siteConfig.name },
         offers: {

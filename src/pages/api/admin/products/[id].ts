@@ -2,14 +2,14 @@ import type { APIRoute } from 'astro';
 import { productById } from '../../../../data/products';
 import { json, requireAdmin } from '../../../../lib/auth';
 import { getOverrides, saveOverrides } from '../../../../lib/catalog';
-import { buildCustomProduct, mergeCatalog, parseName, parsePrice, parseWeight, type ProductEdit } from '../../../../lib/catalog-core';
+import { buildCustomProduct, mergeCatalog, parseIngredients, parseName, parsePrice, parseWeight, type ProductEdit } from '../../../../lib/catalog-core';
 import { remove } from '../../../../lib/storage';
 
 export const prerender = false;
 
 /**
  * Úprava produktu.
- *  - Vestavěný produkt: lze měnit cenu (`price`), název (`name`) a váhu (`weight`); `null` vrátí výchozí hodnotu,
+ *  - Vestavěný produkt: lze měnit cenu (`price`), název (`name`), váhu (`weight`) a složení (`ingredients`); `null` vrátí výchozí hodnotu,
  *    prázdná váha = bez váhy. Id ani adresa kategorie se nemění, takže zůstávají platné odkazy i položky v košíku.
  *  - Produkt přidaný v administraci: lze měnit vše (name, weight, category, price, ingredients, allergens, note).
  */
@@ -57,12 +57,19 @@ export const PUT: APIRoute = async (ctx) => {
       if (weight === (base.weight ?? '')) delete edit.weight;
       else edit.weight = weight;
     }
+    if (body.ingredients === null) {
+      delete edit.ingredients;
+    } else if (body.ingredients !== undefined) {
+      const ingredients = parseIngredients(body.ingredients);
+      if (ingredients === base.ingredients) delete edit.ingredients;
+      else edit.ingredients = ingredients;
+    }
     if (Object.keys(edit).length) overrides.edits[id] = edit;
     else delete overrides.edits[id];
 
     await saveOverrides(overrides);
     const product = mergeCatalog(overrides).find((p) => p.id === id)!;
-    return json({ ok: true, product, isDefault: product.price === base.price && product.name === base.name && product.weight === base.weight });
+    return json({ ok: true, product, isDefault: product.price === base.price && product.name === base.name && product.weight === base.weight && product.ingredients === base.ingredients });
   }
 
   const index = overrides.custom.findIndex((p) => p.id === id);
