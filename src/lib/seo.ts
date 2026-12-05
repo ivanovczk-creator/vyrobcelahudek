@@ -10,6 +10,7 @@ import {
   type MainCategory,
   type Product,
 } from '../data/products';
+import { MAX_LEAD_DAYS, MIN_LEAD_DAYS } from './leadtime';
 
 /** Absolutní URL pro cestu v rámci webu. */
 export const absoluteUrl = (path: string) => new URL(path, SITE_URL).href;
@@ -64,6 +65,32 @@ export function localBusinessJsonLd() {
   };
 }
 
+/**
+ * Doprava (osobní odběr v Pohořelicích): zdarma, jen ČR. Doba zpracování = předstih objednávky
+ * (studená kuchyně +1 den, cukrárna/pekárna +2 dny), doba přepravy 0 dnů (vyzvedává se osobně).
+ */
+function shippingDetailsJsonLd() {
+  return {
+    '@type': 'OfferShippingDetails',
+    shippingRate: { '@type': 'MonetaryAmount', value: 0, currency: 'CZK' },
+    shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'CZ' },
+    deliveryTime: {
+      '@type': 'ShippingDeliveryTime',
+      handlingTime: { '@type': 'QuantitativeValue', minValue: MIN_LEAD_DAYS, maxValue: MAX_LEAD_DAYS, unitCode: 'DAY' },
+      transitTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 0, unitCode: 'DAY' },
+    },
+  };
+}
+
+/** Vrácení zboží: čerstvé potraviny podléhající rychlé zkáze – odstoupení/vrácení není možné (§ 1837 písm. d) a e) OZ). */
+function merchantReturnPolicyJsonLd() {
+  return {
+    '@type': 'MerchantReturnPolicy',
+    applicableCountry: 'CZ',
+    returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
+  };
+}
+
 /** ItemList s nabízenými produkty (Product + Offer v CZK). Bez parametrů = celý sortiment. */
 export function productListJsonLd(options: { name?: string; items?: readonly Product[]; pageUrl?: string } = {}) {
   const { name = 'Sortiment – Výrobce lahůdek Pohořelice', items = products, pageUrl = `${SITE_URL}/` } = options;
@@ -93,6 +120,8 @@ export function productListJsonLd(options: { name?: string; items?: readonly Pro
           priceCurrency: 'CZK',
           availability: 'https://schema.org/InStock',
           seller: { '@id': `${SITE_URL}/#business` },
+          shippingDetails: shippingDetailsJsonLd(),
+          hasMerchantReturnPolicy: merchantReturnPolicyJsonLd(),
         },
       },
     })),
