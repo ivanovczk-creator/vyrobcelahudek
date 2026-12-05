@@ -1,0 +1,40 @@
+---
+import { ALLERGEN_IDS, ALLERGEN_SHORT, ALLERGENS } from '../data/allergens';
+
+interface Props {
+  /** Název formulářového pole (jen ve formuláři; v řádcích produktů se nepoužívá). */
+  name?: string;
+  /** Předzaškrtnutá čísla alergenů. */
+  selected?: number[];
+  /** Kompaktní varianta pro řádek produktu. */
+  compact?: boolean;
+}
+
+const { name, selected = [], compact = false } = Astro.props;
+---
+
+<!--
+  Mřížka zaškrtávacích tlačítek 1–14 (alergeny). Celý štítek je klikací, plný název alergenu je v title
+  (po najetí myší) a pro čtečky obrazovky ve skrytém textu; zkrácený název je vždy vidět vedle čísla.
+-->
+<div class:list={['flex flex-wrap gap-1.5', compact ? 'mt-0.5' : 'mt-1']} role="group" aria-label="Alergeny 1–14">
+  {
+    ALLERGEN_IDS.map((n) => (
+      <label title={`${n} – ${ALLERGENS[n]}`} class="cursor-pointer select-none">
+        <input
+          type="checkbox"
+          class="peer sr-only"
+          name={name}
+          value={n}
+          checked={selected.includes(n)}
+          data-allergen-box={name ? undefined : ''}
+        />
+        <span class="inline-flex min-h-8 items-center gap-1 rounded-lg border border-cream-300 bg-white px-2 text-xs font-medium text-slate-soft transition peer-checked:border-wine-700 peer-checked:bg-wine-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-wine-700 peer-focus-visible:ring-offset-1 hover:border-wine-700">
+          <b class="font-bold tabular-nums">{n}</b>
+          <span>{ALLERGEN_SHORT[n]}</span>
+          <span class="sr-only">– {ALLERGENS[n]}</span>
+        </span>
+      </label>
+    ))
+  }
+</div>

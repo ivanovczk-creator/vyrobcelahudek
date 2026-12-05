@@ -1,8 +1,8 @@
 ---
+import AllergenPicker from '../components/AllergenPicker.astro';
 import Layout from '../layouts/Layout.astro';
 import { adminPassword, isAuthed } from '../lib/auth';
 import {
-  ALLERGENS,
   mainCategories,
   productById,
   productImageUrl,
@@ -134,7 +134,7 @@ const productJson = (p: Product) =>
           <section id="panel-products" role="tabpanel" aria-labelledby="tab-products" class="mt-6" hidden>
             <div class="flex flex-wrap items-start justify-between gap-3">
               <p class="max-w-2xl text-sm text-slate-soft">
-                U každého produktu (výchozího i přidaného) upravte <strong>název</strong>, <strong>váhu</strong>, <strong>složení</strong> a <strong>cenu</strong> a klikněte na <strong>Uložit</strong> – změna se projeví na webu, v košíku i v objednávkách okamžitě (bez nového buildu).
+                U každého produktu (výchozího i přidaného) upravte <strong>název</strong>, <strong>váhu</strong>, <strong>složení</strong>, <strong>alergeny</strong> a <strong>cenu</strong> a klikněte na <strong>Uložit</strong> – změna se projeví na webu, v košíku i v objednávkách okamžitě (bez nového buildu).
                 Adresa produktu ani kategorie se přejmenováním nemění. Nové produkty můžete přidat do kterékoli kategorie, tedy i do Cukrárny a Pekárny; fotku jim pak přiřadíte v záložce Fotky produktů.
               </p>
               <button type="button" id="product-add" class="btn-primary !min-h-10 !px-4 !text-sm">+ Přidat produkt</button>
@@ -179,16 +179,7 @@ const productJson = (p: Product) =>
               </div>
               <fieldset>
                 <legend class="label">Alergeny</legend>
-                <div class="mt-1 grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
-                  {
-                    Object.entries(ALLERGENS).map(([n, label]) => (
-                      <label class="flex min-h-9 items-center gap-2 text-sm">
-                        <input type="checkbox" name="allergen" value={n} class="size-4 accent-wine-700" />
-                        {n} – {label}
-                      </label>
-                    ))
-                  }
-                </div>
+                <AllergenPicker name="allergen" />
               </fieldset>
               <div>
                 <label class="label" for="pf-note">Poznámka (zobrazí se v detailu)</label>
@@ -219,7 +210,7 @@ const productJson = (p: Product) =>
                               {items.map((p) => {
                                 const base = productById.get(p.id);
                                 return (
-                                  <li class="flex flex-wrap items-end gap-x-3 gap-y-2 p-3" data-row data-id={p.id} data-custom={p.custom ? 'true' : 'false'} data-default-name={base?.name} data-default-weight={base ? (base.weight ?? '') : undefined} data-default-price={base?.price} data-default-ingredients={base?.ingredients} data-saved-name={p.name} data-saved-weight={p.weight ?? ''} data-saved-ingredients={p.ingredients} data-saved-price={p.price} data-product={productJson(p)}>
+                                  <li class="flex flex-wrap items-end gap-x-3 gap-y-2 p-3" data-row data-id={p.id} data-custom={p.custom ? 'true' : 'false'} data-default-name={base?.name} data-default-weight={base ? (base.weight ?? '') : undefined} data-default-price={base?.price} data-default-ingredients={base?.ingredients} data-default-allergens={base?.allergens.join(',')} data-saved-name={p.name} data-saved-weight={p.weight ?? ''} data-saved-ingredients={p.ingredients} data-saved-allergens={p.allergens.join(',')} data-saved-price={p.price} data-product={productJson(p)}>
                                     <div class="min-w-0 flex-1 basis-56">
                                       <label class="text-xs font-semibold text-slate-soft" for={`name-${p.id}`}>Název</label>
                                       <input id={`name-${p.id}`} data-name type="text" maxlength="80" autocomplete="off" value={p.name} class="field !min-h-10 !px-3 !py-1.5 font-semibold" />
@@ -239,12 +230,16 @@ const productJson = (p: Product) =>
                                       <label class="text-xs font-semibold text-slate-soft" for={`ingredients-${p.id}`}>Složení</label>
                                       <textarea id={`ingredients-${p.id}`} data-ingredients rows="2" maxlength="600" class="field !min-h-0 !px-3 !py-1.5 text-sm leading-snug" placeholder="např. veka, pařížský salát, vepřová šunka">{p.ingredients}</textarea>
                                     </div>
+                                    <div class="basis-full">
+                                      <span class="text-xs font-semibold text-slate-soft">Alergeny</span>
+                                      <AllergenPicker selected={p.allergens} compact />
+                                    </div>
                                     <button type="button" data-save class="btn-primary !min-h-10 !px-4 !py-1 !text-sm disabled:cursor-not-allowed disabled:opacity-40" disabled>Uložit</button>
                                     <div class="flex flex-wrap items-center gap-2 basis-full">
                                       <p class="mr-auto text-xs text-slate-soft" data-origin>
                                         {p.custom ? 'Přidáno v administraci' : `Výchozí: ${base!.name} · ${priceText(base!.price)} Kč`}
                                       </p>
-                                      {!p.custom && <button type="button" data-reset class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm" hidden={base!.name === p.name && base!.price === p.price && (base!.weight ?? '') === (p.weight ?? '') && base!.ingredients === p.ingredients}>Vrátit výchozí</button>}
+                                      {!p.custom && <button type="button" data-reset class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm" hidden={base!.name === p.name && base!.price === p.price && (base!.weight ?? '') === (p.weight ?? '') && base!.ingredients === p.ingredients && base!.allergens.join(',') === p.allergens.join(',')}>Vrátit výchozí</button>}
                                       {p.custom && <button type="button" data-edit class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm">Upravit vše</button>}
                                       {p.custom && <button type="button" data-delete class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm !text-red-700">Smazat</button>}
                                     </div>
@@ -527,6 +522,12 @@ const productJson = (p: Product) =>
     const nameInput = (row: HTMLElement) => row.querySelector<HTMLInputElement>('[data-name]')!;
     const weightInput = (row: HTMLElement) => row.querySelector<HTMLInputElement>('[data-weight]')!;
     const ingredientsInput = (row: HTMLElement) => row.querySelector<HTMLTextAreaElement>('[data-ingredients]')!;
+    const allergenBoxes = (row: HTMLElement) => [...row.querySelectorAll<HTMLInputElement>('[data-allergen-box]')];
+    const allergensOf = (row: HTMLElement) =>
+      allergenBoxes(row)
+        .filter((c) => c.checked)
+        .map((c) => Number(c.value))
+        .sort((a, b) => a - b);
     const saveBtn = (row: HTMLElement) => row.querySelector<HTMLButtonElement>('[data-save]')!;
     const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
 
@@ -540,12 +541,15 @@ const productJson = (p: Product) =>
         price !== Number(row.dataset.savedPrice) ||
         name !== row.dataset.savedName ||
         weight !== row.dataset.savedWeight ||
-        ingredients !== row.dataset.savedIngredients;
+        ingredients !== row.dataset.savedIngredients ||
+        allergensOf(row).join(',') !== row.dataset.savedAllergens;
       saveBtn(row).disabled = !(price > 0) || name.length < 2 || !changed;
     }
 
     /** Po uložení nastaví řádek na hodnoty vrácené serverem (výchozí hodnoty: dataset.default*). */
-    function applySaved(row: HTMLElement, p: { name: string; weight?: string; ingredients: string; price: number }) {
+    function applySaved(row: HTMLElement, p: { name: string; weight?: string; ingredients: string; allergens: number[]; price: number }) {
+      row.dataset.savedAllergens = p.allergens.join(',');
+      allergenBoxes(row).forEach((c) => (c.checked = p.allergens.includes(Number(c.value))));
       row.dataset.savedName = p.name;
       row.dataset.savedWeight = p.weight ?? '';
       row.dataset.savedIngredients = p.ingredients;
@@ -560,10 +564,11 @@ const productJson = (p: Product) =>
           p.name === row.dataset.defaultName &&
           (p.weight ?? '') === (row.dataset.defaultWeight ?? '') &&
           p.ingredients === row.dataset.defaultIngredients &&
+          p.allergens.join(',') === row.dataset.defaultAllergens &&
           p.price === Number(row.dataset.defaultPrice);
       }
       const product = JSON.parse(row.dataset.product!);
-      row.dataset.product = JSON.stringify({ ...product, name: p.name, weight: p.weight ?? '', ingredients: p.ingredients, price: p.price });
+      row.dataset.product = JSON.stringify({ ...product, name: p.name, weight: p.weight ?? '', ingredients: p.ingredients, allergens: p.allergens, price: p.price });
       syncRow(row);
     }
 
@@ -572,11 +577,12 @@ const productJson = (p: Product) =>
       rowMsg(row, 'Ukládám…');
       saveBtn(row).disabled = true;
       const body = reset
-        ? { price: null, name: null, weight: null, ingredients: null }
+        ? { price: null, name: null, weight: null, ingredients: null, allergens: null }
         : {
             name: clean(nameInput(row).value),
             weight: clean(weightInput(row).value),
             ingredients: ingredientsInput(row).value.trim(),
+            allergens: allergensOf(row),
             price: parseInput(priceInput(row).value),
           };
       try {
@@ -585,7 +591,7 @@ const productJson = (p: Product) =>
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         });
-        const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; product?: { name: string; weight?: string; ingredients: string; price: number } };
+        const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; product?: { name: string; weight?: string; ingredients: string; allergens: number[]; price: number } };
         if (!res.ok || !data.ok || !data.product) throw new Error(data.error ?? 'Uložení se nepodařilo.');
         applySaved(row, data.product);
         rowMsg(row, 'Uloženo ✓ – na webu platí hned.');
@@ -597,7 +603,7 @@ const productJson = (p: Product) =>
 
     lists.addEventListener('input', (e) => {
       const row = (e.target as HTMLElement).closest<HTMLElement>('[data-row]');
-      if (row && (e.target as HTMLElement).matches('[data-price], [data-name], [data-weight], [data-ingredients]')) {
+      if (row && (e.target as HTMLElement).matches('[data-price], [data-name], [data-weight], [data-ingredients], [data-allergen-box]')) {
         rowMsg(row, '');
         syncRow(row);
       }

@@ -72,23 +72,8 @@ export interface Product {
   custom?: boolean;
 }
 
-/** Číselník alergenů (podle přílohy II nařízení EU č. 1169/2011). */
-export const ALLERGENS: Record<number, string> = {
-  1: 'Obiloviny obsahující lepek',
-  2: 'Korýši',
-  3: 'Vejce',
-  4: 'Ryby',
-  5: 'Arašídy',
-  6: 'Sójové boby',
-  7: 'Mléko',
-  8: 'Skořápkové plody',
-  9: 'Celer',
-  10: 'Hořčice',
-  11: 'Sezamová semena',
-  12: 'Oxid siřičitý a siřičitany',
-  13: 'Vlčí bob',
-  14: 'Měkkýši',
-};
+/** Číselník alergenů je ve sdíleném souboru allergens.ts (zde jen re-export kvůli zpětné kompatibilitě importů). */
+export { ALLERGENS, ALLERGEN_SHORT, ALLERGEN_IDS, allergenSummary, parseAllergens } from './allergens';
 
 /** Fotky leží v /public/images/products/ a jmenují se podle id produktu (např. chl-sunkovy.webp). */
 const productImage = (id: string) => `/images/products/${id}.webp`;

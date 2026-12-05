@@ -1,5 +1,5 @@
 import {
-  ALLERGENS,
+  parseAllergens,
   PLACEHOLDER_IMAGE,
   categoryById,
   products as defaultProducts,
@@ -11,7 +11,7 @@ import {
 /**
  * Katalog = výchozí produkty ze `src/data/products.ts` + úpravy z administrace (Netlify Blobs):
  *  - `prices`  – přepsané ceny (id → Kč) u libovolného produktu,
- *  - `edits`   – přepsaný název, váha (gramáž) a/nebo složení výchozích produktů (id → { name?, weight?, ingredients? }); id ani slug
+ *  - `edits`   – přepsaný název, váha (gramáž) a/nebo složení výchozích produktů (id → { name?, weight?, ingredients?, allergens? }); id ani slug
  *                 se tím nemění, takže zůstávají platné odkazy, SEO i položky v košíku,
  *  - `custom`  – nové produkty přidané v administraci (název a váha jsou přímo součástí produktu).
  * Tento soubor neobsahuje nic závislého na serveru, takže ho používá server i prohlížeč.
@@ -21,6 +21,8 @@ export interface ProductEdit {
   name?: string;
   weight?: string;
   ingredients?: string;
+  /** Čísla alergenů 1–14 (prázdné pole = bez alergenů). */
+  allergens?: number[];
 }
 
 export interface CatalogOverrides {
@@ -82,8 +84,7 @@ export function buildCustomProduct(id: string, input: ProductInput): { ok: true;
   const price = parsePrice(input.price);
   if (price === null) return { ok: false, error: `Zadejte cenu v Kč (větší než 0, nejvýše ${MAX_PRICE.toLocaleString('cs-CZ')}).` };
 
-  const allergensRaw = Array.isArray(input.allergens) ? input.allergens : [];
-  const allergens = [...new Set(allergensRaw.filter((n): n is number => Number.isInteger(n) && n in ALLERGENS))].sort((a, b) => a - b);
+  const allergens = parseAllergens(input.allergens);
 
   const note = multiline(input.note, 300);
   return {
@@ -120,12 +121,13 @@ export function normalizeOverrides(raw: unknown): CatalogOverrides {
     const known = new Set(defaultProducts.map((p) => p.id));
     for (const [id, value] of Object.entries(r.edits as Record<string, unknown>)) {
       if (!known.has(id) || !value || typeof value !== 'object') continue;
-      const v = value as { name?: unknown; weight?: unknown; ingredients?: unknown };
+      const v = value as { name?: unknown; weight?: unknown; ingredients?: unknown; allergens?: unknown };
       const edit: ProductEdit = {};
       const name = parseName(v.name);
       if (name !== null) edit.name = name;
       if (typeof v.weight === 'string') edit.weight = parseWeight(v.weight);
       if (typeof v.ingredients === 'string') edit.ingredients = parseIngredients(v.ingredients);
+      if (Array.isArray(v.allergens)) edit.allergens = parseAllergens(v.allergens);
       if (Object.keys(edit).length) out.edits[id] = edit;
     }
   }
@@ -158,6 +160,7 @@ function applyEdits(p: Product, overrides: CatalogOverrides): Product {
     else delete out.weight;
   }
   if (edit?.ingredients !== undefined) out.ingredients = edit.ingredients;
+  if (edit?.allergens !== undefined) out.allergens = [...edit.allergens];
   return out;
 }
 
