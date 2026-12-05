@@ -1,4 +1,5 @@
 ---
+import FacebookLinks from './FacebookLinks.astro';
 import { siteConfig } from '../config/site';
 import { categoryPath, mainCategories, mainCategoryPath, subcategoriesOf } from '../data/products';
 const { operator } = siteConfig;
@@ -30,6 +31,9 @@ const { operator } = siteConfig;
     <a class="hover:text-wine-700" href="/kontakt">Kontakt &amp; O nás</a>
     <a class="hover:text-wine-700" href="/obchodni-podminky">Obchodní podmínky</a>
     <a class="hover:text-wine-700" href="/gdpr">Zásady zpracování osobních údajů</a>
+  </nav>
+  <nav aria-label="Facebook" class="mt-4">
+    <FacebookLinks />
   </nav>
   <p class="mt-4 leading-relaxed">
     Provozovatel: {operator.name}, {operator.address}, IČ: {operator.ico}, DIČ: {operator.dic}.

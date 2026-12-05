@@ -1,4 +1,5 @@
 ---
+import FacebookLinks from '../components/FacebookLinks.astro';
 import Layout from '../layouts/Layout.astro';
 import { siteConfig } from '../config/site';
 import { localBusinessJsonLd } from '../lib/seo';
@@ -49,6 +50,11 @@ const mapLink = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
         ))}
         <a class="font-semibold text-wine-700 underline" href={`mailto:${contact.email}`}>{contact.email}</a>
       </p>
+    </section>
+
+    <section class="rounded-2xl border border-cream-300 bg-white p-4 lg:col-start-1">
+      <h2 class="text-xl font-bold">Najdete nás na Facebooku</h2>
+      <FacebookLinks class="mt-2 flex-col !gap-y-1 text-wine-700" />
     </section>
 
     <!-- Mapa se načte až po kliknutí, aby se bez souhlasu nenavazovalo spojení s Googlem -->

@@ -45,6 +45,12 @@ export const DEFAULT_ORDER_EMAIL_FROM = 'Výrobce lahůdek <objednavky@vyrobcela
 /** Odkaz na napsání recenze na Googlu (zobrazí se na konci potvrzovacího e-mailu zákazníkovi). */
 export const googleReviewUrl = 'https://g.page/r/CVsd2qiBGN5vEBM/review';
 
+/** Odkazy na Facebook (patička a stránka /kontakt). */
+export const facebookLinks = [
+  { name: 'Potraviny u Haňulky', url: 'https://www.facebook.com/profile.php?id=61576847726940' },
+  { name: 'Dorty Pohořelice', url: 'https://www.facebook.com/profile.php?id=61580363417726' },
+] as const;
+
 export const siteConfig = {
   name: 'Výrobce lahůdek',
   owner: 'Martin Mezera',
