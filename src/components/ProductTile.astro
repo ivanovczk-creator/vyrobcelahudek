@@ -25,7 +25,7 @@ const { product, eager = false, priority = false } = Astro.props;
     data-id={product.id}
     data-category={product.category}
     aria-haspopup="dialog"
-    aria-label={`${product.name}, ${formatPrice(product.price)}. Zvolit množství`}
+    aria-label={`${product.name}${product.weight ? `, ${product.weight}` : ''}, ${formatPrice(product.price)}. Zvolit množství`}
     class="flex w-full flex-1 flex-col text-left"
   >
     <span
@@ -50,6 +50,7 @@ const { product, eager = false, priority = false } = Astro.props;
     </span>
     <span class="flex flex-1 flex-col gap-1 p-3 pb-2">
       <span class="line-clamp-2 text-[0.95rem] font-semibold leading-snug md:text-base">{product.name}</span>
+      {product.weight && <span class="text-sm leading-tight text-slate-soft" data-weight>{product.weight}</span>}
       <!-- Řádek s cenou rezervuje místo pro kulaté tlačítko + vpravo dole -->
       <span class="mt-auto flex min-h-11 items-center pr-12 font-serif text-xl font-bold text-wine-700 md:text-[1.4rem]">
         {formatPrice(product.price)}
@@ -61,7 +62,7 @@ const { product, eager = false, priority = false } = Astro.props;
     type="button"
     data-quick-add
     data-id={product.id}
-    aria-label={`Přidat do košíku: ${product.name}`}
+    aria-label={`Přidat do košíku: ${product.name}${product.weight ? `, ${product.weight}` : ''}`}
     class="absolute bottom-3 right-3 z-10 grid size-10 place-items-center rounded-full bg-wine-700 text-white shadow-md shadow-wine-700/30 transition duration-100 hover:bg-wine-800 active:scale-90"
   >
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">

@@ -37,6 +37,8 @@ const NBSP = '\u00a0';
 const kc = (n: number) =>
   `${n.toLocaleString('cs-CZ', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}${NBSP}Kč`;
 const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
+/** Název položky včetně váhy (např. „Salámová mísa (1,2 kg)“) pro textové verze. */
+const lineLabel = (l: { name: string; weight?: string }) => (l.weight ? `${l.name} (${l.weight})` : l.name);
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Barvy a písma podle webu (viz src/styles/global.css). */
@@ -150,7 +152,7 @@ function itemsTable(o: OrderResult): string {
   const body = o.lines
     .map(
       (l) => `<tr>
-<td valign="top" style="padding:10px 8px 10px 0;border-bottom:1px solid #efe7d6;font-family:${SANS};font-size:15px;line-height:21px;color:${C.text};">${esc(l.name)}<br><span style="font-size:12px;line-height:16px;color:${C.muted};">${kc(l.unitPrice)} / ks</span></td>
+<td valign="top" style="padding:10px 8px 10px 0;border-bottom:1px solid #efe7d6;font-family:${SANS};font-size:15px;line-height:21px;color:${C.text};">${esc(l.name)}<br><span style="font-size:12px;line-height:16px;color:${C.muted};">${l.weight ? `${esc(l.weight)} &middot; ` : ''}${kc(l.unitPrice)} / ks</span></td>
 <td valign="top" align="center" style="padding:10px 8px;border-bottom:1px solid #efe7d6;font-family:${SANS};font-size:15px;line-height:21px;color:${C.text};white-space:nowrap;">${l.qty}${NBSP}ks</td>
 <td valign="top" align="right" style="padding:10px 0 10px 8px;border-bottom:1px solid #efe7d6;font-family:${SANS};font-size:15px;line-height:21px;color:${C.text};white-space:nowrap;">${kc(l.lineTotal)}</td>
 </tr>`,
@@ -216,7 +218,7 @@ ${kvRows([['K úhradě při převzetí', `<span style="color:${C.accent};font-si
 }
 
 function customerText(o: OrderResult): string {
-  const lines = o.lines.map((l) => `- ${l.name}: ${l.qty} ks, ${kc(l.lineTotal)}`).join('\n');
+  const lines = o.lines.map((l) => `- ${lineLabel(l)}: ${l.qty} ks, ${kc(l.lineTotal)}`).join('\n');
   return `DĚKUJEME ZA OBJEDNÁVKU
 Objednávka č. ${o.orderNumber}
 
@@ -291,7 +293,7 @@ function shopHtml(o: OrderResult): string {
     .map(
       (l) => `<tr>
 <td valign="top" width="64" style="padding:10px 12px 10px 0;border-bottom:1px solid #efe7d6;font-family:${SERIF};font-size:24px;line-height:28px;color:${C.accent};font-weight:bold;white-space:nowrap;">${l.qty}${NBSP}×</td>
-<td valign="top" style="padding:10px 8px 10px 0;border-bottom:1px solid #efe7d6;font-family:${SANS};font-size:17px;line-height:26px;color:${C.text};">${esc(l.name)}</td>
+<td valign="top" style="padding:10px 8px 10px 0;border-bottom:1px solid #efe7d6;font-family:${SANS};font-size:17px;line-height:26px;color:${C.text};">${esc(l.name)}${l.weight ? ` <span style="font-size:14px;color:${C.muted};">(${esc(l.weight)})</span>` : ''}</td>
 <td valign="top" align="right" style="padding:10px 0;border-bottom:1px solid #efe7d6;font-family:${SANS};font-size:14px;line-height:26px;color:${C.muted};white-space:nowrap;">${kc(l.lineTotal)}</td>
 </tr>`,
     )
@@ -316,7 +318,7 @@ ${items}
 }
 
 function shopText(o: OrderResult): string {
-  const lines = o.lines.map((l) => `${l.qty}× ${l.name} (${kc(l.lineTotal)})`).join('\n');
+  const lines = o.lines.map((l) => `${l.qty}× ${lineLabel(l)} (${kc(l.lineTotal)})`).join('\n');
   const payLine = `PLATBA PŘI PŘEVZETÍ – vybrat ${kc(o.total)} na místě (předem nic neplaceno, obalový materiál naúčtovat při převzetí)`;
   return `NOVÁ OBJEDNÁVKA ${o.orderNumber}
 

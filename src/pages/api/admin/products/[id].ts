@@ -2,15 +2,16 @@ import type { APIRoute } from 'astro';
 import { productById } from '../../../../data/products';
 import { json, requireAdmin } from '../../../../lib/auth';
 import { getOverrides, saveOverrides } from '../../../../lib/catalog';
-import { buildCustomProduct, parsePrice } from '../../../../lib/catalog-core';
+import { buildCustomProduct, mergeCatalog, parseName, parsePrice, parseWeight, type ProductEdit } from '../../../../lib/catalog-core';
 import { remove } from '../../../../lib/storage';
 
 export const prerender = false;
 
 /**
  * Úprava produktu.
- *  - Vestavěný produkt: lze měnit jen cenu (`price`); `price: null` vrátí výchozí cenu.
- *  - Produkt přidaný v administraci: lze měnit vše (name, category, price, ingredients, allergens, note).
+ *  - Vestavěný produkt: lze měnit cenu (`price`), název (`name`) a váhu (`weight`); `null` vrátí výchozí hodnotu,
+ *    prázdná váha = bez váhy. Id ani adresa kategorie se nemění, takže zůstávají platné odkazy i položky v košíku.
+ *  - Produkt přidaný v administraci: lze měnit vše (name, weight, category, price, ingredients, allergens, note).
  */
 export const PUT: APIRoute = async (ctx) => {
   const denied = await requireAdmin(ctx);
@@ -28,16 +29,40 @@ export const PUT: APIRoute = async (ctx) => {
 
   const overrides = await getOverrides();
 
-  if (productById.has(id)) {
+  const base = productById.get(id);
+  if (base) {
+    // Cena
     if (body.price === null) {
       delete overrides.prices[id];
-    } else {
+    } else if (body.price !== undefined) {
       const price = parsePrice(body.price);
       if (price === null) return json({ ok: false, error: 'Zadejte cenu v Kč (větší než 0).' }, 400);
       overrides.prices[id] = price;
     }
+
+    // Název a váha (id a slug zůstávají)
+    const edit: ProductEdit = { ...overrides.edits[id] };
+    if (body.name === null) {
+      delete edit.name;
+    } else if (body.name !== undefined) {
+      const name = parseName(body.name);
+      if (name === null) return json({ ok: false, error: 'Zadejte název produktu (alespoň 2 znaky).' }, 400);
+      if (name === base.name) delete edit.name;
+      else edit.name = name;
+    }
+    if (body.weight === null) {
+      delete edit.weight;
+    } else if (body.weight !== undefined) {
+      const weight = parseWeight(body.weight);
+      if (weight === (base.weight ?? '')) delete edit.weight;
+      else edit.weight = weight;
+    }
+    if (Object.keys(edit).length) overrides.edits[id] = edit;
+    else delete overrides.edits[id];
+
     await saveOverrides(overrides);
-    return json({ ok: true, price: overrides.prices[id] ?? productById.get(id)!.price, isDefault: overrides.prices[id] === undefined });
+    const product = mergeCatalog(overrides).find((p) => p.id === id)!;
+    return json({ ok: true, product, isDefault: product.price === base.price && product.name === base.name && product.weight === base.weight });
   }
 
   const index = overrides.custom.findIndex((p) => p.id === id);

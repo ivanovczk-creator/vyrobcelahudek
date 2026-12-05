@@ -58,6 +58,8 @@ export interface Product {
   category: CategoryId;
   /** Cena v Kč. */
   price: number;
+  /** Váha / gramáž jako text (např. „120 g“, „1,2 kg“); bez hodnoty se nezobrazuje. Nastavuje se v administraci. */
+  weight?: string;
   /** Složení (text). */
   ingredients: string;
   /** Čísla alergenů dle nařízení EU 1169/2011 (viz ALLERGENS). */

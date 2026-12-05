@@ -37,7 +37,10 @@
 
     <div class="space-y-4 p-5 md:flex md:flex-col md:justify-center md:space-y-5 md:p-8">
     <div class="flex items-start justify-between gap-4 md:flex-col md:gap-1 md:pr-8">
-      <h2 id="sheet-title" class="text-2xl font-bold leading-tight md:text-3xl"></h2>
+      <div>
+        <h2 id="sheet-title" class="text-2xl font-bold leading-tight md:text-3xl"></h2>
+        <p id="sheet-weight" class="mt-1 text-sm text-slate-soft" hidden></p>
+      </div>
       <p id="sheet-price" class="shrink-0 font-serif text-2xl font-bold text-wine-700 md:text-3xl"></p>
     </div>
 
@@ -130,6 +133,8 @@
     img.src = productImageUrl(p.id);
     img.alt = p.name;
     $('sheet-title').textContent = p.name;
+    $('sheet-weight').textContent = p.weight ?? '';
+    $('sheet-weight').hidden = !p.weight;
     $('sheet-price').textContent = formatPrice(p.price);
     $('sheet-ingredients-wrap').hidden = !p.ingredients;
     $('sheet-ingredients').textContent = p.ingredients ? p.ingredients.charAt(0).toUpperCase() + p.ingredients.slice(1) + '.' : '';

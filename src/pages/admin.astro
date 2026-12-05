@@ -10,7 +10,7 @@ import {
   type Product,
 } from '../data/products';
 import { getOverrides } from '../lib/catalog';
-import { mergeCatalog } from '../lib/catalog-core';
+import { emptyOverrides, mergeCatalog } from '../lib/catalog-core';
 import { getBlockedDates, listKeys } from '../lib/storage';
 
 // Stránka závisí na cookie, proto se vykresluje na serveru při každém požadavku.
@@ -35,7 +35,7 @@ if (authed) {
   } catch (err) {
     console.error('[admin] načtení úložiště selhalo:', err);
     storageError = 'Úložiště (Netlify Blobs) se nepodařilo načíst. Změny by se nemusely uložit.';
-    products = mergeCatalog({ prices: {}, custom: [] });
+    products = mergeCatalog(emptyOverrides());
   }
 }
 const custom = new Set(customImages);
@@ -48,7 +48,7 @@ const sections = mainCategories.map((main) => ({
 }));
 const priceText = (n: number) => String(n).replace('.', ',');
 const productJson = (p: Product) =>
-  JSON.stringify({ id: p.id, name: p.name, category: p.category, price: p.price, ingredients: p.ingredients, allergens: p.allergens, note: p.note ?? '' });
+  JSON.stringify({ id: p.id, name: p.name, weight: p.weight ?? '', category: p.category, price: p.price, ingredients: p.ingredients, allergens: p.allergens, note: p.note ?? '' });
 ---
 
 <Layout
@@ -134,8 +134,8 @@ const productJson = (p: Product) =>
           <section id="panel-products" role="tabpanel" aria-labelledby="tab-products" class="mt-6" hidden>
             <div class="flex flex-wrap items-start justify-between gap-3">
               <p class="max-w-2xl text-sm text-slate-soft">
-                Upravte cenu a klikněte na <strong>Uložit</strong> – změna se projeví na webu, v košíku i v objednávkách okamžitě (bez nového buildu).
-                Nové produkty můžete přidat do kterékoli kategorie, tedy i do Cukrárny a Pekárny; fotku jim pak přiřadíte v záložce Fotky produktů.
+                U každého produktu (výchozího i přidaného) upravte <strong>název</strong>, <strong>váhu</strong> a <strong>cenu</strong> a klikněte na <strong>Uložit</strong> – změna se projeví na webu, v košíku i v objednávkách okamžitě (bez nového buildu).
+                Adresa produktu ani kategorie se přejmenováním nemění. Nové produkty můžete přidat do kterékoli kategorie, tedy i do Cukrárny a Pekárny; fotku jim pak přiřadíte v záložce Fotky produktů.
               </p>
               <button type="button" id="product-add" class="btn-primary !min-h-10 !px-4 !text-sm">+ Přidat produkt</button>
             </div>
@@ -163,9 +163,15 @@ const productJson = (p: Product) =>
                   <input class="field" id="pf-price" name="price" type="text" inputmode="decimal" autocomplete="off" required />
                 </div>
               </div>
-              <div>
-                <label class="label" for="pf-name">Název *</label>
-                <input class="field" id="pf-name" name="name" type="text" maxlength="80" autocomplete="off" required />
+              <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_12rem]">
+                <div>
+                  <label class="label" for="pf-name">Název *</label>
+                  <input class="field" id="pf-name" name="name" type="text" maxlength="80" autocomplete="off" required />
+                </div>
+                <div>
+                  <label class="label" for="pf-weight">Váha / gramáž</label>
+                  <input class="field" id="pf-weight" name="weight" type="text" maxlength="30" autocomplete="off" placeholder="např. 120 g, 1,2 kg" />
+                </div>
               </div>
               <div>
                 <label class="label" for="pf-ingredients">Složení</label>
@@ -213,22 +219,29 @@ const productJson = (p: Product) =>
                               {items.map((p) => {
                                 const base = productById.get(p.id);
                                 return (
-                                  <li class="flex flex-wrap items-center gap-x-3 gap-y-2 p-3" data-row data-id={p.id} data-custom={p.custom ? 'true' : 'false'} data-default={base?.price} data-saved={p.price} data-product={productJson(p)}>
-                                    <div class="min-w-0 flex-1 basis-48">
-                                      <p class="font-semibold leading-snug" data-name>{p.name}</p>
-                                      <p class="text-xs text-slate-soft">
-                                        {p.custom ? 'Přidáno v administraci' : `Výchozí cena: ${priceText(base!.price)} Kč`}
+                                  <li class="flex flex-wrap items-end gap-x-3 gap-y-2 p-3" data-row data-id={p.id} data-custom={p.custom ? 'true' : 'false'} data-default-name={base?.name} data-default-weight={base ? (base.weight ?? '') : undefined} data-default-price={base?.price} data-saved-name={p.name} data-saved-weight={p.weight ?? ''} data-saved-price={p.price} data-product={productJson(p)}>
+                                    <div class="min-w-0 flex-1 basis-56">
+                                      <label class="text-xs font-semibold text-slate-soft" for={`name-${p.id}`}>Název</label>
+                                      <input id={`name-${p.id}`} data-name type="text" maxlength="80" autocomplete="off" value={p.name} class="field !min-h-10 !px-3 !py-1.5 font-semibold" />
+                                    </div>
+                                    <div class="w-28">
+                                      <label class="text-xs font-semibold text-slate-soft" for={`weight-${p.id}`}>Váha</label>
+                                      <input id={`weight-${p.id}`} data-weight type="text" maxlength="30" autocomplete="off" placeholder="např. 120 g" value={p.weight ?? ''} class="field !min-h-10 !px-3 !py-1.5" />
+                                    </div>
+                                    <div>
+                                      <label class="text-xs font-semibold text-slate-soft" for={`price-${p.id}`}>Cena (Kč)</label>
+                                      <div class="flex items-center gap-2">
+                                        <input id={`price-${p.id}`} data-price type="text" inputmode="decimal" autocomplete="off" value={priceText(p.price)} class="field !min-h-10 !w-24 !px-3 !py-1.5 text-right font-semibold tabular-nums" />
+                                        <span class="text-sm text-slate-soft">Kč</span>
+                                      </div>
+                                    </div>
+                                    <button type="button" data-save class="btn-primary !min-h-10 !px-4 !py-1 !text-sm disabled:cursor-not-allowed disabled:opacity-40" disabled>Uložit</button>
+                                    <div class="flex flex-wrap items-center gap-2 basis-full">
+                                      <p class="mr-auto text-xs text-slate-soft" data-origin>
+                                        {p.custom ? 'Přidáno v administraci' : `Výchozí: ${base!.name} · ${priceText(base!.price)} Kč`}
                                       </p>
-                                    </div>
-                                    <div class="flex items-center gap-2">
-                                      <label class="sr-only" for={`price-${p.id}`}>Cena: {p.name} (Kč)</label>
-                                      <input id={`price-${p.id}`} data-price type="text" inputmode="decimal" autocomplete="off" value={priceText(p.price)} class="field !min-h-10 !w-24 !px-3 !py-1.5 text-right font-semibold tabular-nums" />
-                                      <span class="text-sm text-slate-soft">Kč</span>
-                                      <button type="button" data-save class="btn-primary !min-h-10 !px-4 !py-1 !text-sm disabled:cursor-not-allowed disabled:opacity-40" disabled>Uložit</button>
-                                    </div>
-                                    <div class="flex flex-wrap items-center gap-2">
-                                      <button type="button" data-price-reset class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm" hidden={!base || base.price === p.price}>Výchozí cena</button>
-                                      {p.custom && <button type="button" data-edit class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm">Upravit</button>}
+                                      {!p.custom && <button type="button" data-reset class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm" hidden={base!.name === p.name && base!.price === p.price && (base!.weight ?? '') === (p.weight ?? '')}>Vrátit výchozí</button>}
+                                      {p.custom && <button type="button" data-edit class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm">Upravit vše</button>}
                                       {p.custom && <button type="button" data-delete class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm !text-red-700">Smazat</button>}
                                     </div>
                                     <p class="min-h-4 basis-full text-xs font-medium" data-row-msg role="status"></p>
@@ -507,34 +520,54 @@ const productJson = (p: Product) =>
       el.className = `min-h-4 basis-full text-xs font-medium ${isError ? 'text-wine-700' : 'text-slate-soft'}`;
     };
     const priceInput = (row: HTMLElement) => row.querySelector<HTMLInputElement>('[data-price]')!;
+    const nameInput = (row: HTMLElement) => row.querySelector<HTMLInputElement>('[data-name]')!;
+    const weightInput = (row: HTMLElement) => row.querySelector<HTMLInputElement>('[data-weight]')!;
     const saveBtn = (row: HTMLElement) => row.querySelector<HTMLButtonElement>('[data-save]')!;
+    const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
 
-    /** Tlačítko Uložit je aktivní, jen když se zadaná cena liší od uložené. */
+    /** Tlačítko Uložit je aktivní, jen když se název, váha nebo cena liší od uložených (a jsou platné). */
     function syncRow(row: HTMLElement) {
-      const value = parseInput(priceInput(row).value);
-      saveBtn(row).disabled = !(value > 0) || value === Number(row.dataset.saved);
+      const price = parseInput(priceInput(row).value);
+      const name = clean(nameInput(row).value);
+      const weight = clean(weightInput(row).value);
+      const changed = price !== Number(row.dataset.savedPrice) || name !== row.dataset.savedName || weight !== row.dataset.savedWeight;
+      saveBtn(row).disabled = !(price > 0) || name.length < 2 || !changed;
     }
 
-    function applySavedPrice(row: HTMLElement, price: number) {
-      row.dataset.saved = String(price);
-      priceInput(row).value = fmtPrice(price);
-      const def = row.dataset.default;
-      row.querySelector<HTMLElement>('[data-price-reset]')!.hidden = def === undefined || Number(def) === price;
+    /** Po uložení nastaví řádek na hodnoty vrácené serverem (výchozí hodnoty: dataset.default*). */
+    function applySaved(row: HTMLElement, p: { name: string; weight?: string; price: number }) {
+      row.dataset.savedName = p.name;
+      row.dataset.savedWeight = p.weight ?? '';
+      row.dataset.savedPrice = String(p.price);
+      nameInput(row).value = p.name;
+      weightInput(row).value = p.weight ?? '';
+      priceInput(row).value = fmtPrice(p.price);
+      const reset = row.querySelector<HTMLElement>('[data-reset]');
+      if (reset) {
+        reset.hidden =
+          p.name === row.dataset.defaultName && (p.weight ?? '') === (row.dataset.defaultWeight ?? '') && p.price === Number(row.dataset.defaultPrice);
+      }
+      const product = JSON.parse(row.dataset.product!);
+      row.dataset.product = JSON.stringify({ ...product, name: p.name, weight: p.weight ?? '', price: p.price });
       syncRow(row);
     }
 
-    async function savePrice(row: HTMLElement, price: number | null) {
+    /** Uloží název, váhu a cenu; `reset` vrátí u vestavěného produktu všechny tři výchozí hodnoty. */
+    async function saveRow(row: HTMLElement, reset = false) {
       rowMsg(row, 'Ukládám…');
       saveBtn(row).disabled = true;
+      const body = reset
+        ? { price: null, name: null, weight: null }
+        : { name: clean(nameInput(row).value), weight: clean(weightInput(row).value), price: parseInput(priceInput(row).value) };
       try {
         const res = await api(`/api/admin/products/${row.dataset.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ price }),
+          body: JSON.stringify(body),
         });
-        const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; price?: number; product?: { price: number } };
-        if (!res.ok || !data.ok) throw new Error(data.error ?? 'Uložení se nepodařilo.');
-        applySavedPrice(row, data.price ?? data.product!.price);
+        const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; product?: { name: string; weight?: string; price: number } };
+        if (!res.ok || !data.ok || !data.product) throw new Error(data.error ?? 'Uložení se nepodařilo.');
+        applySaved(row, data.product);
         rowMsg(row, 'Uloženo ✓ – na webu platí hned.');
       } catch (err) {
         rowMsg(row, (err as Error).message, true);
@@ -544,14 +577,14 @@ const productJson = (p: Product) =>
 
     lists.addEventListener('input', (e) => {
       const row = (e.target as HTMLElement).closest<HTMLElement>('[data-row]');
-      if (row && (e.target as HTMLElement).matches('[data-price]')) {
+      if (row && (e.target as HTMLElement).matches('[data-price], [data-name], [data-weight]')) {
         rowMsg(row, '');
         syncRow(row);
       }
     });
     lists.addEventListener('keydown', (e) => {
       const target = e.target as HTMLElement;
-      if (e.key === 'Enter' && target.matches('[data-price]')) {
+      if (e.key === 'Enter' && target.matches('[data-price], [data-name], [data-weight]')) {
         e.preventDefault();
         const row = target.closest<HTMLElement>('[data-row]')!;
         if (!saveBtn(row).disabled) saveBtn(row).click();
@@ -563,15 +596,15 @@ const productJson = (p: Product) =>
       if (!row) return;
 
       if (target.closest('[data-save]')) {
-        const value = parseInput(priceInput(row).value);
-        if (!(value > 0)) return rowMsg(row, 'Zadejte cenu větší než 0.', true);
-        await savePrice(row, value);
-      } else if (target.closest('[data-price-reset]')) {
-        await savePrice(row, null);
+        if (clean(nameInput(row).value).length < 2) return rowMsg(row, 'Zadejte název produktu (alespoň 2 znaky).', true);
+        if (!(parseInput(priceInput(row).value) > 0)) return rowMsg(row, 'Zadejte cenu větší než 0.', true);
+        await saveRow(row);
+      } else if (target.closest('[data-reset]')) {
+        await saveRow(row, true);
       } else if (target.closest('[data-edit]')) {
         openForm(JSON.parse(row.dataset.product!));
       } else if (target.closest('[data-delete]')) {
-        if (!confirm(`Opravdu smazat produkt „${row.querySelector('[data-name]')!.textContent}“ včetně jeho fotky?`)) return;
+        if (!confirm(`Opravdu smazat produkt „${row.dataset.savedName}“ včetně jeho fotky?`)) return;
         rowMsg(row, 'Mažu…');
         try {
           const res = await api(`/api/admin/products/${row.dataset.id}`, { method: 'DELETE' });
@@ -585,7 +618,7 @@ const productJson = (p: Product) =>
 
     // Formulář pro nový / upravený produkt
     const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
-    function openForm(p?: { id: string; name: string; category: string; price: number; ingredients: string; allergens: number[]; note: string }) {
+    function openForm(p?: { id: string; name: string; weight: string; category: string; price: number; ingredients: string; allergens: number[]; note: string }) {
       form.reset();
       formError.textContent = '';
       $('product-form-title').textContent = p ? `Upravit produkt: ${p.name}` : 'Nový produkt';
@@ -593,6 +626,7 @@ const productJson = (p: Product) =>
       if (p) {
         field('category').value = p.category;
         field('name').value = p.name;
+        field('weight').value = p.weight;
         field('price').value = fmtPrice(p.price);
         field('ingredients').value = p.ingredients;
         field('note').value = p.note;
@@ -615,6 +649,7 @@ const productJson = (p: Product) =>
       const id = field('id').value;
       const body = {
         name: field('name').value,
+        weight: field('weight').value,
         category: field('category').value,
         price,
         ingredients: field('ingredients').value,

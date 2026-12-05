@@ -29,7 +29,10 @@ export interface OrderRequest {
 
 export interface OrderLine {
   id: string;
+  /** Aktuální název produktu v době objednávky (včetně úprav z administrace). */
   name: string;
+  /** Aktuální váha / gramáž (pokud je zadaná). */
+  weight?: string;
   qty: number;
   unitPrice: number;
   lineTotal: number;
@@ -125,6 +128,7 @@ export function buildOrder(data: OrderRequest, catalog: ReadonlyMap<string, Prod
     return {
       id: p.id,
       name: p.name,
+      ...(p.weight ? { weight: p.weight } : {}),
       qty,
       unitPrice: p.price,
       lineTotal: Math.round(p.price * qty * 100) / 100,

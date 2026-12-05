@@ -287,7 +287,10 @@ const { pickup } = siteConfig;
         const li = el('li', 'flex flex-wrap items-center gap-x-3 gap-y-2 py-3');
 
         const info = el('div', 'min-w-0 flex-1 basis-40');
-        info.append(el('p', 'font-semibold leading-snug', product.name), el('p', 'text-sm text-slate-soft', formatPrice(product.price)));
+        info.append(
+          el('p', 'font-semibold leading-snug', product.name),
+          el('p', 'text-sm text-slate-soft', product.weight ? `${product.weight} · ${formatPrice(product.price)}` : formatPrice(product.price)),
+        );
 
         const stepper = el('div', 'flex items-center gap-1 rounded-full border border-slate-ink/20 bg-cream-50 p-1');
         const btnCls = 'grid size-10 place-items-center rounded-full text-xl font-bold hover:bg-cream-200 transition-transform duration-100 active:scale-[0.96]';
@@ -321,7 +324,7 @@ const { pickup } = siteConfig;
     set('date', formatDateCz(order.date));
     set('time', order.time);
     $('#c-items').replaceChildren(
-      ...order.lines.map((l) => el('li', '', `${l.qty}× ${l.name} – ${formatPrice(l.lineTotal)}`)),
+      ...order.lines.map((l) => el('li', '', `${l.qty}× ${l.name}${l.weight ? ` (${l.weight})` : ''} – ${formatPrice(l.lineTotal)}`)),
     );
 
     emptyEl.hidden = true;
