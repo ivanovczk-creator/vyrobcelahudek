@@ -1,0 +1,103 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { ALLERGEN_IDS, ALLERGEN_SHORT, ALLERGENS } from '../data/allergens';
+import { categoryPath, formatPrice, mainCategories, subcategoriesOf, type Product } from '../data/products';
+import { getCatalogSafe } from '../lib/catalog';
+
+// Složení a alergeny se mohou měnit v administraci (Netlify Blobs), proto se stránka vykresluje při každém požadavku.
+export const prerender = false;
+
+const products = await getCatalogSafe();
+
+const groups = mainCategories.flatMap((main) =>
+  subcategoriesOf(main.id)
+    .map((category) => ({ main, category, items: products.filter((p) => p.category === category.id) }))
+    .filter((g) => g.items.length > 0),
+);
+
+/** Bez alergenů: u vestavěných produktů „neobsahuje“, u produktů přidaných v administraci zatím nevyplněno. */
+const allergenText = (p: Product) => (p.allergens.length ? '' : p.custom ? 'Na vyžádání' : 'Neobsahuje');
+---
+
+<Layout
+  title="Přehled složení a alergenů | Výrobce lahůdek Pohořelice"
+  description="Přehled složení a alergenů (číselník 1–14) všech chlebíčků, obložených mís, zákusků, dortů a dalších výrobků z nabídky Výrobce lahůdek v Pohořelicích."
+>
+  <article class="space-y-6 px-4 pb-4 pt-2 md:px-0 md:pt-4">
+    <a href="/" class="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-wine-700 hover:underline">← Zpět do obchodu</a>
+    <header>
+      <h1 class="text-3xl font-bold md:text-4xl">Přehled složení a alergenů</h1>
+      <p class="mt-2 max-w-3xl leading-relaxed text-slate-soft">
+        Všechny naše výrobky na jednom místě. Alergeny jsou označené čísly podle nařízení EU č. 1169/2011.
+        U čerstvých výrobků vyráběných ručně nelze vyloučit stopy dalších alergenů; s dotazy se na nás klidně obraťte.
+      </p>
+    </header>
+
+    <section aria-labelledby="legenda-h" class="rounded-2xl border border-cream-300 bg-white p-4">
+      <h2 id="legenda-h" class="text-lg font-bold">Číselník alergenů</h2>
+      <ul class="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
+        {
+          ALLERGEN_IDS.map((n) => (
+            <li>
+              <strong class="tabular-nums text-wine-700">{n}</strong> – {ALLERGENS[n]}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    {
+      groups.map((g) => (
+        <section aria-labelledby={`cat-${g.category.id}`}>
+          <h2 id={`cat-${g.category.id}`} class="mb-2 text-xl font-bold">
+            <a class="hover:text-wine-700" href={categoryPath(g.category)}>{g.category.name}</a>
+            <span class="ml-1 text-sm font-medium text-slate-soft">· {g.main.name}</span>
+          </h2>
+          <div class="overflow-hidden rounded-2xl border border-cream-300 bg-white">
+            <table class="w-full text-left text-sm">
+              <thead class="hidden bg-cream-100 text-xs uppercase tracking-wide text-slate-soft md:table-header-group">
+                <tr>
+                  <th scope="col" class="w-[28%] px-4 py-2.5 font-semibold">Výrobek</th>
+                  <th scope="col" class="px-4 py-2.5 font-semibold">Složení</th>
+                  <th scope="col" class="w-[30%] px-4 py-2.5 font-semibold">Alergeny</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-cream-300">
+                {g.items.map((p) => (
+                  <tr class="block px-4 py-3 md:table-row md:px-0 md:py-0">
+                    <th scope="row" class="block text-left font-semibold md:table-cell md:px-4 md:py-3 md:align-top">
+                      {p.name}
+                      {p.weight && <span class="ml-1 font-normal text-slate-soft">({p.weight})</span>}
+                      <span class="block font-normal text-slate-soft md:hidden">{formatPrice(p.price)}</span>
+                    </th>
+                    <td class="mt-1 block leading-snug text-slate-soft md:mt-0 md:table-cell md:px-4 md:py-3 md:align-top">
+                      <span class="font-semibold text-slate-ink md:hidden">Složení: </span>
+                      <span class="whitespace-pre-line">{p.ingredients ? p.ingredients.charAt(0).toUpperCase() + p.ingredients.slice(1) + '.' : '–'}</span>
+                    </td>
+                    <td class="mt-1 block leading-snug md:mt-0 md:table-cell md:px-4 md:py-3 md:align-top">
+                      <span class="font-semibold md:hidden">Alergeny: </span>
+                      {p.allergens.length ? (
+                        <span>
+                          {p.allergens.map((n, i) => (
+                            <>
+                              {i > 0 && ', '}
+                              <span class="whitespace-nowrap">
+                                <strong class="tabular-nums text-wine-700">{n}</strong> ({ALLERGEN_SHORT[n]})
+                              </span>
+                            </>
+                          ))}
+                        </span>
+                      ) : (
+                        <span class="text-slate-soft">{allergenText(p)}</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))
+    }
+  </article>
+</Layout>

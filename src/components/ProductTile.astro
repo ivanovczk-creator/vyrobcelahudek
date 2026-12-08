@@ -1,5 +1,4 @@
 ---
-import { allergenSummary } from '../data/allergens';
 import { formatPrice, productImageUrl, type Product } from '../data/products';
 
 interface Props {
@@ -11,7 +10,6 @@ interface Props {
 }
 
 const { product, eager = false, priority = false } = Astro.props;
-const allergens = allergenSummary(product.allergens);
 ---
 
 <!--
@@ -53,7 +51,6 @@ const allergens = allergenSummary(product.allergens);
     <span class="flex flex-1 flex-col gap-1 p-3 pb-2">
       <span class="line-clamp-2 text-[0.95rem] font-semibold leading-snug md:text-base">{product.name}</span>
       {product.weight && <span class="text-sm leading-tight text-slate-soft" data-weight>{product.weight}</span>}
-      {allergens && <span class="text-xs leading-snug text-slate-soft" data-allergens><strong class="font-semibold">Alergeny:</strong> {allergens}</span>}
       <!-- Řádek s cenou rezervuje místo pro kulaté tlačítko + vpravo dole -->
       <span class="mt-auto flex min-h-11 items-center pr-12 font-serif text-xl font-bold text-wine-700 md:text-[1.4rem]">
         {formatPrice(product.price)}

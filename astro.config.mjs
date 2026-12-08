@@ -27,6 +27,8 @@ const dynamicPages = [
   'mini-zakusky',
   'pekarske-vyrobky',
 ].map((p) => (p === '/' ? `${SITE}/` : `${SITE}/kategorie/${p}/`));
+// Přehled složení a alergenů se čte z administrace (SSR), proto je v sitemapě ručně.
+dynamicPages.push(`${SITE}/slozeni-a-alergeny/`);
 
 // https://astro.build/config
 export default defineConfig({

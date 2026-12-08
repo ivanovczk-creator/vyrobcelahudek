@@ -49,10 +49,6 @@
         <dt class="font-semibold">Složení</dt>
         <dd id="sheet-ingredients" class="whitespace-pre-line text-slate-soft"></dd>
       </div>
-      <div>
-        <dt class="font-semibold">Alergeny</dt>
-        <dd id="sheet-allergens" class="text-slate-soft"></dd>
-      </div>
       <div id="sheet-note-wrap" hidden>
         <dt class="font-semibold">Poznámka</dt>
         <dd id="sheet-note" class="text-slate-soft"></dd>
@@ -86,6 +82,11 @@
     >
       Přidat do košíku
     </button>
+
+    <p class="border-t border-cream-300 pt-3 text-xs leading-relaxed text-slate-soft">
+      <span class="font-semibold">Alergeny:</span> <span id="sheet-allergens"></span>
+      <a href="/slozeni-a-alergeny" class="ml-1 underline hover:text-wine-700">Přehled složení a alergenů</a>
+    </p>
     </div>
   </div>
 </div>
@@ -140,10 +141,10 @@
     $('sheet-ingredients').textContent = p.ingredients ? p.ingredients.charAt(0).toUpperCase() + p.ingredients.slice(1) + '.' : '';
     // U produktů přidaných v administraci prázdný seznam neznamená „bez alergenů“.
     $('sheet-allergens').textContent = p.allergens.length
-      ? p.allergens.map((n) => `${n} – ${ALLERGENS[n]}`).join(', ')
+      ? p.allergens.map((n) => `${n} – ${ALLERGENS[n]}`).join(', ') + '.'
       : p.custom
-        ? 'Informace o alergenech vám rádi sdělíme na vyžádání.'
-        : 'Neobsahuje alergeny.';
+        ? 'informace vám rádi sdělíme na vyžádání.'
+        : 'výrobek neobsahuje žádný z 14 hlavních alergenů.';
     $('sheet-note-wrap').hidden = !p.note;
     $('sheet-note').textContent = p.note ?? '';
 
