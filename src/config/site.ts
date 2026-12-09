@@ -66,7 +66,7 @@ export const siteConfig = {
     person: 'Martin Mezera',
     /** Všechna telefonní čísla (zobrazují se pod sebou). */
     phones: ['+420 604 332 210', '+420 604 503 010'],
-    email: 'martinmezera1976@gmail.com',
+    email: 'objednavky@vyrobcelahudek.cz',
   },
 
   /** Provozovna a místo osobního odběru. */
@@ -85,7 +85,7 @@ export const siteConfig = {
     ico: '04313411',
     dic: 'CZ04313411',
     registry: 'C 63188 vedená u Krajského soudu v Ostravě (zápis dne 12. 8. 2015)',
-    email: 'martinmezera1976@gmail.com',
+    email: 'objednavky@vyrobcelahudek.cz',
   },
 } as const;
 
