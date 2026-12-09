@@ -1,6 +1,6 @@
 import {
   DEFAULT_ORDER_EMAIL_FROM,
-  ORDER_NOTIFICATION_EMAIL,
+  DEFAULT_ORDER_EMAIL_TO,
   PACKAGING_NOTICE,
   PAYMENT_NOTICE,
   SITE_URL,
@@ -16,10 +16,12 @@ import type { OrderResult } from './order';
  * Zapne se nastavením proměnných prostředí (Netlify → Site settings → Environment variables):
  *   RESEND_API_KEY   – API klíč z https://resend.com
  *   ORDER_EMAIL_FROM – (volitelné) odesílatel ověřený v Resend; výchozí viz DEFAULT_ORDER_EMAIL_FROM v src/config/site.ts
+ *   ORDER_EMAIL_TO   – (volitelné) příjemce notifikací o nových objednávkách (i více adres oddělených čárkou);
+ *                      výchozí viz DEFAULT_ORDER_EMAIL_TO v src/config/site.ts
  * Bez RESEND_API_KEY se objednávka jen zapíše do logu funkce (Netlify → Logs → Functions).
  *
- * Notifikace o nové objednávce chodí na ORDER_NOTIFICATION_EMAIL (src/config/site.ts),
- * stejná adresa je Reply-To v potvrzení pro zákazníka.
+ * Notifikace o nové objednávce chodí na ORDER_EMAIL_TO (výchozí DEFAULT_ORDER_EMAIL_TO v src/config/site.ts),
+ * první z adres je zároveň Reply-To v potvrzení pro zákazníka.
  *
  * HTML e-maily: tabulkový layout (max. 600 px), pouze inline CSS, bez externích stylů – kvůli Gmailu, Seznamu,
  * Apple Mailu a Outlooku. Ke každému e-mailu se posílá i čistá textová verze (doručitelnost).
@@ -28,7 +30,7 @@ import type { OrderResult } from './order';
  */
 
 const env = (key: string): string | undefined =>
-  (typeof process !== 'undefined' ? process.env?.[key] : undefined) ?? (import.meta.env as Record<string, string | undefined>)[key];
+  (typeof process !== 'undefined' ? process.env?.[key] : undefined) ?? (import.meta.env as Record<string, string | undefined> | undefined)?.[key];
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -368,12 +370,18 @@ export async function sendOrderEmails(o: OrderResult): Promise<void> {
   if (!apiKey) return;
   const from = env('ORDER_EMAIL_FROM')?.trim() || DEFAULT_ORDER_EMAIL_FROM;
 
-  const shopEmail = ORDER_NOTIFICATION_EMAIL;
+  // Příjemce notifikací: ORDER_EMAIL_TO (jedna nebo více adres oddělených čárkou), jinak výchozí adresa.
+  const recipients = (env('ORDER_EMAIL_TO') ?? '')
+    .split(/[,;]/)
+    .map((a) => a.trim())
+    .filter(Boolean);
+  if (!recipients.length) recipients.push(DEFAULT_ORDER_EMAIL_TO);
+  const shopEmail = recipients[0];
 
   // Oba e-maily se odesílají nezávisle: chyba jednoho nesmí zabránit doručení druhého.
   const shopMail = send(apiKey, {
     from,
-    to: [shopEmail],
+    to: recipients,
     reply_to: o.email,
     subject: `Nová objednávka ${o.orderNumber} – ${o.name}`,
     html: shopHtml(o),

@@ -33,8 +33,12 @@ export const serviceArea = {
   district: 'Brno-venkov',
 } as const;
 
-/** E-mail obchodníka: sem chodí notifikace o nových objednávkách a na něj odpovídá zákazník (Reply-To). */
-export const ORDER_NOTIFICATION_EMAIL = 'martinmezera@volny.cz';
+/**
+ * Výchozí e-mail obchodníka: sem chodí notifikace o nových objednávkách a na něj odpovídá zákazník (Reply-To).
+ * Přepíše se proměnnou prostředí ORDER_EMAIL_TO (Netlify → Site configuration → Environment variables);
+ * lze zadat i více adres oddělených čárkou.
+ */
+export const DEFAULT_ORDER_EMAIL_TO = 'martinmezera1976@gmail.com';
 
 /**
  * Výchozí odesílatel e-mailů. Přepíše se proměnnou prostředí ORDER_EMAIL_FROM.
@@ -62,7 +66,7 @@ export const siteConfig = {
     person: 'Martin Mezera',
     /** Všechna telefonní čísla (zobrazují se pod sebou). */
     phones: ['+420 604 332 210', '+420 604 503 010'],
-    email: 'martinmezera@volny.cz',
+    email: 'martinmezera1976@gmail.com',
   },
 
   /** Provozovna a místo osobního odběru. */
@@ -81,7 +85,7 @@ export const siteConfig = {
     ico: '04313411',
     dic: 'CZ04313411',
     registry: 'C 63188 vedená u Krajského soudu v Ostravě (zápis dne 12. 8. 2015)',
-    email: 'martinmezera@volny.cz',
+    email: 'martinmezera1976@gmail.com',
   },
 } as const;
 
