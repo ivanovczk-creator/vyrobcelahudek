@@ -44,6 +44,12 @@
       <p id="sheet-price" class="shrink-0 font-serif text-2xl font-bold text-wine-700 md:text-3xl"></p>
     </div>
 
+    <!-- Velikost balení (gramáž) – jen u produktů s více variantami -->
+    <div id="sheet-packs-wrap" hidden>
+      <p class="mb-1.5 text-sm font-semibold">Velikost balení</p>
+      <div id="sheet-packs" role="radiogroup" aria-label="Velikost balení" class="flex flex-wrap gap-2"></div>
+    </div>
+
     <dl class="space-y-3 text-sm leading-relaxed">
       <div id="sheet-ingredients-wrap">
         <dt class="font-semibold">Složení</dt>
@@ -94,6 +100,7 @@
 <script>
   import { ALLERGENS, formatPrice, productImageUrl, type Product } from '../data/products';
   import { getProduct, getQty, setQty } from '../lib/cart';
+  import { findPack, lineKey, packOptions } from '../lib/variants';
   import { haptic } from '../lib/haptics';
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -104,9 +111,51 @@
   const confirmBtn = $<HTMLButtonElement>('sheet-confirm');
 
   let current: Product | null = null;
+  /** Zvolená varianta balení (prázdné = základní balení). */
+  let variantId = '';
   let qty = 1;
   let inCart = 0;
   let opener: HTMLElement | null = null;
+
+  const currentKey = () => lineKey(current!.id, variantId);
+  const currentPrice = () => findPack(current!, variantId)?.price ?? current!.price;
+
+  /** Přepínač balení: vykreslí volby (štítek + cena) a označí zvolenou. */
+  function renderPacks() {
+    const packs = current ? packOptions(current) : [];
+    const wrap = $('sheet-packs-wrap');
+    wrap.hidden = packs.length < 2;
+    const box = $('sheet-packs');
+    box.replaceChildren(
+      ...(packs.length < 2
+        ? []
+        : packs.map((o) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.setAttribute('role', 'radio');
+            b.setAttribute('aria-checked', String(o.id === variantId));
+            b.dataset.pack = o.id;
+            b.className =
+              'rounded-xl border border-cream-300 bg-white px-3 py-2 text-left text-sm font-semibold transition hover:border-wine-700 aria-checked:border-wine-700 aria-checked:bg-wine-700 aria-checked:text-white';
+            b.append(o.label);
+            const price = document.createElement('span');
+            price.className = 'block text-xs font-normal opacity-80';
+            price.textContent = formatPrice(o.price);
+            b.append(price);
+            return b;
+          })),
+    );
+  }
+
+  function selectPack(next: string) {
+    if (!current || !findPack(current, next)) return;
+    variantId = next;
+    inCart = getQty(currentKey());
+    qty = inCart > 0 ? inCart : 1;
+    $('sheet-price').textContent = formatPrice(currentPrice());
+    $('sheet-packs').querySelectorAll<HTMLElement>('[data-pack]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.pack === variantId)));
+    render();
+  }
 
   function render() {
     if (!current) return;
@@ -114,11 +163,11 @@
     // Pokud položka v košíku ještě není, minimum je 1; jinak lze jít na 0 (= odebrat).
     decBtn.disabled = qty <= (inCart > 0 ? 0 : 1);
     if (inCart === 0) {
-      confirmBtn.textContent = `Přidat do košíku · ${formatPrice(current.price * qty)}`;
+      confirmBtn.textContent = `Přidat do košíku · ${formatPrice(currentPrice() * qty)}`;
     } else if (qty === 0) {
       confirmBtn.textContent = 'Odebrat z košíku';
     } else {
-      confirmBtn.textContent = `Upravit košík (${qty} ks) · ${formatPrice(current.price * qty)}`;
+      confirmBtn.textContent = `Upravit košík (${qty} ks) · ${formatPrice(currentPrice() * qty)}`;
     }
   }
 
@@ -127,16 +176,21 @@
     if (!p) return;
     current = p;
     opener = from;
-    inCart = getQty(id);
+    // Otevřeno z karty s přepínačem balení: převezme se tam zvolená velikost.
+    variantId = findPack(p, from.dataset.variant ?? '') ? (from.dataset.variant ?? '') : '';
+    inCart = getQty(currentKey());
     qty = inCart > 0 ? inCart : 1;
 
     const img = $<HTMLImageElement>('sheet-img');
     img.src = productImageUrl(p.id);
     img.alt = p.name;
     $('sheet-title').textContent = p.name;
+    // U produktu s více balení se gramáž ukazuje v přepínači, jinak pod názvem.
+    const multi = packOptions(p).length > 1;
     $('sheet-weight').textContent = p.weight ?? '';
-    $('sheet-weight').hidden = !p.weight;
-    $('sheet-price').textContent = formatPrice(p.price);
+    $('sheet-weight').hidden = !p.weight || multi;
+    $('sheet-price').textContent = formatPrice(currentPrice());
+    renderPacks();
     $('sheet-ingredients-wrap').hidden = !p.ingredients;
     $('sheet-ingredients').textContent = p.ingredients ? p.ingredients.charAt(0).toUpperCase() + p.ingredients.slice(1) + '.' : '';
     // U produktů přidaných v administraci prázdný seznam neznamená „bez alergenů“.
@@ -173,6 +227,13 @@
     open(tile.dataset.id!, tile);
   });
 
+  $('sheet-packs').addEventListener('click', (e) => {
+    const chip = (e.target as HTMLElement).closest<HTMLElement>('[data-pack]');
+    if (!chip) return;
+    haptic();
+    selectPack(chip.dataset.pack ?? '');
+  });
+
   $('sheet-inc').addEventListener('click', () => {
     haptic();
     qty = Math.min(99, qty + 1);
@@ -186,7 +247,7 @@
   confirmBtn.addEventListener('click', () => {
     if (!current) return;
     haptic(15);
-    setQty(current.id, qty);
+    setQty(currentKey(), qty);
     close();
   });
 

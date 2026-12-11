@@ -288,25 +288,27 @@ const { pickup } = siteConfig;
     document.querySelectorAll('[data-total]').forEach((n) => (n.textContent = formatPrice(total)));
 
     linesEl.replaceChildren(
-      ...lines.map(({ product, qty, total: lineTotal }) => {
+      ...lines.map(({ key, product, packLabel, unitPrice, qty, total: lineTotal }) => {
         const li = el('li', 'flex flex-wrap items-center gap-x-3 gap-y-2 py-3');
 
         const info = el('div', 'min-w-0 flex-1 basis-40');
         info.append(
           el('p', 'font-semibold leading-snug', product.name),
-          el('p', 'text-sm text-slate-soft', product.weight ? `${product.weight} · ${formatPrice(product.price)}` : formatPrice(product.price)),
+          el('p', 'text-sm text-slate-soft', packLabel ? `${packLabel} · ${formatPrice(unitPrice)}` : formatPrice(unitPrice)),
         );
 
+        // U varianty balení je název položky v popiscích tlačítek doplněn o gramáž.
+        const label = packLabel ? `${product.name} (${packLabel})` : product.name;
         const stepper = el('div', 'flex items-center gap-1 rounded-full border border-slate-ink/20 bg-cream-50 p-1');
         const btnCls = 'grid size-10 place-items-center rounded-full text-xl font-bold hover:bg-cream-200 transition-transform duration-100 active:scale-[0.96]';
         stepper.append(
-          stepBtn('−', `Ubrat: ${product.name}`, btnCls, () => changeQty(product.id, -1)),
+          stepBtn('−', `Ubrat: ${label}`, btnCls, () => changeQty(key, -1)),
           el('span', 'min-w-7 text-center font-bold tabular-nums', String(qty)),
-          stepBtn('+', `Přidat: ${product.name}`, btnCls, () => changeQty(product.id, 1)),
+          stepBtn('+', `Přidat: ${label}`, btnCls, () => changeQty(key, 1)),
         );
 
         const sum = el('p', 'w-20 text-right font-bold', formatPrice(lineTotal));
-        const remove = stepBtn('✕', `Odebrat z košíku: ${product.name}`, 'grid size-10 place-items-center rounded-full text-slate-soft hover:bg-cream-200 hover:text-wine-700', () => setQty(product.id, 0));
+        const remove = stepBtn('✕', `Odebrat z košíku: ${label}`, 'grid size-10 place-items-center rounded-full text-slate-soft hover:bg-cream-200 hover:text-wine-700', () => setQty(key, 0));
 
         li.append(info, stepper, sum, remove);
         return li;
@@ -362,7 +364,7 @@ const { pickup } = siteConfig;
 
     const fd = new FormData(form);
     const payload = {
-      items: lines.map((l) => ({ id: l.product.id, qty: l.qty })),
+      items: lines.map((l) => ({ id: l.product.id, ...(l.variantId ? { variant: l.variantId } : {}), qty: l.qty })),
       name: String(fd.get('name') ?? ''),
       phone: String(fd.get('phone') ?? ''),
       email: String(fd.get('email') ?? ''),

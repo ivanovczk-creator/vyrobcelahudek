@@ -73,15 +73,37 @@ let index = 0;
 <ProductSheet />
 
 <script>
-  import { getQty, onCartChange, setQty } from '../lib/cart';
+  import { formatPrice } from '../data/products';
+  import { getProduct, getProductQty, getQty, onCartChange, setQty } from '../lib/cart';
   import { haptic } from '../lib/haptics';
+  import { findPack, lineKey } from '../lib/variants';
+
+  // ── Přepínač velikosti balení (gramáže) na kartě: změní cenu a to, co přidá tlačítko (+) i detail ──
+  function selectPack(card: HTMLElement, variantId: string) {
+    const product = getProduct(card.dataset.productId!);
+    const pack = product && findPack(product, variantId);
+    if (!product || !pack) return;
+    card.dataset.variant = variantId;
+    card.querySelectorAll<HTMLElement>('[data-pack]').forEach((chip) => chip.setAttribute('aria-checked', String(chip.dataset.pack === variantId)));
+    card.querySelectorAll<HTMLElement>('[data-tile], [data-quick-add]').forEach((n) => (n.dataset.variant = variantId));
+    const price = card.querySelector<HTMLElement>('[data-tile-price]');
+    if (price) price.textContent = formatPrice(pack.price);
+  }
+  document.addEventListener('click', (e) => {
+    const chip = (e.target as HTMLElement).closest<HTMLElement>('[data-pack]');
+    const card = chip?.closest<HTMLElement>('[data-card]');
+    if (!chip || !card) return;
+    haptic();
+    selectPack(card, chip.dataset.pack ?? '');
+  });
 
   // ── Rychlé přidání (+) přímo z karty ──
   document.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-quick-add]');
     if (!btn) return;
     haptic(15);
-    setQty(btn.dataset.id!, getQty(btn.dataset.id!) + 1);
+    const key = lineKey(btn.dataset.id!, btn.dataset.variant);
+    setQty(key, getQty(key) + 1);
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       btn.animate(
         [{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }],
@@ -94,7 +116,7 @@ let index = 0;
   const tiles = document.querySelectorAll<HTMLElement>('[data-tile]');
   onCartChange(() => {
     tiles.forEach((tile) => {
-      const qty = getQty(tile.dataset.id!);
+      const qty = getProductQty(tile.dataset.id!);
       const badge = tile.querySelector<HTMLElement>('[data-badge]')!;
       badge.hidden = qty === 0;
       badge.textContent = `${qty}×`;

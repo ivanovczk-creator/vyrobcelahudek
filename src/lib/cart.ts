@@ -1,5 +1,6 @@
 import { products as defaultProducts, type Product } from '../data/products';
 import { leadDaysFor } from './leadtime';
+import { findPack, parseKey } from './variants';
 
 const STORAGE_KEY = 'lahudky-cart-v1';
 const CATALOG_KEY = 'lahudky-catalog-v1';
@@ -7,11 +8,22 @@ export const CART_EVENT = 'cart:change';
 /** Vyvolá se, když v košíku přibyde kus (pro animaci lišty). */
 export const CART_ADDED_EVENT = 'cart:added';
 
-/** Do localStorage ukládáme jen `id -> množství`; ceny se vždy berou z katalogu. */
+/**
+ * Do localStorage ukládáme jen `klíč -> množství`; ceny se vždy berou z katalogu.
+ * Klíč je id produktu (základní balení) nebo `id@varianta` – každá varianta balení je samostatná položka.
+ */
 type RawCart = Record<string, number>;
 
 export interface CartLine {
+  /** Klíč položky v košíku (`id` nebo `id@varianta`). */
+  key: string;
   product: Product;
+  /** Id varianty balení; prázdné = základní balení. */
+  variantId: string;
+  /** Označení balení (gramáž): u varianty její název, jinak váha produktu (může být prázdné). */
+  packLabel: string;
+  /** Cena za kus zvoleného balení. */
+  unitPrice: number;
   qty: number;
   total: number;
 }
@@ -31,6 +43,14 @@ export interface CartSummary {
 let catalog = new Map<string, Product>(defaultProducts.map((p) => [p.id, p]));
 
 export const getProduct = (id: string): Product | undefined => catalog.get(id);
+
+/** Produkt a balení, na které klíč košíku odkazuje (nebo `null`, pokud už neexistují). */
+function resolve(key: string) {
+  const { id, variantId } = parseKey(key);
+  const product = catalog.get(id);
+  const pack = product ? findPack(product, variantId) : undefined;
+  return product && pack ? { product, pack, variantId } : null;
+}
 
 /** Doplní/přepíše produkty (např. z dat vložených do stránky serverem). */
 export function mergeProducts(items: readonly Product[]) {
@@ -93,10 +113,10 @@ function write(cart: RawCart) {
   window.dispatchEvent(new CustomEvent(CART_EVENT));
 }
 
-/** Po stažení katalogu zahodí položky, které už neexistují (produkt smazaný v administraci). */
+/** Po stažení katalogu zahodí položky, které už neexistují (produkt nebo varianta smazaná v administraci). */
 function pruneUnknown() {
   const cart = read();
-  const known = Object.fromEntries(Object.entries(cart).filter(([id]) => catalog.has(id)));
+  const known = Object.fromEntries(Object.entries(cart).filter(([key]) => resolve(key)));
   if (Object.keys(known).length !== Object.keys(cart).length) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(known));
@@ -106,24 +126,29 @@ function pruneUnknown() {
   }
 }
 
-export function getQty(id: string): number {
-  return read()[id] ?? 0;
+export function getQty(key: string): number {
+  return read()[key] ?? 0;
 }
 
-export function setQty(id: string, qty: number) {
-  if (!catalog.has(id)) return;
+/** Počet kusů produktu v košíku napříč všemi variantami balení. */
+export function getProductQty(id: string): number {
+  return Object.entries(read()).reduce((sum, [key, qty]) => (parseKey(key).id === id ? sum + qty : sum), 0);
+}
+
+export function setQty(key: string, qty: number) {
+  if (!resolve(key)) return;
   const cart = read();
-  const prev = cart[id] ?? 0;
+  const prev = cart[key] ?? 0;
   const next = Math.max(0, Math.min(99, Math.floor(qty)));
-  if (next === 0) delete cart[id];
-  else cart[id] = next;
+  if (next === 0) delete cart[key];
+  else cart[key] = next;
   write(cart);
   if (next > prev) window.dispatchEvent(new CustomEvent(CART_ADDED_EVENT));
   void ensureFresh();
 }
 
-export function changeQty(id: string, delta: number) {
-  setQty(id, getQty(id) + delta);
+export function changeQty(key: string, delta: number) {
+  setQty(key, getQty(key) + delta);
 }
 
 export function clearCart() {
@@ -133,9 +158,18 @@ export function clearCart() {
 export function getSummary(): CartSummary {
   const cart = read();
   const lines: CartLine[] = [];
-  for (const [id, qty] of Object.entries(cart)) {
-    const product = catalog.get(id);
-    if (product) lines.push({ product, qty, total: Math.round(product.price * qty * 100) / 100 });
+  for (const [key, qty] of Object.entries(cart)) {
+    const r = resolve(key);
+    if (!r) continue;
+    lines.push({
+      key,
+      product: r.product,
+      variantId: r.variantId,
+      packLabel: r.variantId ? r.pack.label : (r.product.weight ?? ''),
+      unitPrice: r.pack.price,
+      qty,
+      total: Math.round(r.pack.price * qty * 100) / 100,
+    });
   }
   const total = lines.reduce((sum, l) => sum + l.total, 0);
   return {

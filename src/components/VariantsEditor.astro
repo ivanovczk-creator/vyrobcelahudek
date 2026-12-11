@@ -1,0 +1,30 @@
+---
+import type { ProductVariant } from '../data/products';
+
+interface Props {
+  variants?: ProductVariant[];
+}
+
+const { variants = [] } = Astro.props;
+const priceText = (n: number) => String(n).replace('.', ',');
+---
+
+<!--
+  Editor variant balení / gramáže (administrace): řádky „název balení + cena“, přidání a odebrání.
+  Nové řádky vytváří skript podle <template id="variant-row-tpl"> (stejné značení jako zde).
+-->
+<div data-variants-editor class="space-y-2">
+  <ul data-variant-list class="space-y-2">
+    {
+      variants.map((v) => (
+        <li class="flex flex-wrap items-center gap-2" data-variant-row data-vid={v.id}>
+          <input data-v-label type="text" maxlength="30" autocomplete="off" placeholder="např. 1 kg" value={v.label} aria-label="Název balení" class="field !min-h-9 !w-36 !px-3 !py-1 text-sm" />
+          <input data-v-price type="text" inputmode="decimal" autocomplete="off" placeholder="Cena" value={priceText(v.price)} aria-label="Cena balení v Kč" class="field !min-h-9 !w-24 !px-3 !py-1 text-right text-sm tabular-nums" />
+          <span class="text-sm text-slate-soft">Kč</span>
+          <button type="button" data-v-remove class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm !text-red-700" aria-label={`Odebrat variantu ${v.label}`} title="Odebrat variantu">✕</button>
+        </li>
+      ))
+    }
+  </ul>
+  <button type="button" data-v-add class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm">+ Přidat variantu</button>
+</div>

@@ -52,6 +52,15 @@ export interface Category {
   intro: string;
 }
 
+/** Další balení / gramáž produktu s vlastní cenou (např. „1 kg“). Základní balení je samotný produkt. */
+export interface ProductVariant {
+  /** Stabilní id (malá písmena, číslice, pomlčka); je součástí klíče položky v košíku. */
+  id: string;
+  /** Označení balení zobrazené zákazníkovi, např. „500 g“ nebo „1 kg“. */
+  label: string;
+  price: number;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -60,6 +69,8 @@ export interface Product {
   price: number;
   /** Váha / gramáž jako text (např. „120 g“, „1,2 kg“); bez hodnoty se nezobrazuje. Nastavuje se v administraci. */
   weight?: string;
+  /** Volitelné další balení (gramáž) s vlastní cenou; bez nich se produkt chová jako jediné balení. */
+  variants?: ProductVariant[];
   /** Složení (text). */
   ingredients: string;
   /** Čísla alergenů dle nařízení EU 1169/2011 (viz ALLERGENS). */
@@ -382,9 +393,10 @@ export const products: Product[] = [
   // ───────── Pomazánky a saláty ─────────
   {
     id: 'pom-parizsky',
-    name: 'Pařížský salát 150g',
+    name: 'Pařížský salát',
     category: 'pomazanky-salaty',
     price: 39,
+    weight: '150 g',
     ingredients:
       'majonéza, výrobní salám, sterilovaný okurek, hrášek, cibule, hořčice, cukr, worcester, sůl, ocet, pepř',
     allergens: [3, 4, 10],
@@ -392,72 +404,80 @@ export const products: Product[] = [
   },
   {
     id: 'pom-vajickovy',
-    name: 'Vajíčkový salát 150g',
+    name: 'Vajíčkový salát',
     category: 'pomazanky-salaty',
     price: 42,
+    weight: '150 g',
     ingredients: 'vejce, majonéza, hořčice, sterilovaný okurek, cibule, sůl, cukr',
     allergens: [3, 10],
     image: productImage('pom-vajickovy'),
   },
   {
     id: 'pom-hermelinovy',
-    name: 'Hermelínový salát 150g',
+    name: 'Hermelínový salát',
     category: 'pomazanky-salaty',
     price: 45,
+    weight: '150 g',
     ingredients: 'majonéza, hermelín, šunka, vejce, tavený sýr, cibule, mléko, sůl',
     allergens: [3, 7, 10],
     image: productImage('pom-hermelinovy'),
   },
   {
     id: 'pom-tunakova',
-    name: 'Tuňáková pomazánka 150g',
+    name: 'Tuňáková pomazánka',
     category: 'pomazanky-salaty',
     price: 49,
+    weight: '150 g',
     ingredients: 'tuňák, majonéza, margarín, vejce, cibule, hořčice, sůl, pepř',
     allergens: [3, 4, 10],
     image: productImage('pom-tunakova'),
   },
   {
     id: 'pom-tvaruzkova',
-    name: 'Tvarůžková pomazánka 150g',
+    name: 'Tvarůžková pomazánka',
     category: 'pomazanky-salaty',
     price: 45,
+    weight: '150 g',
     ingredients: 'majonéza, tvarůžky, pomazánkové máslo, mléko, tavený sýr, cibule, pepř',
     allergens: [3, 7, 10],
     image: productImage('pom-tvaruzkova'),
   },
   {
     id: 'pom-tvarohovo-porkova',
-    name: 'Tvarohovo-pórková pomazánka 150g',
+    name: 'Tvarohovo-pórková pomazánka',
     category: 'pomazanky-salaty',
     price: 39,
+    weight: '150 g',
     ingredients: 'tvaroh, majonéza, pórek, cibule, hořčice, sůl',
     allergens: [3, 7, 10],
     image: productImage('pom-tvarohovo-porkova'),
   },
   {
     id: 'pom-salamova',
-    name: 'Salámová pomazánka 150g',
+    name: 'Salámová pomazánka',
     category: 'pomazanky-salaty',
     price: 39,
+    weight: '150 g',
     ingredients: 'salám gothaj, majonéza, tavený sýr, feferonky, pomazánkové máslo, hořčice, sůl',
     allergens: [3, 7, 10],
     image: productImage('pom-salamova'),
   },
   {
     id: 'pom-niva',
-    name: 'Pomazánka z nivy 150g',
+    name: 'Pomazánka z nivy',
     category: 'pomazanky-salaty',
     price: 45,
+    weight: '150 g',
     ingredients: 'pomazánkové máslo, niva, majonéza, mléko, pepř',
     allergens: [3, 7, 10],
     image: productImage('pom-niva'),
   },
   {
     id: 'pom-cesnekova',
-    name: 'Česneková pomazánka 150g',
+    name: 'Česneková pomazánka',
     category: 'pomazanky-salaty',
     price: 42,
+    weight: '150 g',
     ingredients: 'majonéza, tavený sýr, pomazánkové máslo, sýr eidam, česnek čerstvý',
     allergens: [3, 7, 10],
     image: productImage('pom-cesnekova'),

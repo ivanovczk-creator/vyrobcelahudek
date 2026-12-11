@@ -1,5 +1,6 @@
 ---
 import AllergenPicker from '../components/AllergenPicker.astro';
+import VariantsEditor from '../components/VariantsEditor.astro';
 import Layout from '../layouts/Layout.astro';
 import { adminPassword, isAuthed } from '../lib/auth';
 import {
@@ -48,7 +49,8 @@ const sections = mainCategories.map((main) => ({
 }));
 const priceText = (n: number) => String(n).replace('.', ',');
 const productJson = (p: Product) =>
-  JSON.stringify({ id: p.id, name: p.name, weight: p.weight ?? '', category: p.category, price: p.price, ingredients: p.ingredients, allergens: p.allergens, note: p.note ?? '' });
+  JSON.stringify({ id: p.id, name: p.name, weight: p.weight ?? '', category: p.category, price: p.price, ingredients: p.ingredients, allergens: p.allergens, variants: p.variants ?? [], note: p.note ?? '' });
+const variantsSig = (p: Product) => JSON.stringify((p.variants ?? []).map((v) => [v.id, v.label, v.price]));
 ---
 
 <Layout
@@ -134,8 +136,8 @@ const productJson = (p: Product) =>
           <section id="panel-products" role="tabpanel" aria-labelledby="tab-products" class="mt-6" hidden>
             <div class="flex flex-wrap items-start justify-between gap-3">
               <p class="max-w-2xl text-sm text-slate-soft">
-                U každého produktu (výchozího i přidaného) upravte <strong>název</strong>, <strong>váhu</strong>, <strong>složení</strong>, <strong>alergeny</strong> a <strong>cenu</strong> a klikněte na <strong>Uložit</strong> – změna se projeví na webu, v košíku i v objednávkách okamžitě (bez nového buildu).
-                Adresa produktu ani kategorie se přejmenováním nemění. Nové produkty můžete přidat do kterékoli kategorie, tedy i do Cukrárny a Pekárny; fotku jim pak přiřadíte v záložce Fotky produktů.
+                U každého produktu (výchozího i přidaného) upravte <strong>název</strong>, <strong>váhu</strong>, <strong>složení</strong>, <strong>alergeny</strong> a <strong>cenu</strong>, případně přidejte <strong>varianty balení</strong> (např. 1 kg s vlastní cenou), a klikněte na <strong>Uložit</strong> – změna se projeví na webu, v košíku i v objednávkách okamžitě (bez nového buildu).
+                Adresa produktu ani kategorie se přejmenováním nemění. Tlačítka <strong>Smazat</strong> a <strong>Upravit vše</strong> u produktu pracují s alergeny: označená políčka vlevo určují, kterých produktů se týkají (bez označení jde o jeden produkt, resp. u „Upravit vše“ o celou kategorii). Nové produkty můžete přidat do kterékoli kategorie, tedy i do Cukrárny a Pekárny; fotku jim pak přiřadíte v záložce Fotky produktů.
               </p>
               <button type="button" id="product-add" class="btn-primary !min-h-10 !px-4 !text-sm">+ Přidat produkt</button>
             </div>
@@ -181,6 +183,11 @@ const productJson = (p: Product) =>
                 <legend class="label">Alergeny</legend>
                 <AllergenPicker name="allergen" />
               </fieldset>
+              <fieldset>
+                <legend class="label">Varianty balení / gramáže (volitelné)</legend>
+                <p class="mb-2 text-xs text-slate-soft">Základní balení je váha a cena výše. Další velikosti (např. 500 g, 1 kg) se zákazníkovi nabídnou jako volba s vlastní cenou.</p>
+                <VariantsEditor />
+              </fieldset>
               <div>
                 <label class="label" for="pf-note">Poznámka (zobrazí se v detailu)</label>
                 <input class="field" id="pf-note" name="note" type="text" maxlength="300" autocomplete="off" />
@@ -201,6 +208,15 @@ const productJson = (p: Product) =>
                       {subs.map(({ sub, items }) => (
                         <div>
                           <h3 class="text-lg font-bold text-wine-700">{sub.name}</h3>
+                          {items.length > 0 && (
+                            <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" data-cat-bar={sub.id} data-cat-name={sub.name}>
+                              <label class="inline-flex min-h-8 items-center gap-2 text-slate-soft">
+                                <input type="checkbox" data-select-all class="size-4 accent-wine-700" />
+                                Označit vše
+                              </label>
+                              <span class="text-xs font-semibold text-wine-700" data-sel-count></span>
+                            </div>
+                          )}
                           {items.length === 0 ? (
                             <p class="mt-2 rounded-xl border border-dashed border-cream-300 p-3 text-sm text-slate-soft">
                               Zatím žádné produkty – přidejte první tlačítkem „+ Přidat produkt“.
@@ -210,8 +226,11 @@ const productJson = (p: Product) =>
                               {items.map((p) => {
                                 const base = productById.get(p.id);
                                 return (
-                                  <li class="flex flex-wrap items-end gap-x-3 gap-y-2 p-3" data-row data-id={p.id} data-custom={p.custom ? 'true' : 'false'} data-default-name={base?.name} data-default-weight={base ? (base.weight ?? '') : undefined} data-default-price={base?.price} data-default-ingredients={base?.ingredients} data-default-allergens={base?.allergens.join(',')} data-saved-name={p.name} data-saved-weight={p.weight ?? ''} data-saved-ingredients={p.ingredients} data-saved-allergens={p.allergens.join(',')} data-saved-price={p.price} data-product={productJson(p)}>
-                                    <div class="min-w-0 flex-1 basis-56">
+                                  <li class="flex flex-wrap items-end gap-x-3 gap-y-2 p-3" data-row data-id={p.id} data-cat={p.category} data-custom={p.custom ? 'true' : 'false'} data-default-name={base?.name} data-default-weight={base ? (base.weight ?? '') : undefined} data-default-price={base?.price} data-default-ingredients={base?.ingredients} data-default-allergens={base?.allergens.join(',')} data-saved-name={p.name} data-saved-weight={p.weight ?? ''} data-saved-ingredients={p.ingredients} data-saved-allergens={p.allergens.join(',')} data-saved-price={p.price} data-saved-variants={variantsSig(p)} data-product={productJson(p)}>
+                                    <div class="self-end pb-2.5">
+                                      <input type="checkbox" data-select class="size-4 accent-wine-700" aria-label={`Označit produkt ${p.name}`} title="Označit (pro hromadné akce s alergeny)" />
+                                    </div>
+                                    <div class="min-w-0 flex-1 basis-52">
                                       <label class="text-xs font-semibold text-slate-soft" for={`name-${p.id}`}>Název</label>
                                       <input id={`name-${p.id}`} data-name type="text" maxlength="80" autocomplete="off" value={p.name} class="field !min-h-10 !px-3 !py-1.5 font-semibold" />
                                     </div>
@@ -234,14 +253,23 @@ const productJson = (p: Product) =>
                                       <span class="text-xs font-semibold text-slate-soft">Alergeny</span>
                                       <AllergenPicker selected={p.allergens} compact />
                                     </div>
+                                    <details class="basis-full rounded-xl bg-cream-100 px-3 py-2 ring-1 ring-cream-300" open={(p.variants?.length ?? 0) > 0}>
+                                      <summary class="cursor-pointer select-none text-xs font-semibold text-slate-soft">
+                                        Varianty balení / gramáže<span data-v-count>{p.variants?.length ? ` (${p.variants.length})` : ''}</span>
+                                      </summary>
+                                      <p class="mb-2 mt-1 text-xs text-slate-soft">Základní balení je váha a cena výše. Další velikosti (např. 500 g, 1 kg) se zákazníkovi nabídnou jako volba s vlastní cenou.</p>
+                                      <VariantsEditor variants={p.variants} />
+                                    </details>
                                     <button type="button" data-save class="btn-primary !min-h-10 !px-4 !py-1 !text-sm disabled:cursor-not-allowed disabled:opacity-40" disabled>Uložit</button>
                                     <div class="flex flex-wrap items-center gap-2 basis-full">
                                       <p class="mr-auto text-xs text-slate-soft" data-origin>
                                         {p.custom ? 'Přidáno v administraci' : `Výchozí: ${base!.name} · ${priceText(base!.price)} Kč`}
                                       </p>
-                                      {!p.custom && <button type="button" data-reset class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm" hidden={base!.name === p.name && base!.price === p.price && (base!.weight ?? '') === (p.weight ?? '') && base!.ingredients === p.ingredients && base!.allergens.join(',') === p.allergens.join(',')}>Vrátit výchozí</button>}
-                                      {p.custom && <button type="button" data-edit class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm">Upravit vše</button>}
-                                      {p.custom && <button type="button" data-delete class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm !text-red-700">Smazat</button>}
+                                      {!p.custom && <button type="button" data-reset class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm" hidden={base!.name === p.name && base!.price === p.price && (base!.weight ?? '') === (p.weight ?? '') && base!.ingredients === p.ingredients && base!.allergens.join(',') === p.allergens.join(',') && !p.variants?.length}>Vrátit výchozí</button>}
+                                      <button type="button" data-al-delete class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm" title="Vymaže alergeny u tohoto produktu (u označených produktů u všech označených)">Smazat</button>
+                                      <button type="button" data-al-edit class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm" title="Hromadně nastaví stejné alergeny označeným produktům, bez označení celé kategorii">Upravit vše</button>
+                                      {p.custom && <button type="button" data-edit class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm">Upravit produkt</button>}
+                                      {p.custom && <button type="button" data-delete class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm !text-red-700">Smazat produkt</button>}
                                     </div>
                                     <p class="min-h-4 basis-full text-xs font-medium" data-row-msg role="status"></p>
                                   </li>
@@ -257,6 +285,33 @@ const productJson = (p: Product) =>
               }
             </div>
           </section>
+
+          <template id="variant-row-tpl">
+            <li class="flex flex-wrap items-center gap-2" data-variant-row>
+              <input data-v-label type="text" maxlength="30" autocomplete="off" placeholder="např. 1 kg" aria-label="Název balení" class="field !min-h-9 !w-36 !px-3 !py-1 text-sm" />
+              <input data-v-price type="text" inputmode="decimal" autocomplete="off" placeholder="Cena" aria-label="Cena balení v Kč" class="field !min-h-9 !w-24 !px-3 !py-1 text-right text-sm tabular-nums" />
+              <span class="text-sm text-slate-soft">Kč</span>
+              <button type="button" data-v-remove class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm !text-red-700" aria-label="Odebrat variantu" title="Odebrat variantu">✕</button>
+            </li>
+          </template>
+
+          <!-- Hromadná úprava alergenů -->
+          <dialog id="bulk-dialog" class="m-auto w-[min(92vw,36rem)] rounded-2xl border border-cream-300 bg-white p-5 text-slate-ink shadow-2xl backdrop:bg-slate-ink/40">
+            <form id="bulk-form" class="space-y-4" novalidate>
+              <h2 class="text-xl font-bold">Upravit alergeny hromadně</h2>
+              <p id="bulk-scope" class="text-sm leading-relaxed text-slate-soft"></p>
+              <fieldset>
+                <legend class="label">Nová sada alergenů</legend>
+                <AllergenPicker name="bulk-allergen" />
+                <p class="mt-2 text-xs text-slate-soft">Vybraná sada <strong>nahradí</strong> dosavadní alergeny u všech těchto produktů. Bez zaškrtnutí budou produkty bez alergenů.</p>
+              </fieldset>
+              <p id="bulk-error" class="text-sm font-medium text-wine-700" role="alert"></p>
+              <div class="flex flex-wrap gap-3">
+                <button type="submit" class="btn-primary !min-h-10 !px-5 !text-sm">Uložit alergeny</button>
+                <button type="button" id="bulk-cancel" class="btn-secondary !min-h-10 !px-5 !text-sm">Zrušit</button>
+              </div>
+            </form>
+          </dialog>
 
           <!-- Fotky produktů -->
           <section id="panel-photos" role="tabpanel" aria-labelledby="tab-photos" class="mt-6" hidden>
@@ -512,6 +567,24 @@ const productJson = (p: Product) =>
     const formError = $('product-form-error');
     const fmtPrice = (n: number) => String(n).replace('.', ',');
     const parseInput = (s: string) => Number(s.trim().replace(/\s/g, '').replace(',', '.'));
+    const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
+
+    interface VariantData {
+      id: string;
+      label: string;
+      price: number;
+    }
+    interface ProductData {
+      id: string;
+      name: string;
+      weight?: string;
+      category: string;
+      price: number;
+      ingredients: string;
+      allergens: number[];
+      variants?: VariantData[];
+      note?: string;
+    }
 
     const rowMsg = (row: HTMLElement, text: string, isError = false) => {
       const el = row.querySelector<HTMLElement>('[data-row-msg]')!;
@@ -529,61 +602,130 @@ const productJson = (p: Product) =>
         .map((c) => Number(c.value))
         .sort((a, b) => a - b);
     const saveBtn = (row: HTMLElement) => row.querySelector<HTMLButtonElement>('[data-save]')!;
-    const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
+    const variantsBox = (scope: HTMLElement) => scope.querySelector<HTMLElement>('[data-variants-editor]')!;
 
-    /** Tlačítko Uložit je aktivní, jen když se název, váha, složení nebo cena liší od uložených (a jsou platné). */
+    // ── Varianty balení (gramáže) ──
+    const variantTpl = $<HTMLTemplateElement>('variant-row-tpl');
+    const variantRows = (box: HTMLElement) => [...box.querySelectorAll<HTMLElement>('[data-variant-row]')];
+
+    /** Vyplněné řádky variant (úplně prázdné se přeskočí). */
+    function readVariants(box: HTMLElement) {
+      return variantRows(box)
+        .map((r) => ({
+          id: r.dataset.vid ?? '',
+          label: clean(r.querySelector<HTMLInputElement>('[data-v-label]')!.value),
+          price: r.querySelector<HTMLInputElement>('[data-v-price]')!.value.trim(),
+        }))
+        .filter((v) => v.label || v.price);
+    }
+    const variantsSignature = (list: { id: string; label: string; price: string | number }[]) =>
+      JSON.stringify(list.map((v) => [v.id, v.label, parseInput(String(v.price))]));
+    function variantsProblem(box: HTMLElement): string {
+      for (const v of readVariants(box)) {
+        if (!v.label) return 'U varianty balení chybí název (např. „1 kg“).';
+        if (!(parseInput(v.price) > 0)) return `Zadejte cenu varianty „${v.label}“ (větší než 0).`;
+      }
+      return '';
+    }
+    function newVariantRow(v?: VariantData): HTMLElement {
+      const li = variantTpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
+      if (v) {
+        li.dataset.vid = v.id;
+        li.querySelector<HTMLInputElement>('[data-v-label]')!.value = v.label;
+        li.querySelector<HTMLInputElement>('[data-v-price]')!.value = fmtPrice(v.price);
+      }
+      return li;
+    }
+    function renderVariants(box: HTMLElement, variants: VariantData[]) {
+      box.querySelector<HTMLElement>('[data-variant-list]')!.replaceChildren(...variants.map((v) => newVariantRow(v)));
+    }
+    /** Přidat / odebrat řádek varianty; vrací editor, kterého se změna týká (jinak null). */
+    function variantAction(target: HTMLElement): HTMLElement | null {
+      const box = target.closest<HTMLElement>('[data-variants-editor]');
+      if (!box) return null;
+      if (target.closest('[data-v-add]')) {
+        const li = newVariantRow();
+        box.querySelector('[data-variant-list]')!.append(li);
+        li.querySelector<HTMLInputElement>('[data-v-label]')!.focus();
+        return box;
+      }
+      const remove = target.closest('[data-v-remove]');
+      if (remove) {
+        remove.closest('[data-variant-row]')!.remove();
+        return box;
+      }
+      return null;
+    }
+
+    /** Tlačítko Uložit je aktivní, jen když se něco liší od uložených hodnot (a název s cenou jsou platné). */
     function syncRow(row: HTMLElement) {
       const price = parseInput(priceInput(row).value);
       const name = clean(nameInput(row).value);
       const weight = clean(weightInput(row).value);
       const ingredients = ingredientsInput(row).value.trim();
+      const variants = readVariants(variantsBox(row));
+      row.querySelector<HTMLElement>('[data-v-count]')!.textContent = variants.length ? ` (${variants.length})` : '';
       const changed =
         price !== Number(row.dataset.savedPrice) ||
         name !== row.dataset.savedName ||
         weight !== row.dataset.savedWeight ||
         ingredients !== row.dataset.savedIngredients ||
-        allergensOf(row).join(',') !== row.dataset.savedAllergens;
+        allergensOf(row).join(',') !== row.dataset.savedAllergens ||
+        variantsSignature(variants) !== row.dataset.savedVariants;
       saveBtn(row).disabled = !(price > 0) || name.length < 2 || !changed;
     }
 
-    /** Po uložení nastaví řádek na hodnoty vrácené serverem (výchozí hodnoty: dataset.default*). */
-    function applySaved(row: HTMLElement, p: { name: string; weight?: string; ingredients: string; allergens: number[]; price: number }) {
+    /** „Vrátit výchozí“ je vidět, jen když se uložené hodnoty liší od výchozích. */
+    function updateReset(row: HTMLElement) {
+      const reset = row.querySelector<HTMLElement>('[data-reset]');
+      if (!reset) return;
+      const d = row.dataset;
+      reset.hidden =
+        d.savedName === d.defaultName &&
+        d.savedWeight === d.defaultWeight &&
+        d.savedIngredients === d.defaultIngredients &&
+        d.savedAllergens === d.defaultAllergens &&
+        Number(d.savedPrice) === Number(d.defaultPrice) &&
+        d.savedVariants === '[]';
+    }
+
+    const updateProductJson = (row: HTMLElement, patch: Partial<ProductData>) => {
+      row.dataset.product = JSON.stringify({ ...JSON.parse(row.dataset.product!), ...patch });
+    };
+
+    /** Po uložení nastaví řádek na hodnoty vrácené serverem. */
+    function applySaved(row: HTMLElement, p: ProductData) {
+      const variants = p.variants ?? [];
       row.dataset.savedAllergens = p.allergens.join(',');
       allergenBoxes(row).forEach((c) => (c.checked = p.allergens.includes(Number(c.value))));
       row.dataset.savedName = p.name;
       row.dataset.savedWeight = p.weight ?? '';
       row.dataset.savedIngredients = p.ingredients;
-      ingredientsInput(row).value = p.ingredients;
       row.dataset.savedPrice = String(p.price);
+      row.dataset.savedVariants = JSON.stringify(variants.map((v) => [v.id, v.label, v.price]));
+      ingredientsInput(row).value = p.ingredients;
       nameInput(row).value = p.name;
       weightInput(row).value = p.weight ?? '';
       priceInput(row).value = fmtPrice(p.price);
-      const reset = row.querySelector<HTMLElement>('[data-reset]');
-      if (reset) {
-        reset.hidden =
-          p.name === row.dataset.defaultName &&
-          (p.weight ?? '') === (row.dataset.defaultWeight ?? '') &&
-          p.ingredients === row.dataset.defaultIngredients &&
-          p.allergens.join(',') === row.dataset.defaultAllergens &&
-          p.price === Number(row.dataset.defaultPrice);
-      }
-      const product = JSON.parse(row.dataset.product!);
-      row.dataset.product = JSON.stringify({ ...product, name: p.name, weight: p.weight ?? '', ingredients: p.ingredients, allergens: p.allergens, price: p.price });
+      renderVariants(variantsBox(row), variants);
+      updateReset(row);
+      updateProductJson(row, { name: p.name, weight: p.weight ?? '', ingredients: p.ingredients, allergens: p.allergens, price: p.price, variants });
       syncRow(row);
     }
 
-    /** Uloží název, váhu, složení a cenu; `reset` vrátí u vestavěného produktu všechny výchozí hodnoty. */
+    /** Uloží název, váhu, složení, alergeny, ceny a varianty; `reset` vrátí u vestavěného produktu všechny výchozí hodnoty. */
     async function saveRow(row: HTMLElement, reset = false) {
       rowMsg(row, 'Ukládám…');
       saveBtn(row).disabled = true;
       const body = reset
-        ? { price: null, name: null, weight: null, ingredients: null, allergens: null }
+        ? { price: null, name: null, weight: null, ingredients: null, allergens: null, variants: null }
         : {
             name: clean(nameInput(row).value),
             weight: clean(weightInput(row).value),
             ingredients: ingredientsInput(row).value.trim(),
             allergens: allergensOf(row),
             price: parseInput(priceInput(row).value),
+            variants: readVariants(variantsBox(row)).map((v) => ({ ...(v.id ? { id: v.id } : {}), label: v.label, price: parseInput(v.price) })),
           };
       try {
         const res = await api(`/api/admin/products/${row.dataset.id}`, {
@@ -591,7 +733,7 @@ const productJson = (p: Product) =>
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         });
-        const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; product?: { name: string; weight?: string; ingredients: string; allergens: number[]; price: number } };
+        const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; product?: ProductData };
         if (!res.ok || !data.ok || !data.product) throw new Error(data.error ?? 'Uložení se nepodařilo.');
         applySaved(row, data.product);
         rowMsg(row, 'Uloženo ✓ – na webu platí hned.');
@@ -601,16 +743,108 @@ const productJson = (p: Product) =>
       }
     }
 
+    // ── Výběr produktů a hromadné akce s alergeny ──
+    const allRows = () => [...lists.querySelectorAll<HTMLElement>('[data-row]')];
+    const selectBox = (row: HTMLElement) => row.querySelector<HTMLInputElement>('[data-select]')!;
+    const selectedRows = () => allRows().filter((r) => selectBox(r).checked);
+    const rowsOfCategory = (cat: string) => allRows().filter((r) => r.dataset.cat === cat);
+
+    function updateSelectionUi() {
+      lists.querySelectorAll<HTMLElement>('[data-cat-bar]').forEach((bar) => {
+        const rows = rowsOfCategory(bar.dataset.catBar!);
+        const n = rows.filter((r) => selectBox(r).checked).length;
+        const all = bar.querySelector<HTMLInputElement>('[data-select-all]')!;
+        all.checked = rows.length > 0 && n === rows.length;
+        all.indeterminate = n > 0 && n < rows.length;
+        bar.querySelector<HTMLElement>('[data-sel-count]')!.textContent = n ? `Označeno: ${n}` : '';
+      });
+    }
+
+    /** U jednoho produktu změní jen alergeny (ostatní rozpracované úpravy v řádku zůstanou). */
+    function applyAllergens(row: HTMLElement, allergens: number[]) {
+      row.dataset.savedAllergens = allergens.join(',');
+      allergenBoxes(row).forEach((c) => (c.checked = allergens.includes(Number(c.value))));
+      updateProductJson(row, { allergens });
+      updateReset(row);
+      syncRow(row);
+    }
+
+    /** Nastaví stejnou sadu alergenů všem uvedeným produktům jedním uložením. */
+    async function bulkAllergens(rows: HTMLElement[], allergens: number[]): Promise<boolean> {
+      rows.forEach((r) => rowMsg(r, 'Ukládám alergeny…'));
+      try {
+        const res = await api('/api/admin/products/bulk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids: rows.map((r) => r.dataset.id), allergens }),
+        });
+        const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; products?: { id: string; allergens: number[] }[] };
+        if (!res.ok || !data.ok || !data.products) throw new Error(data.error ?? 'Uložení se nepodařilo.');
+        const byId = new Map(data.products.map((p) => [p.id, p]));
+        for (const r of rows) {
+          const p = byId.get(r.dataset.id!);
+          if (!p) continue;
+          applyAllergens(r, p.allergens);
+          rowMsg(r, p.allergens.length ? 'Alergeny uloženy ✓' : 'Alergeny smazány ✓');
+        }
+        return true;
+      } catch (err) {
+        rows.forEach((r) => rowMsg(r, (err as Error).message, true));
+        return false;
+      }
+    }
+
+    const bulkDialog = $<HTMLDialogElement>('bulk-dialog');
+    const bulkForm = $<HTMLFormElement>('bulk-form');
+    const bulkError = $('bulk-error');
+    let bulkRows: HTMLElement[] = [];
+
+    function openBulk(row: HTMLElement) {
+      const selected = selectedRows();
+      bulkRows = selected.length ? selected : rowsOfCategory(row.dataset.cat!);
+      const catName = lists.querySelector<HTMLElement>(`[data-cat-bar="${row.dataset.cat}"]`)?.dataset.catName ?? 'kategorie';
+      $('bulk-scope').textContent = selected.length
+        ? `Upraví se ${selected.length} označených produktů: ${selected.map((r) => r.dataset.savedName).join(', ')}.`
+        : `Upraví se všech ${bulkRows.length} produktů v kategorii „${catName}“. (Chcete-li upravit jen některé, zavřete okno a produkty nejdřív označte.)`;
+      bulkForm.querySelectorAll<HTMLInputElement>('input[name="bulk-allergen"]').forEach((c) => (c.checked = false));
+      bulkError.textContent = '';
+      bulkDialog.showModal();
+    }
+    $('bulk-cancel').addEventListener('click', () => bulkDialog.close());
+    bulkForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const allergens = [...bulkForm.querySelectorAll<HTMLInputElement>('input[name="bulk-allergen"]:checked')].map((c) => Number(c.value));
+      if (!allergens.length && !confirm(`Nezaškrtli jste žádný alergen – ${bulkRows.length} produktů bude bez alergenů. Pokračovat?`)) return;
+      const btn = bulkForm.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      btn.disabled = true;
+      const ok = await bulkAllergens(bulkRows, allergens);
+      btn.disabled = false;
+      if (ok) bulkDialog.close();
+      else bulkError.textContent = 'Uložení se nepodařilo – zkuste to prosím znovu.';
+    });
+
+    lists.addEventListener('change', (e) => {
+      const target = e.target as HTMLElement;
+      if (target.matches('[data-select]')) {
+        updateSelectionUi();
+      } else if (target.matches('[data-select-all]')) {
+        const bar = target.closest<HTMLElement>('[data-cat-bar]')!;
+        const on = (target as HTMLInputElement).checked;
+        rowsOfCategory(bar.dataset.catBar!).forEach((r) => (selectBox(r).checked = on));
+        updateSelectionUi();
+      }
+    });
+
     lists.addEventListener('input', (e) => {
       const row = (e.target as HTMLElement).closest<HTMLElement>('[data-row]');
-      if (row && (e.target as HTMLElement).matches('[data-price], [data-name], [data-weight], [data-ingredients], [data-allergen-box]')) {
+      if (row && (e.target as HTMLElement).matches('[data-price], [data-name], [data-weight], [data-ingredients], [data-allergen-box], [data-v-label], [data-v-price]')) {
         rowMsg(row, '');
         syncRow(row);
       }
     });
     lists.addEventListener('keydown', (e) => {
       const target = e.target as HTMLElement;
-      if (e.key === 'Enter' && target.matches('[data-price], [data-name], [data-weight]')) {
+      if (e.key === 'Enter' && target.matches('[data-price], [data-name], [data-weight], [data-v-label], [data-v-price]')) {
         e.preventDefault();
         const row = target.closest<HTMLElement>('[data-row]')!;
         if (!saveBtn(row).disabled) saveBtn(row).click();
@@ -621,12 +855,26 @@ const productJson = (p: Product) =>
       const row = target.closest<HTMLElement>('[data-row]');
       if (!row) return;
 
-      if (target.closest('[data-save]')) {
+      if (variantAction(target)) {
+        rowMsg(row, '');
+        syncRow(row);
+      } else if (target.closest('[data-save]')) {
         if (clean(nameInput(row).value).length < 2) return rowMsg(row, 'Zadejte název produktu (alespoň 2 znaky).', true);
         if (!(parseInput(priceInput(row).value) > 0)) return rowMsg(row, 'Zadejte cenu větší než 0.', true);
+        const problem = variantsProblem(variantsBox(row));
+        if (problem) return rowMsg(row, problem, true);
         await saveRow(row);
       } else if (target.closest('[data-reset]')) {
         await saveRow(row, true);
+      } else if (target.closest('[data-al-delete]')) {
+        // Označený produkt = smazat u všech označených; jinak jen u tohoto produktu.
+        const selected = selectedRows();
+        const scope = selectBox(row).checked && selected.length > 1 ? selected : [row];
+        const what = scope.length === 1 ? `u produktu „${row.dataset.savedName}“` : `u ${scope.length} označených produktů`;
+        if (!confirm(`Smazat alergeny ${what}? ${scope.length === 1 ? 'Produkt pak nebude mít' : 'Produkty pak nebudou mít'} žádné alergeny.`)) return;
+        await bulkAllergens(scope, []);
+      } else if (target.closest('[data-al-edit]')) {
+        openBulk(row);
       } else if (target.closest('[data-edit]')) {
         openForm(JSON.parse(row.dataset.product!));
       } else if (target.closest('[data-delete]')) {
@@ -644,7 +892,7 @@ const productJson = (p: Product) =>
 
     // Formulář pro nový / upravený produkt
     const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
-    function openForm(p?: { id: string; name: string; weight: string; category: string; price: number; ingredients: string; allergens: number[]; note: string }) {
+    function openForm(p?: ProductData & { weight: string; note: string }) {
       form.reset();
       formError.textContent = '';
       $('product-form-title').textContent = p ? `Upravit produkt: ${p.name}` : 'Nový produkt';
@@ -658,12 +906,14 @@ const productJson = (p: Product) =>
         field('note').value = p.note;
       }
       form.querySelectorAll<HTMLInputElement>('input[name="allergen"]').forEach((c) => (c.checked = !!p?.allergens.includes(Number(c.value))));
+      renderVariants(variantsBox(form), p?.variants ?? []);
       form.classList.remove('hidden');
       form.scrollIntoView({ behavior: 'smooth', block: 'start' });
       field('name').focus({ preventScroll: true });
     }
     $('product-add').addEventListener('click', () => openForm());
     $('product-cancel').addEventListener('click', () => form.classList.add('hidden'));
+    form.addEventListener('click', (e) => void variantAction(e.target as HTMLElement));
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -671,6 +921,8 @@ const productJson = (p: Product) =>
       const price = parseInput(field('price').value);
       if (field('name').value.trim().length < 2) return void (formError.textContent = 'Zadejte název produktu.');
       if (!(price > 0)) return void (formError.textContent = 'Zadejte cenu větší než 0.');
+      const problem = variantsProblem(variantsBox(form));
+      if (problem) return void (formError.textContent = problem);
 
       const id = field('id').value;
       const body = {
@@ -680,6 +932,7 @@ const productJson = (p: Product) =>
         price,
         ingredients: field('ingredients').value,
         allergens: [...form.querySelectorAll<HTMLInputElement>('input[name="allergen"]:checked')].map((c) => Number(c.value)),
+        variants: readVariants(variantsBox(form)).map((v) => ({ ...(v.id ? { id: v.id } : {}), label: v.label, price: parseInput(v.price) })),
         note: field('note').value,
       };
       const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;

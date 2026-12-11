@@ -6,12 +6,15 @@ import {
   sortByCategory,
   type CategoryId,
   type Product,
+  type ProductVariant,
 } from '../data/products';
+import { VARIANT_ID_RE } from './variants';
 
 /**
  * Katalog = výchozí produkty ze `src/data/products.ts` + úpravy z administrace (Netlify Blobs):
  *  - `prices`  – přepsané ceny (id → Kč) u libovolného produktu,
- *  - `edits`   – přepsaný název, váha (gramáž) a/nebo složení výchozích produktů (id → { name?, weight?, ingredients?, allergens? }); id ani slug
+ *  - `edits`   – přepsaný název, váha (gramáž), složení, alergeny a/nebo varianty balení výchozích produktů
+ *                 (id → { name?, weight?, ingredients?, allergens?, variants? }); id ani slug
  *                 se tím nemění, takže zůstávají platné odkazy, SEO i položky v košíku,
  *  - `custom`  – nové produkty přidané v administraci (název a váha jsou přímo součástí produktu).
  * Tento soubor neobsahuje nic závislého na serveru, takže ho používá server i prohlížeč.
@@ -23,6 +26,8 @@ export interface ProductEdit {
   ingredients?: string;
   /** Čísla alergenů 1–14 (prázdné pole = bez alergenů). */
   allergens?: number[];
+  /** Další balení (gramáž) s vlastní cenou. */
+  variants?: ProductVariant[];
 }
 
 export interface CatalogOverrides {
@@ -36,6 +41,8 @@ export const emptyOverrides = (): CatalogOverrides => ({ prices: {}, edits: {}, 
 export const MAX_NAME = 80;
 export const MAX_WEIGHT = 30;
 export const MAX_INGREDIENTS = 600;
+export const MAX_VARIANTS = 12;
+export const MAX_VARIANT_LABEL = 30;
 
 export const MAX_PRICE = 100_000;
 
@@ -58,6 +65,61 @@ export function parseName(value: unknown): string | null {
 /** Váha / gramáž jako volný text (max. 30 znaků); prázdný řetězec = bez váhy. */
 export const parseWeight = (value: unknown): string => text(value, MAX_WEIGHT);
 
+/**
+ * Varianty balení z administrace: pole { id?, label, price }. Úplně prázdné řádky se přeskočí;
+ * štítek bez ceny (nebo naopak), duplicitní štítky a příliš mnoho variant jsou chyba.
+ * Chybějící / neplatné id se vytvoří z názvu (např. „1 kg“ → „1-kg“).
+ */
+export function parseVariants(value: unknown): { ok: true; variants: ProductVariant[] } | { ok: false; error: string } {
+  if (value === undefined || value === null) return { ok: true, variants: [] };
+  if (!Array.isArray(value)) return { ok: false, error: 'Varianty balení musí být seznam.' };
+
+  const variants: ProductVariant[] = [];
+  const labels = new Set<string>();
+  const ids = new Set<string>();
+  const slug = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 16);
+
+  // Nejdřív zarezervujeme ids, která už existují, aby nová varianta nepřebrala cizí id.
+  for (const raw of value) {
+    const id = (raw as { id?: unknown })?.id;
+    if (typeof id === 'string' && VARIANT_ID_RE.test(id)) ids.add(id);
+  }
+  const taken = new Set<string>();
+
+  for (const raw of value) {
+    if (!raw || typeof raw !== 'object') continue;
+    const v = raw as { id?: unknown; label?: unknown; price?: unknown };
+    const label = text(v.label, MAX_VARIANT_LABEL);
+    const priceEmpty = v.price === undefined || v.price === null || (typeof v.price === 'string' && v.price.trim() === '');
+    if (!label && priceEmpty) continue;
+    if (!label) return { ok: false, error: 'U varianty balení chybí název (např. „1 kg“).' };
+    const price = parsePrice(v.price);
+    if (price === null) return { ok: false, error: `Zadejte cenu varianty „${label}“ (větší než 0).` };
+    const key = label.toLowerCase();
+    if (labels.has(key)) return { ok: false, error: `Varianta „${label}“ je zadaná dvakrát.` };
+    labels.add(key);
+
+    let id = typeof v.id === 'string' && VARIANT_ID_RE.test(v.id) && !taken.has(v.id) ? v.id : '';
+    if (!id) {
+      const base = slug(label) || 'v';
+      id = base;
+      for (let n = 2; ids.has(id) || taken.has(id); n++) id = `${base}-${n}`;
+    }
+    taken.add(id);
+    ids.add(id);
+    variants.push({ id, label, price });
+  }
+  if (variants.length > MAX_VARIANTS) return { ok: false, error: `Nejvýše ${MAX_VARIANTS} variant balení.` };
+  return { ok: true, variants };
+}
+
 /** Složení: volný víceřádkový text (max. 600 znaků), může být prázdné. */
 export const parseIngredients = (value: unknown): string => multiline(value, MAX_INGREDIENTS);
 
@@ -68,6 +130,7 @@ export interface ProductInput {
   price?: unknown;
   ingredients?: unknown;
   allergens?: unknown;
+  variants?: unknown;
   note?: unknown;
 }
 
@@ -86,6 +149,10 @@ export function buildCustomProduct(id: string, input: ProductInput): { ok: true;
 
   const allergens = parseAllergens(input.allergens);
 
+  const parsedVariants = parseVariants(input.variants);
+  if (!parsedVariants.ok) return parsedVariants;
+  const variants = parsedVariants.variants;
+
   const note = multiline(input.note, 300);
   return {
     ok: true,
@@ -95,6 +162,7 @@ export function buildCustomProduct(id: string, input: ProductInput): { ok: true;
       category: input.category as CategoryId,
       price,
       ...(weight ? { weight } : {}),
+      ...(variants.length ? { variants } : {}),
       ingredients: parseIngredients(input.ingredients),
       allergens,
       image: PLACEHOLDER_IMAGE,
@@ -121,13 +189,15 @@ export function normalizeOverrides(raw: unknown): CatalogOverrides {
     const known = new Set(defaultProducts.map((p) => p.id));
     for (const [id, value] of Object.entries(r.edits as Record<string, unknown>)) {
       if (!known.has(id) || !value || typeof value !== 'object') continue;
-      const v = value as { name?: unknown; weight?: unknown; ingredients?: unknown; allergens?: unknown };
+      const v = value as { name?: unknown; weight?: unknown; ingredients?: unknown; allergens?: unknown; variants?: unknown };
       const edit: ProductEdit = {};
       const name = parseName(v.name);
       if (name !== null) edit.name = name;
       if (typeof v.weight === 'string') edit.weight = parseWeight(v.weight);
       if (typeof v.ingredients === 'string') edit.ingredients = parseIngredients(v.ingredients);
       if (Array.isArray(v.allergens)) edit.allergens = parseAllergens(v.allergens);
+      const variants = parseVariants(v.variants);
+      if (variants.ok && variants.variants.length) edit.variants = variants.variants;
       if (Object.keys(edit).length) out.edits[id] = edit;
     }
   }
@@ -161,14 +231,28 @@ function applyEdits(p: Product, overrides: CatalogOverrides): Product {
   }
   if (edit?.ingredients !== undefined) out.ingredients = edit.ingredients;
   if (edit?.allergens !== undefined) out.allergens = [...edit.allergens];
+  if (edit?.variants?.length) out.variants = edit.variants.map((v) => ({ ...v }));
   return out;
 }
 
-/** Výsledný katalog: výchozí produkty s úpravami (cena, název, váha, složení) + přidané produkty (řazeno podle kategorií). */
+/** Výsledný katalog: výchozí produkty s úpravami (cena, název, váha, složení, alergeny, varianty balení) + přidané produkty (řazeno podle kategorií). */
 export function mergeCatalog(overrides: CatalogOverrides): Product[] {
   const base = defaultProducts.map((p) => applyEdits(p, overrides));
   const custom = overrides.custom.map((p) => (overrides.prices[p.id] !== undefined ? { ...p, price: overrides.prices[p.id] } : p));
   return sortByCategory([...base, ...custom]);
+}
+
+/**
+ * Nastaví alergeny výchozího produktu v override záznamu (hodnota shodná s výchozí se neukládá).
+ * Používá se při jednotlivé i hromadné úpravě v administraci.
+ */
+export function setAllergenEdit(overrides: CatalogOverrides, base: Product, allergens: readonly number[]): void {
+  const list = parseAllergens([...allergens]);
+  const edit: ProductEdit = { ...overrides.edits[base.id] };
+  if (list.join(',') === base.allergens.join(',')) delete edit.allergens;
+  else edit.allergens = list;
+  if (Object.keys(edit).length) overrides.edits[base.id] = edit;
+  else delete overrides.edits[base.id];
 }
 
 /** Stabilní id nového produktu: `x-<název bez diakritiky>-<4 náhodné znaky>` (vyhovuje pravidlům klíče v úložišti). */
