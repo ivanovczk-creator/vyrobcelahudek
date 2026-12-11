@@ -1,6 +1,6 @@
 import { products as defaultProducts, type Product } from '../data/products';
 import { leadDaysFor } from './leadtime';
-import { findPack, parseKey } from './variants';
+import { cartKey, parseKey, resolveLine } from './weighted';
 
 const STORAGE_KEY = 'lahudky-cart-v1';
 const CATALOG_KEY = 'lahudky-catalog-v1';
@@ -10,19 +10,20 @@ export const CART_ADDED_EVENT = 'cart:added';
 
 /**
  * Do localStorage ukládáme jen `klíč -> množství`; ceny se vždy berou z katalogu.
- * Klíč je id produktu (základní balení) nebo `id@varianta` – každá varianta balení je samostatná položka.
+ * Klíč je id produktu (u vážených výchozí krabička) nebo `id@gramy` – každá gramáž je samostatná položka,
+ * stejné gramáže se slučují (zvyšuje se množství).
  */
 type RawCart = Record<string, number>;
 
 export interface CartLine {
-  /** Klíč položky v košíku (`id` nebo `id@varianta`). */
+  /** Klíč položky v košíku (`id` nebo `id@gramy`). */
   key: string;
   product: Product;
-  /** Id varianty balení; prázdné = základní balení. */
-  variantId: string;
-  /** Označení balení (gramáž): u varianty její název, jinak váha produktu (může být prázdné). */
+  /** Přesná gramáž jedné porce – jen u produktů prodávaných na váhu. */
+  weightGrams?: number;
+  /** Označení gramáže: u vážených „340 g“, jinak váha produktu (může být prázdné). */
   packLabel: string;
-  /** Cena za kus zvoleného balení. */
+  /** Cena za jednu porci / kus. */
   unitPrice: number;
   qty: number;
   total: number;
@@ -44,12 +45,14 @@ let catalog = new Map<string, Product>(defaultProducts.map((p) => [p.id, p]));
 
 export const getProduct = (id: string): Product | undefined => catalog.get(id);
 
-/** Produkt a balení, na které klíč košíku odkazuje (nebo `null`, pokud už neexistují). */
+/** Produkt a gramáž, na které klíč košíku odkazuje (nebo `null`, pokud už neplatí – produkt smazán, vypnutý prodej na váhu, gramáž pod minimem…). */
 function resolve(key: string) {
-  const { id, variantId } = parseKey(key);
+  const { id, grams, valid } = parseKey(key);
   const product = catalog.get(id);
-  const pack = product ? findPack(product, variantId) : undefined;
-  return product && pack ? { product, pack, variantId } : null;
+  if (!valid || !product) return null;
+  const line = resolveLine(product, grams);
+  // Jen kanonický klíč (výchozí krabička je vždy bez přípony), aby se stejné gramáže nikdy neduplikovaly.
+  return line && cartKey(product, line.grams) === key ? { product, line } : null;
 }
 
 /** Doplní/přepíše produkty (např. z dat vložených do stránky serverem). */
@@ -113,7 +116,7 @@ function write(cart: RawCart) {
   window.dispatchEvent(new CustomEvent(CART_EVENT));
 }
 
-/** Po stažení katalogu zahodí položky, které už neexistují (produkt nebo varianta smazaná v administraci). */
+/** Po stažení katalogu zahodí položky, které už neexistují (produkt smazaný nebo přenastavený v administraci). */
 function pruneUnknown() {
   const cart = read();
   const known = Object.fromEntries(Object.entries(cart).filter(([key]) => resolve(key)));
@@ -130,7 +133,7 @@ export function getQty(key: string): number {
   return read()[key] ?? 0;
 }
 
-/** Počet kusů produktu v košíku napříč všemi variantami balení. */
+/** Počet kusů produktu v košíku napříč všemi gramážemi. */
 export function getProductQty(id: string): number {
   return Object.entries(read()).reduce((sum, [key, qty]) => (parseKey(key).id === id ? sum + qty : sum), 0);
 }
@@ -164,11 +167,11 @@ export function getSummary(): CartSummary {
     lines.push({
       key,
       product: r.product,
-      variantId: r.variantId,
-      packLabel: r.variantId ? r.pack.label : (r.product.weight ?? ''),
-      unitPrice: r.pack.price,
+      ...(r.line.grams ? { weightGrams: r.line.grams } : {}),
+      packLabel: r.line.label,
+      unitPrice: r.line.unitPrice,
       qty,
-      total: Math.round(r.pack.price * qty * 100) / 100,
+      total: Math.round(r.line.unitPrice * qty * 100) / 100,
     });
   }
   const total = lines.reduce((sum, l) => sum + l.total, 0);

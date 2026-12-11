@@ -288,17 +288,18 @@ const { pickup } = siteConfig;
     document.querySelectorAll('[data-total]').forEach((n) => (n.textContent = formatPrice(total)));
 
     linesEl.replaceChildren(
-      ...lines.map(({ key, product, packLabel, unitPrice, qty, total: lineTotal }) => {
+      ...lines.map(({ key, product, weightGrams, packLabel, unitPrice, qty, total: lineTotal }) => {
         const li = el('li', 'flex flex-wrap items-center gap-x-3 gap-y-2 py-3');
 
         const info = el('div', 'min-w-0 flex-1 basis-40');
         info.append(
-          el('p', 'font-semibold leading-snug', product.name),
-          el('p', 'text-sm text-slate-soft', packLabel ? `${packLabel} · ${formatPrice(unitPrice)}` : formatPrice(unitPrice)),
+          // U vážených položek je přesná gramáž přímo u názvu („Tuňáková pomazánka – 340 g“).
+          el('p', 'font-semibold leading-snug', weightGrams ? `${product.name} – ${packLabel}` : product.name),
+          el('p', 'text-sm text-slate-soft', weightGrams ? `${formatPrice(unitPrice)} / porce` : packLabel ? `${packLabel} · ${formatPrice(unitPrice)}` : formatPrice(unitPrice)),
         );
 
-        // U varianty balení je název položky v popiscích tlačítek doplněn o gramáž.
-        const label = packLabel ? `${product.name} (${packLabel})` : product.name;
+        // U vážených položek je název v popiscích tlačítek doplněn o gramáž.
+        const label = weightGrams ? `${product.name} – ${packLabel}` : product.name;
         const stepper = el('div', 'flex items-center gap-1 rounded-full border border-slate-ink/20 bg-cream-50 p-1');
         const btnCls = 'grid size-10 place-items-center rounded-full text-xl font-bold hover:bg-cream-200 transition-transform duration-100 active:scale-[0.96]';
         stepper.append(
@@ -331,7 +332,7 @@ const { pickup } = siteConfig;
     set('date', formatDateCz(order.date));
     set('time', order.time);
     $('#c-items').replaceChildren(
-      ...order.lines.map((l) => el('li', '', `${l.qty}× ${l.name}${l.weight ? ` (${l.weight})` : ''} – ${formatPrice(l.lineTotal)}`)),
+      ...order.lines.map((l) => el('li', '', `${l.qty}× ${l.name}${l.weight ? ` – ${l.weight}` : ''} – ${formatPrice(l.lineTotal)}`)),
     );
 
     emptyEl.hidden = true;
@@ -364,7 +365,7 @@ const { pickup } = siteConfig;
 
     const fd = new FormData(form);
     const payload = {
-      items: lines.map((l) => ({ id: l.product.id, ...(l.variantId ? { variant: l.variantId } : {}), qty: l.qty })),
+      items: lines.map((l) => ({ id: l.product.id, ...(l.weightGrams ? { weightGrams: l.weightGrams } : {}), qty: l.qty })),
       name: String(fd.get('name') ?? ''),
       phone: String(fd.get('phone') ?? ''),
       email: String(fd.get('email') ?? ''),

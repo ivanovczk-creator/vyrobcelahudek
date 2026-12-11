@@ -1,6 +1,6 @@
 ---
 import AllergenPicker from '../components/AllergenPicker.astro';
-import VariantsEditor from '../components/VariantsEditor.astro';
+import WeightedEditor from '../components/WeightedEditor.astro';
 import Layout from '../layouts/Layout.astro';
 import { adminPassword, isAuthed } from '../lib/auth';
 import {
@@ -49,8 +49,9 @@ const sections = mainCategories.map((main) => ({
 }));
 const priceText = (n: number) => String(n).replace('.', ',');
 const productJson = (p: Product) =>
-  JSON.stringify({ id: p.id, name: p.name, weight: p.weight ?? '', category: p.category, price: p.price, ingredients: p.ingredients, allergens: p.allergens, variants: p.variants ?? [], note: p.note ?? '' });
-const variantsSig = (p: Product) => JSON.stringify((p.variants ?? []).map((v) => [v.id, v.label, v.price]));
+  JSON.stringify({ id: p.id, name: p.name, weight: p.weight ?? '', category: p.category, price: p.price, ingredients: p.ingredients, allergens: p.allergens, isWeighted: !!p.isWeighted, defaultWeightGrams: p.defaultWeightGrams ?? null, minWeightGrams: p.minWeightGrams ?? null, pricePerKg: p.pricePerKg ?? null, note: p.note ?? '' });
+/** Podpis nastavení prodeje na váhu (stejný výpočet má skript v prohlížeči). */
+const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultWeightGrams ?? 0, p.minWeightGrams ?? 100, p.pricePerKg ?? 0] : [0]);
 ---
 
 <Layout
@@ -136,7 +137,7 @@ const variantsSig = (p: Product) => JSON.stringify((p.variants ?? []).map((v) =>
           <section id="panel-products" role="tabpanel" aria-labelledby="tab-products" class="mt-6" hidden>
             <div class="flex flex-wrap items-start justify-between gap-3">
               <p class="max-w-2xl text-sm text-slate-soft">
-                U každého produktu (výchozího i přidaného) upravte <strong>název</strong>, <strong>váhu</strong>, <strong>složení</strong>, <strong>alergeny</strong> a <strong>cenu</strong>, případně přidejte <strong>varianty balení</strong> (např. 1 kg s vlastní cenou), a klikněte na <strong>Uložit</strong> – změna se projeví na webu, v košíku i v objednávkách okamžitě (bez nového buildu).
+                U každého produktu (výchozího i přidaného) upravte <strong>název</strong>, <strong>váhu</strong>, <strong>složení</strong>, <strong>alergeny</strong> a <strong>cenu</strong>, případně zapněte <strong>prodej na váhu</strong> (zákazník si zvolí libovolnou gramáž), a klikněte na <strong>Uložit</strong> – změna se projeví na webu, v košíku i v objednávkách okamžitě (bez nového buildu).
                 Adresa produktu ani kategorie se přejmenováním nemění. Tlačítka <strong>Smazat</strong> a <strong>Upravit vše</strong> u produktu pracují s alergeny: označená políčka vlevo určují, kterých produktů se týkají (bez označení jde o jeden produkt, resp. u „Upravit vše“ o celou kategorii). Nové produkty můžete přidat do kterékoli kategorie, tedy i do Cukrárny a Pekárny; fotku jim pak přiřadíte v záložce Fotky produktů.
               </p>
               <button type="button" id="product-add" class="btn-primary !min-h-10 !px-4 !text-sm">+ Přidat produkt</button>
@@ -172,7 +173,7 @@ const variantsSig = (p: Product) => JSON.stringify((p.variants ?? []).map((v) =>
                 </div>
                 <div>
                   <label class="label" for="pf-weight">Váha / gramáž</label>
-                  <input class="field" id="pf-weight" name="weight" type="text" maxlength="30" autocomplete="off" placeholder="např. 120 g, 1,2 kg" />
+                  <input class="field disabled:opacity-60" id="pf-weight" name="weight" type="text" maxlength="30" autocomplete="off" placeholder="např. 120 g, 1,2 kg" />
                 </div>
               </div>
               <div>
@@ -184,9 +185,8 @@ const variantsSig = (p: Product) => JSON.stringify((p.variants ?? []).map((v) =>
                 <AllergenPicker name="allergen" />
               </fieldset>
               <fieldset>
-                <legend class="label">Varianty balení / gramáže (volitelné)</legend>
-                <p class="mb-2 text-xs text-slate-soft">Základní balení je váha a cena výše. Další velikosti (např. 500 g, 1 kg) se zákazníkovi nabídnou jako volba s vlastní cenou.</p>
-                <VariantsEditor />
+                <legend class="label">Prodej na váhu (volitelné)</legend>
+                <WeightedEditor />
               </fieldset>
               <div>
                 <label class="label" for="pf-note">Poznámka (zobrazí se v detailu)</label>
@@ -226,7 +226,7 @@ const variantsSig = (p: Product) => JSON.stringify((p.variants ?? []).map((v) =>
                               {items.map((p) => {
                                 const base = productById.get(p.id);
                                 return (
-                                  <li class="flex flex-wrap items-end gap-x-3 gap-y-2 p-3" data-row data-id={p.id} data-cat={p.category} data-custom={p.custom ? 'true' : 'false'} data-default-name={base?.name} data-default-weight={base ? (base.weight ?? '') : undefined} data-default-price={base?.price} data-default-ingredients={base?.ingredients} data-default-allergens={base?.allergens.join(',')} data-saved-name={p.name} data-saved-weight={p.weight ?? ''} data-saved-ingredients={p.ingredients} data-saved-allergens={p.allergens.join(',')} data-saved-price={p.price} data-saved-variants={variantsSig(p)} data-product={productJson(p)}>
+                                  <li class="flex flex-wrap items-end gap-x-3 gap-y-2 p-3" data-row data-id={p.id} data-cat={p.category} data-custom={p.custom ? 'true' : 'false'} data-default-name={base?.name} data-default-weight={base ? (base.weight ?? '') : undefined} data-default-price={base?.price} data-default-ingredients={base?.ingredients} data-default-allergens={base?.allergens.join(',')} data-saved-name={p.name} data-saved-weight={p.weight ?? ''} data-saved-ingredients={p.ingredients} data-saved-allergens={p.allergens.join(',')} data-saved-price={p.price} data-saved-weighted={weightedSig(p)} data-default-weighted={base ? weightedSig(base) : undefined} data-product={productJson(p)}>
                                     <div class="self-end pb-2.5">
                                       <input type="checkbox" data-select class="size-4 accent-wine-700" aria-label={`Označit produkt ${p.name}`} title="Označit (pro hromadné akce s alergeny)" />
                                     </div>
@@ -236,7 +236,7 @@ const variantsSig = (p: Product) => JSON.stringify((p.variants ?? []).map((v) =>
                                     </div>
                                     <div class="w-28">
                                       <label class="text-xs font-semibold text-slate-soft" for={`weight-${p.id}`}>Váha</label>
-                                      <input id={`weight-${p.id}`} data-weight type="text" maxlength="30" autocomplete="off" placeholder="např. 120 g" value={p.weight ?? ''} class="field !min-h-10 !px-3 !py-1.5" />
+                                      <input id={`weight-${p.id}`} data-weight type="text" maxlength="30" autocomplete="off" placeholder="např. 120 g" value={p.weight ?? ''} disabled={p.isWeighted} title="U produktů prodávaných na váhu se váha bere z výchozí krabičky" class="field !min-h-10 !px-3 !py-1.5 disabled:opacity-60" />
                                     </div>
                                     <div>
                                       <label class="text-xs font-semibold text-slate-soft" for={`price-${p.id}`}>Cena (Kč)</label>
@@ -253,19 +253,20 @@ const variantsSig = (p: Product) => JSON.stringify((p.variants ?? []).map((v) =>
                                       <span class="text-xs font-semibold text-slate-soft">Alergeny</span>
                                       <AllergenPicker selected={p.allergens} compact />
                                     </div>
-                                    <details class="basis-full rounded-xl bg-cream-100 px-3 py-2 ring-1 ring-cream-300" open={(p.variants?.length ?? 0) > 0}>
+                                    <details class="basis-full rounded-xl bg-cream-100 px-3 py-2 ring-1 ring-cream-300" open={p.isWeighted}>
                                       <summary class="cursor-pointer select-none text-xs font-semibold text-slate-soft">
-                                        Varianty balení / gramáže<span data-v-count>{p.variants?.length ? ` (${p.variants.length})` : ''}</span>
+                                        Prodej na váhu / vlastní gramáž<span data-w-count>{p.isWeighted ? ' (zapnuto)' : ''}</span>
                                       </summary>
-                                      <p class="mb-2 mt-1 text-xs text-slate-soft">Základní balení je váha a cena výše. Další velikosti (např. 500 g, 1 kg) se zákazníkovi nabídnou jako volba s vlastní cenou.</p>
-                                      <VariantsEditor variants={p.variants} />
+                                      <div class="mt-2">
+                                        <WeightedEditor isWeighted={p.isWeighted} defaultWeightGrams={p.defaultWeightGrams} minWeightGrams={p.minWeightGrams} pricePerKg={p.pricePerKg} />
+                                      </div>
                                     </details>
                                     <button type="button" data-save class="btn-primary !min-h-10 !px-4 !py-1 !text-sm disabled:cursor-not-allowed disabled:opacity-40" disabled>Uložit</button>
                                     <div class="flex flex-wrap items-center gap-2 basis-full">
                                       <p class="mr-auto text-xs text-slate-soft" data-origin>
                                         {p.custom ? 'Přidáno v administraci' : `Výchozí: ${base!.name} · ${priceText(base!.price)} Kč`}
                                       </p>
-                                      {!p.custom && <button type="button" data-reset class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm" hidden={base!.name === p.name && base!.price === p.price && (base!.weight ?? '') === (p.weight ?? '') && base!.ingredients === p.ingredients && base!.allergens.join(',') === p.allergens.join(',') && !p.variants?.length}>Vrátit výchozí</button>}
+                                      {!p.custom && <button type="button" data-reset class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm" hidden={base!.name === p.name && base!.price === p.price && (base!.weight ?? '') === (p.weight ?? '') && base!.ingredients === p.ingredients && base!.allergens.join(',') === p.allergens.join(',') && weightedSig(base!) === weightedSig(p)}>Vrátit výchozí</button>}
                                       <button type="button" data-al-delete class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm" title="Vymaže alergeny u tohoto produktu (u označených produktů u všech označených)">Smazat</button>
                                       <button type="button" data-al-edit class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm" title="Hromadně nastaví stejné alergeny označeným produktům, bez označení celé kategorii">Upravit vše</button>
                                       {p.custom && <button type="button" data-edit class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm">Upravit produkt</button>}
@@ -285,15 +286,6 @@ const variantsSig = (p: Product) => JSON.stringify((p.variants ?? []).map((v) =>
               }
             </div>
           </section>
-
-          <template id="variant-row-tpl">
-            <li class="flex flex-wrap items-center gap-2" data-variant-row>
-              <input data-v-label type="text" maxlength="30" autocomplete="off" placeholder="např. 1 kg" aria-label="Název balení" class="field !min-h-9 !w-36 !px-3 !py-1 text-sm" />
-              <input data-v-price type="text" inputmode="decimal" autocomplete="off" placeholder="Cena" aria-label="Cena balení v Kč" class="field !min-h-9 !w-24 !px-3 !py-1 text-right text-sm tabular-nums" />
-              <span class="text-sm text-slate-soft">Kč</span>
-              <button type="button" data-v-remove class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm !text-red-700" aria-label="Odebrat variantu" title="Odebrat variantu">✕</button>
-            </li>
-          </template>
 
           <!-- Hromadná úprava alergenů -->
           <dialog id="bulk-dialog" class="m-auto w-[min(92vw,36rem)] rounded-2xl border border-cream-300 bg-white p-5 text-slate-ink shadow-2xl backdrop:bg-slate-ink/40">
@@ -569,11 +561,6 @@ const variantsSig = (p: Product) => JSON.stringify((p.variants ?? []).map((v) =>
     const parseInput = (s: string) => Number(s.trim().replace(/\s/g, '').replace(',', '.'));
     const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
 
-    interface VariantData {
-      id: string;
-      label: string;
-      price: number;
-    }
     interface ProductData {
       id: string;
       name: string;
@@ -582,7 +569,10 @@ const variantsSig = (p: Product) => JSON.stringify((p.variants ?? []).map((v) =>
       price: number;
       ingredients: string;
       allergens: number[];
-      variants?: VariantData[];
+      isWeighted?: boolean;
+      defaultWeightGrams?: number | null;
+      minWeightGrams?: number | null;
+      pricePerKg?: number | null;
       note?: string;
     }
 
@@ -602,76 +592,88 @@ const variantsSig = (p: Product) => JSON.stringify((p.variants ?? []).map((v) =>
         .map((c) => Number(c.value))
         .sort((a, b) => a - b);
     const saveBtn = (row: HTMLElement) => row.querySelector<HTMLButtonElement>('[data-save]')!;
-    const variantsBox = (scope: HTMLElement) => scope.querySelector<HTMLElement>('[data-variants-editor]')!;
 
-    // ── Varianty balení (gramáže) ──
-    const variantTpl = $<HTMLTemplateElement>('variant-row-tpl');
-    const variantRows = (box: HTMLElement) => [...box.querySelectorAll<HTMLElement>('[data-variant-row]')];
-
-    /** Vyplněné řádky variant (úplně prázdné se přeskočí). */
-    function readVariants(box: HTMLElement) {
-      return variantRows(box)
-        .map((r) => ({
-          id: r.dataset.vid ?? '',
-          label: clean(r.querySelector<HTMLInputElement>('[data-v-label]')!.value),
-          price: r.querySelector<HTMLInputElement>('[data-v-price]')!.value.trim(),
-        }))
-        .filter((v) => v.label || v.price);
+    // ── Prodej na váhu ──
+    interface WeightedForm {
+      enabled: boolean;
+      def: string;
+      min: string;
+      ppk: string;
     }
-    const variantsSignature = (list: { id: string; label: string; price: string | number }[]) =>
-      JSON.stringify(list.map((v) => [v.id, v.label, parseInput(String(v.price))]));
-    function variantsProblem(box: HTMLElement): string {
-      for (const v of readVariants(box)) {
-        if (!v.label) return 'U varianty balení chybí název (např. „1 kg“).';
-        if (!(parseInput(v.price) > 0)) return `Zadejte cenu varianty „${v.label}“ (větší než 0).`;
+    const weightedBox = (scope: HTMLElement) => scope.querySelector<HTMLElement>('[data-weighted-editor]')!;
+    const wInput = (box: HTMLElement, key: 'enabled' | 'default' | 'min' | 'ppk') => box.querySelector<HTMLInputElement>(`[data-w-${key}]`)!;
+    const readWeighted = (scope: HTMLElement): WeightedForm => {
+      const box = weightedBox(scope);
+      return { enabled: wInput(box, 'enabled').checked, def: wInput(box, 'default').value.trim(), min: wInput(box, 'min').value.trim(), ppk: wInput(box, 'ppk').value.trim() };
+    };
+    /** Stejný podpis jako na serveru (`weightedSig`), aby šlo poznat neuložené změny. */
+    const weightedSignature = (w: WeightedForm) =>
+      JSON.stringify(w.enabled ? [1, Number(w.def) || 0, Number(w.min) || 0, w.ppk ? parseInput(w.ppk) : 0] : [0]);
+    function weightedProblem(w: WeightedForm): string {
+      if (!w.enabled) return '';
+      if (!/^\d+$/.test(w.def) || Number(w.def) < 1 || Number(w.def) > 20000) return 'Zadejte váhu výchozí krabičky v gramech (celé číslo 1–20 000).';
+      if (w.min && (!/^\d+$/.test(w.min) || Number(w.min) < 1 || Number(w.min) > Number(w.def))) {
+        return 'Minimální váha musí být celé číslo gramů od 1 do váhy výchozí krabičky.';
       }
+      if (w.ppk && !(parseInput(w.ppk) > 0)) return 'Cena za 1 kg musí být větší než 0 (nebo ji nechte prázdnou).';
       return '';
     }
-    function newVariantRow(v?: VariantData): HTMLElement {
-      const li = variantTpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
-      if (v) {
-        li.dataset.vid = v.id;
-        li.querySelector<HTMLInputElement>('[data-v-label]')!.value = v.label;
-        li.querySelector<HTMLInputElement>('[data-v-price]')!.value = fmtPrice(v.price);
-      }
-      return li;
+    /** Pole pro API: vnořené `weighted` (vestavěné produkty) i ploché hodnoty (přidané produkty). */
+    function weightedPayload(w: WeightedForm) {
+      const settings = w.enabled
+        ? { isWeighted: true, defaultWeightGrams: Number(w.def), minWeightGrams: w.min ? Number(w.min) : null, pricePerKg: w.ppk ? parseInput(w.ppk) : null }
+        : { isWeighted: false, defaultWeightGrams: null, minWeightGrams: null, pricePerKg: null };
+      return { weighted: settings, ...settings };
     }
-    function renderVariants(box: HTMLElement, variants: VariantData[]) {
-      box.querySelector<HTMLElement>('[data-variant-list]')!.replaceChildren(...variants.map((v) => newVariantRow(v)));
+    const fmtKc = (n: number) =>
+      `${n.toLocaleString('cs-CZ', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}\u00a0Kč`;
+
+    /** Zapne / vypne pole, zamkne váhu a vypočítá živý náhled ceny za 1 kg. */
+    function updateWeightedUi(scope: HTMLElement, weightEl: HTMLInputElement, priceEl: HTMLInputElement) {
+      const box = weightedBox(scope);
+      const w = readWeighted(scope);
+      box.querySelector<HTMLElement>('[data-w-fields]')!.hidden = !w.enabled;
+      scope.querySelector<HTMLElement>('[data-w-count]')?.replaceChildren(w.enabled ? ' (zapnuto)' : '');
+      weightEl.disabled = w.enabled;
+      if (w.enabled && /^\d+$/.test(w.def)) weightEl.value = `${Number(w.def)} g`;
+
+      const preview = box.querySelector<HTMLElement>('[data-w-preview]')!;
+      const def = Number(w.def);
+      const price = parseInput(priceEl.value);
+      const ppk = w.ppk ? parseInput(w.ppk) : 0;
+      if (!w.enabled || !(def > 0) || !(ppk > 0 || price > 0)) {
+        preview.textContent = '';
+        return;
+      }
+      const perKg = ppk > 0 ? ppk : Math.round((price / def) * 1000 * 100) / 100;
+      const sample = ppk > 0 ? Math.round(340 * ppk) / 1000 : Math.round((340 / def) * price * 100) / 100;
+      preview.textContent = `Cena za 1 kg: ${fmtKc(perKg)}${ppk > 0 ? '' : ' (dopočteno z ceny krabičky)'} · např. 340 g = ${fmtKc(sample)}`;
     }
-    /** Přidat / odebrat řádek varianty; vrací editor, kterého se změna týká (jinak null). */
-    function variantAction(target: HTMLElement): HTMLElement | null {
-      const box = target.closest<HTMLElement>('[data-variants-editor]');
-      if (!box) return null;
-      if (target.closest('[data-v-add]')) {
-        const li = newVariantRow();
-        box.querySelector('[data-variant-list]')!.append(li);
-        li.querySelector<HTMLInputElement>('[data-v-label]')!.focus();
-        return box;
-      }
-      const remove = target.closest('[data-v-remove]');
-      if (remove) {
-        remove.closest('[data-variant-row]')!.remove();
-        return box;
-      }
-      return null;
+    /** Při zapnutí doplní váhu krabičky z textu váhy (např. „130 g“) a výchozí minimum. */
+    function autofillWeighted(scope: HTMLElement, weightEl: HTMLInputElement) {
+      const box = weightedBox(scope);
+      if (!wInput(box, 'enabled').checked) return;
+      const def = wInput(box, 'default');
+      if (!def.value) def.value = /^\s*(\d{1,5})\s*g\b/i.exec(weightEl.value)?.[1] ?? '';
+      const min = wInput(box, 'min');
+      if (!min.value) min.value = String(Math.min(100, Number(def.value) || 100));
     }
 
     /** Tlačítko Uložit je aktivní, jen když se něco liší od uložených hodnot (a název s cenou jsou platné). */
     function syncRow(row: HTMLElement) {
       const price = parseInput(priceInput(row).value);
       const name = clean(nameInput(row).value);
+      updateWeightedUi(row, weightInput(row), priceInput(row));
+      const weighted = readWeighted(row);
       const weight = clean(weightInput(row).value);
       const ingredients = ingredientsInput(row).value.trim();
-      const variants = readVariants(variantsBox(row));
-      row.querySelector<HTMLElement>('[data-v-count]')!.textContent = variants.length ? ` (${variants.length})` : '';
       const changed =
         price !== Number(row.dataset.savedPrice) ||
         name !== row.dataset.savedName ||
-        weight !== row.dataset.savedWeight ||
+        (!weighted.enabled && weight !== row.dataset.savedWeight) ||
         ingredients !== row.dataset.savedIngredients ||
         allergensOf(row).join(',') !== row.dataset.savedAllergens ||
-        variantsSignature(variants) !== row.dataset.savedVariants;
+        weightedSignature(weighted) !== row.dataset.savedWeighted;
       saveBtn(row).disabled = !(price > 0) || name.length < 2 || !changed;
     }
 
@@ -686,7 +688,7 @@ const variantsSig = (p: Product) => JSON.stringify((p.variants ?? []).map((v) =>
         d.savedIngredients === d.defaultIngredients &&
         d.savedAllergens === d.defaultAllergens &&
         Number(d.savedPrice) === Number(d.defaultPrice) &&
-        d.savedVariants === '[]';
+        d.savedWeighted === d.defaultWeighted;
     }
 
     const updateProductJson = (row: HTMLElement, patch: Partial<ProductData>) => {
@@ -695,37 +697,51 @@ const variantsSig = (p: Product) => JSON.stringify((p.variants ?? []).map((v) =>
 
     /** Po uložení nastaví řádek na hodnoty vrácené serverem. */
     function applySaved(row: HTMLElement, p: ProductData) {
-      const variants = p.variants ?? [];
       row.dataset.savedAllergens = p.allergens.join(',');
       allergenBoxes(row).forEach((c) => (c.checked = p.allergens.includes(Number(c.value))));
       row.dataset.savedName = p.name;
       row.dataset.savedWeight = p.weight ?? '';
       row.dataset.savedIngredients = p.ingredients;
       row.dataset.savedPrice = String(p.price);
-      row.dataset.savedVariants = JSON.stringify(variants.map((v) => [v.id, v.label, v.price]));
+      row.dataset.savedWeighted = JSON.stringify(p.isWeighted ? [1, p.defaultWeightGrams ?? 0, p.minWeightGrams ?? 100, p.pricePerKg ?? 0] : [0]);
+      const box = weightedBox(row);
+      wInput(box, 'enabled').checked = !!p.isWeighted;
+      wInput(box, 'default').value = p.defaultWeightGrams ? String(p.defaultWeightGrams) : '';
+      wInput(box, 'min').value = p.isWeighted ? String(p.minWeightGrams ?? 100) : '';
+      wInput(box, 'ppk').value = p.pricePerKg ? fmtPrice(p.pricePerKg) : '';
       ingredientsInput(row).value = p.ingredients;
       nameInput(row).value = p.name;
       weightInput(row).value = p.weight ?? '';
       priceInput(row).value = fmtPrice(p.price);
-      renderVariants(variantsBox(row), variants);
       updateReset(row);
-      updateProductJson(row, { name: p.name, weight: p.weight ?? '', ingredients: p.ingredients, allergens: p.allergens, price: p.price, variants });
+      updateProductJson(row, {
+        name: p.name,
+        weight: p.weight ?? '',
+        ingredients: p.ingredients,
+        allergens: p.allergens,
+        price: p.price,
+        isWeighted: !!p.isWeighted,
+        defaultWeightGrams: p.defaultWeightGrams ?? null,
+        minWeightGrams: p.minWeightGrams ?? null,
+        pricePerKg: p.pricePerKg ?? null,
+      });
       syncRow(row);
     }
 
-    /** Uloží název, váhu, složení, alergeny, ceny a varianty; `reset` vrátí u vestavěného produktu všechny výchozí hodnoty. */
+    /** Uloží název, váhu, složení, alergeny, ceny a prodej na váhu; `reset` vrátí u vestavěného produktu všechny výchozí hodnoty. */
     async function saveRow(row: HTMLElement, reset = false) {
       rowMsg(row, 'Ukládám…');
       saveBtn(row).disabled = true;
       const body = reset
-        ? { price: null, name: null, weight: null, ingredients: null, allergens: null, variants: null }
+        ? { price: null, name: null, weight: null, ingredients: null, allergens: null, weighted: null }
         : {
             name: clean(nameInput(row).value),
-            weight: clean(weightInput(row).value),
+            // U vážených produktů se váha odvozuje z výchozí krabičky (server ji dopočte).
+            ...(readWeighted(row).enabled ? {} : { weight: clean(weightInput(row).value) }),
             ingredients: ingredientsInput(row).value.trim(),
             allergens: allergensOf(row),
             price: parseInput(priceInput(row).value),
-            variants: readVariants(variantsBox(row)).map((v) => ({ ...(v.id ? { id: v.id } : {}), label: v.label, price: parseInput(v.price) })),
+            ...weightedPayload(readWeighted(row)),
           };
       try {
         const res = await api(`/api/admin/products/${row.dataset.id}`, {
@@ -837,14 +853,15 @@ const variantsSig = (p: Product) => JSON.stringify((p.variants ?? []).map((v) =>
 
     lists.addEventListener('input', (e) => {
       const row = (e.target as HTMLElement).closest<HTMLElement>('[data-row]');
-      if (row && (e.target as HTMLElement).matches('[data-price], [data-name], [data-weight], [data-ingredients], [data-allergen-box], [data-v-label], [data-v-price]')) {
+      if (row && (e.target as HTMLElement).matches('[data-price], [data-name], [data-weight], [data-ingredients], [data-allergen-box], [data-w-enabled], [data-w-default], [data-w-min], [data-w-ppk]')) {
         rowMsg(row, '');
+        if ((e.target as HTMLElement).matches('[data-w-enabled]')) autofillWeighted(row, weightInput(row));
         syncRow(row);
       }
     });
     lists.addEventListener('keydown', (e) => {
       const target = e.target as HTMLElement;
-      if (e.key === 'Enter' && target.matches('[data-price], [data-name], [data-weight], [data-v-label], [data-v-price]')) {
+      if (e.key === 'Enter' && target.matches('[data-price], [data-name], [data-weight], [data-w-default], [data-w-min], [data-w-ppk]')) {
         e.preventDefault();
         const row = target.closest<HTMLElement>('[data-row]')!;
         if (!saveBtn(row).disabled) saveBtn(row).click();
@@ -855,13 +872,10 @@ const variantsSig = (p: Product) => JSON.stringify((p.variants ?? []).map((v) =>
       const row = target.closest<HTMLElement>('[data-row]');
       if (!row) return;
 
-      if (variantAction(target)) {
-        rowMsg(row, '');
-        syncRow(row);
-      } else if (target.closest('[data-save]')) {
+      if (target.closest('[data-save]')) {
         if (clean(nameInput(row).value).length < 2) return rowMsg(row, 'Zadejte název produktu (alespoň 2 znaky).', true);
         if (!(parseInput(priceInput(row).value) > 0)) return rowMsg(row, 'Zadejte cenu větší než 0.', true);
-        const problem = variantsProblem(variantsBox(row));
+        const problem = weightedProblem(readWeighted(row));
         if (problem) return rowMsg(row, problem, true);
         await saveRow(row);
       } else if (target.closest('[data-reset]')) {
@@ -906,14 +920,23 @@ const variantsSig = (p: Product) => JSON.stringify((p.variants ?? []).map((v) =>
         field('note').value = p.note;
       }
       form.querySelectorAll<HTMLInputElement>('input[name="allergen"]').forEach((c) => (c.checked = !!p?.allergens.includes(Number(c.value))));
-      renderVariants(variantsBox(form), p?.variants ?? []);
+      const box = weightedBox(form);
+      wInput(box, 'enabled').checked = !!p?.isWeighted;
+      wInput(box, 'default').value = p?.defaultWeightGrams ? String(p.defaultWeightGrams) : '';
+      wInput(box, 'min').value = p?.isWeighted ? String(p.minWeightGrams ?? 100) : '';
+      wInput(box, 'ppk').value = p?.pricePerKg ? fmtPrice(p.pricePerKg) : '';
+      updateWeightedUi(form, field('weight'), field('price'));
       form.classList.remove('hidden');
       form.scrollIntoView({ behavior: 'smooth', block: 'start' });
       field('name').focus({ preventScroll: true });
     }
+    allRows().forEach((r) => updateWeightedUi(r, weightInput(r), priceInput(r)));
     $('product-add').addEventListener('click', () => openForm());
     $('product-cancel').addEventListener('click', () => form.classList.add('hidden'));
-    form.addEventListener('click', (e) => void variantAction(e.target as HTMLElement));
+    form.addEventListener('input', (e) => {
+      if ((e.target as HTMLElement).matches('[data-w-enabled]')) autofillWeighted(form, field('weight'));
+      updateWeightedUi(form, field('weight'), field('price'));
+    });
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -921,18 +944,18 @@ const variantsSig = (p: Product) => JSON.stringify((p.variants ?? []).map((v) =>
       const price = parseInput(field('price').value);
       if (field('name').value.trim().length < 2) return void (formError.textContent = 'Zadejte název produktu.');
       if (!(price > 0)) return void (formError.textContent = 'Zadejte cenu větší než 0.');
-      const problem = variantsProblem(variantsBox(form));
+      const problem = weightedProblem(readWeighted(form));
       if (problem) return void (formError.textContent = problem);
 
       const id = field('id').value;
       const body = {
         name: field('name').value,
-        weight: field('weight').value,
+        weight: readWeighted(form).enabled ? '' : field('weight').value,
         category: field('category').value,
         price,
         ingredients: field('ingredients').value,
         allergens: [...form.querySelectorAll<HTMLInputElement>('input[name="allergen"]:checked')].map((c) => Number(c.value)),
-        variants: readVariants(variantsBox(form)).map((v) => ({ ...(v.id ? { id: v.id } : {}), label: v.label, price: parseInput(v.price) })),
+        ...weightedPayload(readWeighted(form)),
         note: field('note').value,
       };
       const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;

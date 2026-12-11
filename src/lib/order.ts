@@ -2,7 +2,7 @@ import { orderConfig } from '../config/site';
 import type { Product } from '../data/products';
 import { pickupDateProblem, todayISO } from './dates';
 import { leadDaysFor } from './leadtime';
-import { findPack, lineKey } from './variants';
+import { cartKey, resolveLine } from './weighted';
 
 /**
  * Číslo objednávky: RRMMDD + 4 náhodné číslice (10 číslic).
@@ -16,8 +16,8 @@ export function generateOrderNumber(isoDate: string): string {
 
 /** Co posílá prohlížeč na /api/order. */
 export interface OrderRequest {
-  /** `variant` = id varianty balení (prázdné / chybějící = základní balení). */
-  items: { id: string; variant?: string; qty: number }[];
+  /** `weightGrams` = přesná gramáž u produktů prodávaných na váhu (chybí = výchozí krabička); qty = počet takových porcí. */
+  items: { id: string; weightGrams?: number; qty: number }[];
   name: string;
   phone: string;
   email: string;
@@ -31,11 +31,11 @@ export interface OrderRequest {
 
 export interface OrderLine {
   id: string;
-  /** Id varianty balení (chybí u základního balení). */
-  variantId?: string;
+  /** Přesná gramáž jedné porce u produktů prodávaných na váhu. */
+  weightGrams?: number;
   /** Aktuální název produktu v době objednávky (včetně úprav z administrace). */
   name: string;
-  /** Aktuální váha / gramáž (u varianty balení její označení, např. „1 kg“); pokud je zadaná. */
+  /** Aktuální váha / gramáž (u vážených produktů zvolená gramáž, např. „340 g“); pokud je zadaná. */
   weight?: string;
   qty: number;
   unitPrice: number;
@@ -81,17 +81,20 @@ export function validateOrder(
     const seen = new Set<string>();
     for (const it of r.items) {
       const id = str((it as any)?.id, 100);
-      const variant = str((it as any)?.variant, 30);
+      const weightGrams = (it as any)?.weightGrams;
       const qty = (it as any)?.qty;
       const product = catalog.get(id);
-      const key = lineKey(id, variant);
-      // Každá kombinace produkt + varianta balení je samostatná položka (jen jednou).
-      if (!product || !findPack(product, variant) || seen.has(key) || !Number.isInteger(qty) || qty < 1 || qty > 99) {
+      // Gramáž musí být celé číslo od minima produktu; u běžných produktů se nesmí posílat vůbec.
+      const grams = weightGrams === undefined || weightGrams === null ? null : weightGrams;
+      const line = product ? resolveLine(product, grams) : null;
+      // Každá gramáž téhož produktu je samostatná položka (jen jednou).
+      const key = product ? cartKey(product, grams) : id;
+      if (!product || !line || seen.has(key) || !Number.isInteger(qty) || qty < 1 || qty > 99) {
         errors.items = 'Košík obsahuje neplatnou položku.';
         break;
       }
       seen.add(key);
-      items.push(variant ? { id, variant, qty } : { id, qty });
+      items.push(line.grams ? { id, weightGrams: line.grams, qty } : { id, qty });
     }
   }
 
@@ -131,19 +134,18 @@ export function validateOrder(
  * a vygeneruje číslo objednávky. Platí se při převzetí; obalový materiál se naúčtuje také až při převzetí.
  */
 export function buildOrder(data: OrderRequest, catalog: ReadonlyMap<string, Product>): OrderResult {
-  const lines: OrderLine[] = data.items.map(({ id, variant, qty }) => {
+  const lines: OrderLine[] = data.items.map(({ id, weightGrams, qty }) => {
     const p = catalog.get(id)!;
-    // Cena i označení balení se berou z katalogu na serveru (u varianty její gramáž a cena).
-    const pack = findPack(p, variant ?? '')!;
-    const weight = variant ? pack.label : p.weight;
+    // Cena i označení gramáže se vždy přepočítají z katalogu na serveru (u vážených podle zvolené gramáže).
+    const line = resolveLine(p, weightGrams ?? null)!;
     return {
       id: p.id,
-      ...(variant ? { variantId: variant } : {}),
+      ...(line.grams ? { weightGrams: line.grams } : {}),
       name: p.name,
-      ...(weight ? { weight } : {}),
+      ...(line.label ? { weight: line.label } : {}),
       qty,
-      unitPrice: pack.price,
-      lineTotal: Math.round(pack.price * qty * 100) / 100,
+      unitPrice: line.unitPrice,
+      lineTotal: Math.round(line.unitPrice * qty * 100) / 100,
     };
   });
 

@@ -6,15 +6,14 @@ import {
   sortByCategory,
   type CategoryId,
   type Product,
-  type ProductVariant,
 } from '../data/products';
-import { VARIANT_ID_RE } from './variants';
+import { DEFAULT_MIN_WEIGHT_GRAMS, MAX_WEIGHT_GRAMS, isWeighted } from './weighted';
 
 /**
  * Katalog = výchozí produkty ze `src/data/products.ts` + úpravy z administrace (Netlify Blobs):
  *  - `prices`  – přepsané ceny (id → Kč) u libovolného produktu,
- *  - `edits`   – přepsaný název, váha (gramáž), složení, alergeny a/nebo varianty balení výchozích produktů
- *                 (id → { name?, weight?, ingredients?, allergens?, variants? }); id ani slug
+ *  - `edits`   – přepsaný název, váha (gramáž), složení, alergeny a/nebo nastavení prodeje na váhu výchozích produktů
+ *                 (id → { name?, weight?, ingredients?, allergens?, weighted? }); id ani slug
  *                 se tím nemění, takže zůstávají platné odkazy, SEO i položky v košíku,
  *  - `custom`  – nové produkty přidané v administraci (název a váha jsou přímo součástí produktu).
  * Tento soubor neobsahuje nic závislého na serveru, takže ho používá server i prohlížeč.
@@ -26,8 +25,16 @@ export interface ProductEdit {
   ingredients?: string;
   /** Čísla alergenů 1–14 (prázdné pole = bez alergenů). */
   allergens?: number[];
-  /** Další balení (gramáž) s vlastní cenou. */
-  variants?: ProductVariant[];
+  /** Nastavení prodeje na váhu (přepisuje všechna čtyři pole najednou). */
+  weighted?: WeightedSettings;
+}
+
+/** Nastavení prodeje na váhu; u `isWeighted: false` ostatní pole chybí. */
+export interface WeightedSettings {
+  isWeighted: boolean;
+  defaultWeightGrams?: number;
+  minWeightGrams?: number;
+  pricePerKg?: number;
 }
 
 export interface CatalogOverrides {
@@ -41,8 +48,6 @@ export const emptyOverrides = (): CatalogOverrides => ({ prices: {}, edits: {}, 
 export const MAX_NAME = 80;
 export const MAX_WEIGHT = 30;
 export const MAX_INGREDIENTS = 600;
-export const MAX_VARIANTS = 12;
-export const MAX_VARIANT_LABEL = 30;
 
 export const MAX_PRICE = 100_000;
 
@@ -65,59 +70,81 @@ export function parseName(value: unknown): string | null {
 /** Váha / gramáž jako volný text (max. 30 znaků); prázdný řetězec = bez váhy. */
 export const parseWeight = (value: unknown): string => text(value, MAX_WEIGHT);
 
+/** Celé číslo gramů 1–20 000 (číslo nebo číselný řetězec); jinak `null`. */
+export function parseGrams(value: unknown): number | null {
+  const n = typeof value === 'string' && /^\s*\d{1,6}\s*$/.test(value) ? Number(value) : value;
+  return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= MAX_WEIGHT_GRAMS ? n : null;
+}
+
+const blank = (v: unknown) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
+
 /**
- * Varianty balení z administrace: pole { id?, label, price }. Úplně prázdné řádky se přeskočí;
- * štítek bez ceny (nebo naopak), duplicitní štítky a příliš mnoho variant jsou chyba.
- * Chybějící / neplatné id se vytvoří z názvu (např. „1 kg“ → „1-kg“).
+ * Nastavení prodeje na váhu z administrace: { isWeighted, defaultWeightGrams, minWeightGrams?, pricePerKg? }.
+ * Při zapnutí je povinná váha výchozí krabičky (celé gramy); minimum bez zadání = 100 g (nejvýše váha krabičky);
+ * cena za 1 kg je volitelná (jinak se počítá poměrně z ceny krabičky).
  */
-export function parseVariants(value: unknown): { ok: true; variants: ProductVariant[] } | { ok: false; error: string } {
-  if (value === undefined || value === null) return { ok: true, variants: [] };
-  if (!Array.isArray(value)) return { ok: false, error: 'Varianty balení musí být seznam.' };
+export function parseWeighted(value: unknown): { ok: true; settings: WeightedSettings } | { ok: false; error: string } {
+  const v = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+  if (v.isWeighted !== true && v.isWeighted !== 'true') return { ok: true, settings: { isWeighted: false } };
 
-  const variants: ProductVariant[] = [];
-  const labels = new Set<string>();
-  const ids = new Set<string>();
-  const slug = (s: string) =>
-    s
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 16);
+  const max = MAX_WEIGHT_GRAMS.toLocaleString('cs-CZ');
+  const defaultWeightGrams = parseGrams(v.defaultWeightGrams);
+  if (defaultWeightGrams === null) return { ok: false, error: `Zadejte váhu výchozí krabičky v gramech (celé číslo 1–${max}).` };
 
-  // Nejdřív zarezervujeme ids, která už existují, aby nová varianta nepřebrala cizí id.
-  for (const raw of value) {
-    const id = (raw as { id?: unknown })?.id;
-    if (typeof id === 'string' && VARIANT_ID_RE.test(id)) ids.add(id);
+  let minWeightGrams = Math.min(DEFAULT_MIN_WEIGHT_GRAMS, defaultWeightGrams);
+  if (!blank(v.minWeightGrams)) {
+    const min = parseGrams(v.minWeightGrams);
+    if (min === null) return { ok: false, error: `Minimální váha musí být celé číslo gramů 1–${max}.` };
+    if (min > defaultWeightGrams) return { ok: false, error: 'Minimální váha nesmí být větší než váha výchozí krabičky.' };
+    minWeightGrams = min;
   }
-  const taken = new Set<string>();
 
-  for (const raw of value) {
-    if (!raw || typeof raw !== 'object') continue;
-    const v = raw as { id?: unknown; label?: unknown; price?: unknown };
-    const label = text(v.label, MAX_VARIANT_LABEL);
-    const priceEmpty = v.price === undefined || v.price === null || (typeof v.price === 'string' && v.price.trim() === '');
-    if (!label && priceEmpty) continue;
-    if (!label) return { ok: false, error: 'U varianty balení chybí název (např. „1 kg“).' };
-    const price = parsePrice(v.price);
-    if (price === null) return { ok: false, error: `Zadejte cenu varianty „${label}“ (větší než 0).` };
-    const key = label.toLowerCase();
-    if (labels.has(key)) return { ok: false, error: `Varianta „${label}“ je zadaná dvakrát.` };
-    labels.add(key);
-
-    let id = typeof v.id === 'string' && VARIANT_ID_RE.test(v.id) && !taken.has(v.id) ? v.id : '';
-    if (!id) {
-      const base = slug(label) || 'v';
-      id = base;
-      for (let n = 2; ids.has(id) || taken.has(id); n++) id = `${base}-${n}`;
-    }
-    taken.add(id);
-    ids.add(id);
-    variants.push({ id, label, price });
+  const settings: WeightedSettings = { isWeighted: true, defaultWeightGrams, minWeightGrams };
+  if (!blank(v.pricePerKg)) {
+    const pricePerKg = parsePrice(v.pricePerKg);
+    if (pricePerKg === null) return { ok: false, error: 'Cena za 1 kg musí být číslo větší než 0 (nebo ji nechte prázdnou).' };
+    settings.pricePerKg = pricePerKg;
   }
-  if (variants.length > MAX_VARIANTS) return { ok: false, error: `Nejvýše ${MAX_VARIANTS} variant balení.` };
-  return { ok: true, variants };
+  return { ok: true, settings };
+}
+
+/** Nastavení prodeje na váhu, jak ho má produkt právě teď. */
+export const weightedOf = (p: Pick<Product, 'isWeighted' | 'defaultWeightGrams' | 'minWeightGrams' | 'pricePerKg'>): WeightedSettings =>
+  isWeighted(p)
+    ? {
+        isWeighted: true,
+        defaultWeightGrams: p.defaultWeightGrams,
+        minWeightGrams: p.minWeightGrams ?? DEFAULT_MIN_WEIGHT_GRAMS,
+        ...(p.pricePerKg ? { pricePerKg: p.pricePerKg } : {}),
+      }
+    : { isWeighted: false };
+
+export const sameWeighted = (a: WeightedSettings, b: WeightedSettings): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** Přenese nastavení prodeje na váhu na produkt (původní hodnoty se nejdřív odstraní). */
+function setWeighted(p: Product, w: WeightedSettings): void {
+  delete p.isWeighted;
+  delete p.defaultWeightGrams;
+  delete p.minWeightGrams;
+  delete p.pricePerKg;
+  if (!w.isWeighted) return;
+  p.isWeighted = true;
+  p.defaultWeightGrams = w.defaultWeightGrams;
+  p.minWeightGrams = w.minWeightGrams;
+  if (w.pricePerKg) p.pricePerKg = w.pricePerKg;
+}
+
+/** Gramáž na konci názvu („Tuňáková pomazánka 125g“, „… 1,5 kg“) – u vážených produktů se nezobrazuje dvakrát. */
+const TRAILING_WEIGHT = /[\s,–-]*\b\d+(?:[.,]\d+)?\s*(?:g|kg|gr)\.?\s*$/i;
+
+/**
+ * Vážené produkty: váha krabičky se bere z `defaultWeightGrams` (údaj o gramáži v názvu by byl duplicitní
+ * a mohl by se rozcházet se skutečností, proto se z konce názvu odstraní).
+ */
+function finalizeWeighted(p: Product): Product {
+  if (!isWeighted(p)) return p;
+  const name = p.name.replace(TRAILING_WEIGHT, '').trim();
+  return { ...p, name: name.length >= 2 ? name : p.name, weight: `${p.defaultWeightGrams} g` };
 }
 
 /** Složení: volný víceřádkový text (max. 600 znaků), může být prázdné. */
@@ -130,7 +157,10 @@ export interface ProductInput {
   price?: unknown;
   ingredients?: unknown;
   allergens?: unknown;
-  variants?: unknown;
+  isWeighted?: unknown;
+  defaultWeightGrams?: unknown;
+  minWeightGrams?: unknown;
+  pricePerKg?: unknown;
   note?: unknown;
 }
 
@@ -149,27 +179,24 @@ export function buildCustomProduct(id: string, input: ProductInput): { ok: true;
 
   const allergens = parseAllergens(input.allergens);
 
-  const parsedVariants = parseVariants(input.variants);
-  if (!parsedVariants.ok) return parsedVariants;
-  const variants = parsedVariants.variants;
+  const weighted = parseWeighted(input);
+  if (!weighted.ok) return weighted;
 
   const note = multiline(input.note, 300);
-  return {
-    ok: true,
-    product: {
-      id,
-      name,
-      category: input.category as CategoryId,
-      price,
-      ...(weight ? { weight } : {}),
-      ...(variants.length ? { variants } : {}),
-      ingredients: parseIngredients(input.ingredients),
-      allergens,
-      image: PLACEHOLDER_IMAGE,
-      ...(note ? { note } : {}),
-      custom: true,
-    },
+  const product: Product = {
+    id,
+    name,
+    category: input.category as CategoryId,
+    price,
+    ...(weight ? { weight } : {}),
+    ingredients: parseIngredients(input.ingredients),
+    allergens,
+    image: PLACEHOLDER_IMAGE,
+    ...(note ? { note } : {}),
+    custom: true,
   };
+  setWeighted(product, weighted.settings);
+  return { ok: true, product: finalizeWeighted(product) };
 }
 
 /** Pojistka proti poškozenému záznamu v úložišti: neplatné části se zahodí, zbytek zůstane. */
@@ -189,15 +216,17 @@ export function normalizeOverrides(raw: unknown): CatalogOverrides {
     const known = new Set(defaultProducts.map((p) => p.id));
     for (const [id, value] of Object.entries(r.edits as Record<string, unknown>)) {
       if (!known.has(id) || !value || typeof value !== 'object') continue;
-      const v = value as { name?: unknown; weight?: unknown; ingredients?: unknown; allergens?: unknown; variants?: unknown };
+      const v = value as { name?: unknown; weight?: unknown; ingredients?: unknown; allergens?: unknown; weighted?: unknown };
       const edit: ProductEdit = {};
       const name = parseName(v.name);
       if (name !== null) edit.name = name;
       if (typeof v.weight === 'string') edit.weight = parseWeight(v.weight);
       if (typeof v.ingredients === 'string') edit.ingredients = parseIngredients(v.ingredients);
       if (Array.isArray(v.allergens)) edit.allergens = parseAllergens(v.allergens);
-      const variants = parseVariants(v.variants);
-      if (variants.ok && variants.variants.length) edit.variants = variants.variants;
+      if (v.weighted !== undefined) {
+        const weighted = parseWeighted(v.weighted);
+        if (weighted.ok) edit.weighted = weighted.settings;
+      }
       if (Object.keys(edit).length) out.edits[id] = edit;
     }
   }
@@ -231,14 +260,14 @@ function applyEdits(p: Product, overrides: CatalogOverrides): Product {
   }
   if (edit?.ingredients !== undefined) out.ingredients = edit.ingredients;
   if (edit?.allergens !== undefined) out.allergens = [...edit.allergens];
-  if (edit?.variants?.length) out.variants = edit.variants.map((v) => ({ ...v }));
+  if (edit?.weighted) setWeighted(out, edit.weighted);
   return out;
 }
 
-/** Výsledný katalog: výchozí produkty s úpravami (cena, název, váha, složení, alergeny, varianty balení) + přidané produkty (řazeno podle kategorií). */
+/** Výsledný katalog: výchozí produkty s úpravami (cena, název, váha, složení, alergeny, prodej na váhu) + přidané produkty (řazeno podle kategorií). */
 export function mergeCatalog(overrides: CatalogOverrides): Product[] {
-  const base = defaultProducts.map((p) => applyEdits(p, overrides));
-  const custom = overrides.custom.map((p) => (overrides.prices[p.id] !== undefined ? { ...p, price: overrides.prices[p.id] } : p));
+  const base = defaultProducts.map((p) => finalizeWeighted(applyEdits(p, overrides)));
+  const custom = overrides.custom.map((p) => finalizeWeighted(overrides.prices[p.id] !== undefined ? { ...p, price: overrides.prices[p.id] } : p));
   return sortByCategory([...base, ...custom]);
 }
 

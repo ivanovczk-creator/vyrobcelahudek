@@ -1,6 +1,6 @@
 ---
 import { formatPrice, productImageUrl, type Product } from '../data/products';
-import { packOptions } from '../lib/variants';
+import { isWeighted } from '../lib/weighted';
 
 interface Props {
   product: Product;
@@ -11,9 +11,9 @@ interface Props {
 }
 
 const { product, eager = false, priority = false } = Astro.props;
-// Více balení (gramáží) = přepínač velikosti přímo na kartě; bez variant se karta chová jako dřív.
-const packs = packOptions(product);
-const multi = packs.length > 1;
+// Vážené produkty: „+“ přidá výchozí krabičku, vlastní gramáž se volí v detailu.
+const weighted = isWeighted(product);
+const boxLabel = weighted ? `krabička ${product.weight}` : '';
 ---
 
 <!--
@@ -23,17 +23,15 @@ const multi = packs.length > 1;
 <div
   data-card
   data-product-id={product.id}
-  data-variant=""
   class="group relative flex w-full flex-col overflow-hidden rounded-2xl border border-cream-300 bg-white shadow-sm transition duration-200 hover:border-cream-300 hover:shadow-lg hover:shadow-slate-ink/10 has-[[data-tile]:active]:scale-[0.97]"
 >
   <button
     type="button"
     data-tile
     data-id={product.id}
-    data-variant=""
     data-category={product.category}
     aria-haspopup="dialog"
-    aria-label={`${product.name}${product.weight ? `, ${product.weight}` : ''}, ${formatPrice(product.price)}. Zvolit množství`}
+    aria-label={`${product.name}${weighted ? `, ${boxLabel}` : product.weight ? `, ${product.weight}` : ''}, ${formatPrice(product.price)}. ${weighted ? 'Zvolit gramáž' : 'Zvolit množství'}`}
     class="flex w-full flex-1 flex-col text-left"
   >
     <span
@@ -58,7 +56,14 @@ const multi = packs.length > 1;
     </span>
     <span class="flex flex-1 flex-col gap-1 p-3 pb-2">
       <span class="line-clamp-2 text-[0.95rem] font-semibold leading-snug md:text-base">{product.name}</span>
-      {product.weight && !multi && <span class="text-sm leading-tight text-slate-soft" data-weight>{product.weight}</span>}
+      {weighted ? (
+        <span class="leading-tight" data-weight>
+          <span class="block text-sm text-slate-soft">{boxLabel}</span>
+          <span class="block text-xs text-slate-soft/70">vlastní gramáž v detailu</span>
+        </span>
+      ) : (
+        product.weight && <span class="text-sm leading-tight text-slate-soft" data-weight>{product.weight}</span>
+      )}
       <!-- Řádek s cenou rezervuje místo pro kulaté tlačítko + vpravo dole -->
       <span class="mt-auto flex min-h-11 items-center pr-12 font-serif text-xl font-bold text-wine-700 md:text-[1.4rem]" data-tile-price>
         {formatPrice(product.price)}
@@ -66,35 +71,12 @@ const multi = packs.length > 1;
     </span>
   </button>
 
-  {/* Přepínač velikosti balení (gramáže): sourozenec tlačítka karty, ne potomek */}
-  {
-    multi && (
-      <div class="mb-3 flex h-8 gap-1.5 overflow-x-auto px-3 [scrollbar-width:none]" role="radiogroup" aria-label={`Velikost balení: ${product.name}`}>
-        {packs.map((o, i) => (
-          <button
-            type="button"
-            role="radio"
-            aria-checked={i === 0 ? 'true' : 'false'}
-            data-pack={o.id}
-            class="shrink-0 rounded-lg border border-cream-300 bg-white px-2.5 text-xs font-semibold text-slate-soft transition hover:border-wine-700 aria-checked:border-wine-700 aria-checked:bg-wine-700 aria-checked:text-white"
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
-    )
-  }
-
   <button
     type="button"
     data-quick-add
     data-id={product.id}
-    data-variant=""
-    aria-label={`Přidat do košíku: ${product.name}${product.weight ? `, ${product.weight}` : ''}`}
-    class:list={[
-      'absolute right-3 z-10 grid size-10 place-items-center rounded-full bg-wine-700 text-white shadow-md shadow-wine-700/30 transition duration-100 hover:bg-wine-800 active:scale-90',
-      multi ? 'bottom-14' : 'bottom-3',
-    ]}
+    aria-label={`Přidat do košíku: ${product.name}${weighted ? `, ${boxLabel}` : product.weight ? `, ${product.weight}` : ''}`}
+    class="absolute bottom-3 right-3 z-10 grid size-10 place-items-center rounded-full bg-wine-700 text-white shadow-md shadow-wine-700/30 transition duration-100 hover:bg-wine-800 active:scale-90"
   >
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
       <path d="M12 5v14M5 12h14"></path>

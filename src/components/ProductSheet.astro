@@ -44,10 +44,43 @@
       <p id="sheet-price" class="shrink-0 font-serif text-2xl font-bold text-wine-700 md:text-3xl"></p>
     </div>
 
-    <!-- Velikost balení (gramáž) – jen u produktů s více variantami -->
-    <div id="sheet-packs-wrap" hidden>
-      <p class="mb-1.5 text-sm font-semibold">Velikost balení</p>
-      <div id="sheet-packs" role="radiogroup" aria-label="Velikost balení" class="flex flex-wrap gap-2"></div>
+    <!-- Přesná váha – jen u produktů prodávaných na váhu -->
+    <div id="sheet-weighted" class="space-y-3" hidden>
+      <div>
+        <label for="sheet-grams" class="mb-1.5 block text-sm font-semibold">Přesná váha</label>
+        <div class="flex items-stretch gap-2">
+          <button
+            type="button"
+            id="sheet-g-dec"
+            class="shrink-0 rounded-xl border-2 border-slate-ink/20 bg-white px-3 text-sm font-bold transition-transform duration-100 active:scale-[0.96] disabled:opacity-30"
+            aria-label="Ubrat 50 gramů"
+          >
+            −50&nbsp;g
+          </button>
+          <div class="relative min-w-0 flex-1">
+            <input
+              id="sheet-grams"
+              type="number"
+              inputmode="numeric"
+              step="1"
+              autocomplete="off"
+              aria-describedby="sheet-g-hint"
+              class="field !min-h-12 !pl-3 !pr-9 text-center text-xl font-bold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            />
+            <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-semibold text-slate-soft" aria-hidden="true">g</span>
+          </div>
+          <button
+            type="button"
+            id="sheet-g-inc"
+            class="shrink-0 rounded-xl border-2 border-slate-ink/20 bg-white px-3 text-sm font-bold transition-transform duration-100 active:scale-[0.96] disabled:opacity-30"
+            aria-label="Přidat 50 gramů"
+          >
+            +50&nbsp;g
+          </button>
+        </div>
+        <p id="sheet-g-hint" class="mt-1.5 text-xs leading-snug text-slate-soft" aria-live="polite"></p>
+      </div>
+      <div id="sheet-g-quick" class="flex flex-wrap gap-2" role="group" aria-label="Rychlá volba váhy"></div>
     </div>
 
     <dl class="space-y-3 text-sm leading-relaxed">
@@ -61,7 +94,7 @@
       </div>
     </dl>
 
-    <div class="flex items-center justify-center gap-6 pt-1">
+    <div id="sheet-qty-row" class="flex items-center justify-center gap-6 pt-1">
       <button
         type="button"
         id="sheet-dec"
@@ -100,8 +133,20 @@
 <script>
   import { ALLERGENS, formatPrice, productImageUrl, type Product } from '../data/products';
   import { getProduct, getQty, setQty } from '../lib/cart';
-  import { findPack, lineKey, packOptions } from '../lib/variants';
   import { haptic } from '../lib/haptics';
+  import {
+    MAX_WEIGHT_GRAMS,
+    QUICK_WEIGHTS,
+    WEIGHT_STEP_GRAMS,
+    cartKey,
+    defaultGrams,
+    formatGrams,
+    isValidGrams,
+    isWeighted,
+    minGrams,
+    priceForGrams,
+    pricePerKgOf,
+  } from '../lib/weighted';
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const sheet = $('sheet');
@@ -109,65 +154,81 @@
   const qtyEl = $('sheet-qty');
   const decBtn = $<HTMLButtonElement>('sheet-dec');
   const confirmBtn = $<HTMLButtonElement>('sheet-confirm');
+  const gramsInput = $<HTMLInputElement>('sheet-grams');
+  const gDec = $<HTMLButtonElement>('sheet-g-dec');
+  const gInc = $<HTMLButtonElement>('sheet-g-inc');
+  const gHint = $('sheet-g-hint');
+  const gQuick = $('sheet-g-quick');
 
   let current: Product | null = null;
-  /** Zvolená varianta balení (prázdné = základní balení). */
-  let variantId = '';
   let qty = 1;
   let inCart = 0;
   let opener: HTMLElement | null = null;
+  /** Zadaná gramáž (u vážených produktů); `NaN`, když je pole prázdné nebo neplatné. */
+  let grams = NaN;
 
-  const currentKey = () => lineKey(current!.id, variantId);
-  const currentPrice = () => findPack(current!, variantId)?.price ?? current!.price;
+  const weighted = () => !!current && isWeighted(current);
+  const gramsValid = () => !!current && isValidGrams(current, grams);
 
-  /** Přepínač balení: vykreslí volby (štítek + cena) a označí zvolenou. */
-  function renderPacks() {
-    const packs = current ? packOptions(current) : [];
-    const wrap = $('sheet-packs-wrap');
-    wrap.hidden = packs.length < 2;
-    const box = $('sheet-packs');
-    box.replaceChildren(
-      ...(packs.length < 2
-        ? []
-        : packs.map((o) => {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.setAttribute('role', 'radio');
-            b.setAttribute('aria-checked', String(o.id === variantId));
-            b.dataset.pack = o.id;
-            b.className =
-              'rounded-xl border border-cream-300 bg-white px-3 py-2 text-left text-sm font-semibold transition hover:border-wine-700 aria-checked:border-wine-700 aria-checked:bg-wine-700 aria-checked:text-white';
-            b.append(o.label);
-            const price = document.createElement('span');
-            price.className = 'block text-xs font-normal opacity-80';
-            price.textContent = formatPrice(o.price);
-            b.append(price);
-            return b;
-          })),
+  function renderQuick() {
+    const p = current!;
+    // Výchozí krabička + 250 / 500 / 1000 g (bez duplicit a bez hodnot pod minimem).
+    const options = [...new Set([defaultGrams(p), ...QUICK_WEIGHTS])].filter((g) => g >= minGrams(p));
+    gQuick.replaceChildren(
+      ...options.map((g) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.grams = String(g);
+        b.className =
+          'rounded-xl border border-cream-300 bg-white px-3 py-2 text-sm font-semibold transition hover:border-wine-700 aria-pressed:border-wine-700 aria-pressed:bg-wine-700 aria-pressed:text-white active:scale-[0.96]';
+        b.append(formatGrams(g));
+        if (g === defaultGrams(p)) {
+          const tag = document.createElement('span');
+          tag.className = 'ml-1 text-xs font-normal opacity-80';
+          tag.textContent = 'krabička';
+          b.append(tag);
+        }
+        return b;
+      }),
     );
   }
 
-  function selectPack(next: string) {
-    if (!current || !findPack(current, next)) return;
-    variantId = next;
-    inCart = getQty(currentKey());
-    qty = inCart > 0 ? inCart : 1;
-    $('sheet-price').textContent = formatPrice(currentPrice());
-    $('sheet-packs').querySelectorAll<HTMLElement>('[data-pack]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.pack === variantId)));
+  function setGrams(next: number, syncInput = true) {
+    grams = next;
+    if (syncInput) gramsInput.value = Number.isFinite(next) ? String(next) : '';
     render();
   }
 
   function render() {
     if (!current) return;
+    const p = current;
+    if (weighted()) {
+      const valid = gramsValid();
+      const key = valid ? cartKey(p, grams) : '';
+      const have = key ? getQty(key) : 0;
+      $('sheet-price').textContent = valid ? formatPrice(priceForGrams(p, grams)) : '–';
+      gQuick.querySelectorAll<HTMLElement>('[data-grams]').forEach((b) => b.setAttribute('aria-pressed', String(valid && Number(b.dataset.grams) === grams)));
+      gramsInput.setAttribute('aria-invalid', String(!valid));
+      gDec.disabled = valid && grams <= minGrams(p);
+      gInc.disabled = valid && grams >= MAX_WEIGHT_GRAMS;
+      gHint.classList.toggle('text-wine-700', !valid);
+      gHint.textContent = valid
+        ? `${formatPrice(pricePerKgOf(p))} / kg${have ? ` · v košíku už máte ${have}× ${formatGrams(grams)}` : ''}`
+        : `Zadejte celé číslo od ${formatGrams(minGrams(p))} do ${formatGrams(MAX_WEIGHT_GRAMS)}.`;
+      confirmBtn.disabled = !valid;
+      confirmBtn.textContent = valid ? `Přidat do košíku (${formatGrams(grams)} · ${formatPrice(priceForGrams(p, grams))})` : 'Zadejte platnou váhu';
+      return;
+    }
+    confirmBtn.disabled = false;
     qtyEl.textContent = String(qty);
     // Pokud položka v košíku ještě není, minimum je 1; jinak lze jít na 0 (= odebrat).
     decBtn.disabled = qty <= (inCart > 0 ? 0 : 1);
     if (inCart === 0) {
-      confirmBtn.textContent = `Přidat do košíku · ${formatPrice(currentPrice() * qty)}`;
+      confirmBtn.textContent = `Přidat do košíku · ${formatPrice(p.price * qty)}`;
     } else if (qty === 0) {
       confirmBtn.textContent = 'Odebrat z košíku';
     } else {
-      confirmBtn.textContent = `Upravit košík (${qty} ks) · ${formatPrice(currentPrice() * qty)}`;
+      confirmBtn.textContent = `Upravit košík (${qty} ks) · ${formatPrice(p.price * qty)}`;
     }
   }
 
@@ -176,21 +237,29 @@
     if (!p) return;
     current = p;
     opener = from;
-    // Otevřeno z karty s přepínačem balení: převezme se tam zvolená velikost.
-    variantId = findPack(p, from.dataset.variant ?? '') ? (from.dataset.variant ?? '') : '';
-    inCart = getQty(currentKey());
+    const w = isWeighted(p);
+    inCart = w ? 0 : getQty(p.id);
     qty = inCart > 0 ? inCart : 1;
 
     const img = $<HTMLImageElement>('sheet-img');
     img.src = productImageUrl(p.id);
     img.alt = p.name;
     $('sheet-title').textContent = p.name;
-    // U produktu s více balení se gramáž ukazuje v přepínači, jinak pod názvem.
-    const multi = packOptions(p).length > 1;
-    $('sheet-weight').textContent = p.weight ?? '';
-    $('sheet-weight').hidden = !p.weight || multi;
-    $('sheet-price').textContent = formatPrice(currentPrice());
-    renderPacks();
+    $('sheet-price').textContent = formatPrice(p.price);
+    // U vážených produktů se pod názvem ukazuje výchozí krabička a cena za kilo.
+    const sub = w ? `Krabička ${formatGrams(defaultGrams(p))} za ${formatPrice(p.price)}` : (p.weight ?? '');
+    $('sheet-weight').textContent = sub;
+    $('sheet-weight').hidden = !sub;
+
+    $('sheet-weighted').hidden = !w;
+    $('sheet-qty-row').hidden = w;
+    if (w) {
+      gramsInput.min = String(minGrams(p));
+      gramsInput.max = String(MAX_WEIGHT_GRAMS);
+      renderQuick();
+      setGrams(defaultGrams(p));
+    }
+
     $('sheet-ingredients-wrap').hidden = !p.ingredients;
     $('sheet-ingredients').textContent = p.ingredients ? p.ingredients.charAt(0).toUpperCase() + p.ingredients.slice(1) + '.' : '';
     // U produktů přidaných v administraci prázdný seznam neznamená „bez alergenů“.
@@ -227,13 +296,33 @@
     open(tile.dataset.id!, tile);
   });
 
-  $('sheet-packs').addEventListener('click', (e) => {
-    const chip = (e.target as HTMLElement).closest<HTMLElement>('[data-pack]');
-    if (!chip) return;
-    haptic();
-    selectPack(chip.dataset.pack ?? '');
+  // ── Přesná váha ──
+  gramsInput.addEventListener('input', () => {
+    // Pole nechceme přepisovat při psaní; neceločíselná / prázdná hodnota = neplatná gramáž.
+    setGrams(gramsInput.value.trim() === '' ? NaN : Number(gramsInput.value), false);
   });
+  gramsInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (!confirmBtn.disabled) confirmBtn.click();
+    }
+  });
+  gQuick.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-grams]');
+    if (!b) return;
+    haptic();
+    setGrams(Number(b.dataset.grams));
+  });
+  const nudge = (delta: number) => {
+    if (!current) return;
+    haptic();
+    const base = gramsValid() ? grams : minGrams(current);
+    setGrams(Math.min(MAX_WEIGHT_GRAMS, Math.max(minGrams(current), base + delta)));
+  };
+  gDec.addEventListener('click', () => nudge(-WEIGHT_STEP_GRAMS));
+  gInc.addEventListener('click', () => nudge(WEIGHT_STEP_GRAMS));
 
+  // ── Počet kusů (běžné produkty) ──
   $('sheet-inc').addEventListener('click', () => {
     haptic();
     qty = Math.min(99, qty + 1);
@@ -247,7 +336,14 @@
   confirmBtn.addEventListener('click', () => {
     if (!current) return;
     haptic(15);
-    setQty(currentKey(), qty);
+    if (weighted()) {
+      if (!gramsValid()) return;
+      // Stejná gramáž se v košíku sloučí (přibude porce), jiná gramáž je samostatná položka.
+      const key = cartKey(current, grams);
+      setQty(key, getQty(key) + 1);
+    } else {
+      setQty(current.id, qty);
+    }
     close();
   });
 
@@ -260,7 +356,7 @@
     if (e.key === 'Escape') close();
     // jednoduchý focus trap
     if (e.key === 'Tab' && sheet.dataset.open === 'true') {
-      const f = [...sheet.querySelectorAll<HTMLElement>('button:not(:disabled)')];
+      const f = [...sheet.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)')].filter((n) => n.offsetParent !== null);
       const first = f[0];
       const last = f[f.length - 1];
       if (e.shiftKey && (document.activeElement === first || document.activeElement === sheet)) {

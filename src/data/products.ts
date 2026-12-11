@@ -52,15 +52,6 @@ export interface Category {
   intro: string;
 }
 
-/** Další balení / gramáž produktu s vlastní cenou (např. „1 kg“). Základní balení je samotný produkt. */
-export interface ProductVariant {
-  /** Stabilní id (malá písmena, číslice, pomlčka); je součástí klíče položky v košíku. */
-  id: string;
-  /** Označení balení zobrazené zákazníkovi, např. „500 g“ nebo „1 kg“. */
-  label: string;
-  price: number;
-}
-
 export interface Product {
   id: string;
   name: string;
@@ -69,8 +60,14 @@ export interface Product {
   price: number;
   /** Váha / gramáž jako text (např. „120 g“, „1,2 kg“); bez hodnoty se nezobrazuje. Nastavuje se v administraci. */
   weight?: string;
-  /** Volitelné další balení (gramáž) s vlastní cenou; bez nich se produkt chová jako jediné balení. */
-  variants?: ProductVariant[];
+  /** Prodej na váhu: zákazník může zvolit libovolnou gramáž (viz lib/weighted.ts). Nastavuje se v administraci. */
+  isWeighted?: boolean;
+  /** Váha výchozí krabičky v gramech; `price` je cena této krabičky. U vážených produktů z ní vychází `weight`. */
+  defaultWeightGrams?: number;
+  /** Minimální objednávka v gramech (výchozí 100). */
+  minWeightGrams?: number;
+  /** Cena za 1000 g; bez ní se cena dopočítá poměrně z ceny výchozí krabičky. */
+  pricePerKg?: number;
   /** Složení (text). */
   ingredients: string;
   /** Čísla alergenů dle nařízení EU 1169/2011 (viz ALLERGENS). */
@@ -184,7 +181,7 @@ export const categories: Category[] = [
     description:
       'Domácí pomazánky a saláty z Pohořelic – pařížský, vajíčkový, hermelínový salát, tuňáková, tvarůžková či česneková pomazánka. Online objednávka, odběr v Pohořelicích.',
     intro:
-      'Pomazánky a saláty v praktických 150g baleních – pařížský, vajíčkový nebo hermelínový salát, tuňáková, tvarůžková, salámová či česneková pomazánka a další.',
+      'Pomazánky a saláty v krabičkách 125–130 g, nebo na váhu v libovolné gramáži – pařížský, vajíčkový nebo hermelínový salát, tuňáková, tvarůžková, salámová či česneková pomazánka a další.',
   },
   {
     id: 'bagety',
@@ -396,7 +393,10 @@ export const products: Product[] = [
     name: 'Pařížský salát',
     category: 'pomazanky-salaty',
     price: 39,
-    weight: '150 g',
+    weight: '130 g',
+    isWeighted: true,
+    defaultWeightGrams: 130,
+    minWeightGrams: 100,
     ingredients:
       'majonéza, výrobní salám, sterilovaný okurek, hrášek, cibule, hořčice, cukr, worcester, sůl, ocet, pepř',
     allergens: [3, 4, 10],
@@ -407,7 +407,10 @@ export const products: Product[] = [
     name: 'Vajíčkový salát',
     category: 'pomazanky-salaty',
     price: 42,
-    weight: '150 g',
+    weight: '130 g',
+    isWeighted: true,
+    defaultWeightGrams: 130,
+    minWeightGrams: 100,
     ingredients: 'vejce, majonéza, hořčice, sterilovaný okurek, cibule, sůl, cukr',
     allergens: [3, 10],
     image: productImage('pom-vajickovy'),
@@ -417,7 +420,10 @@ export const products: Product[] = [
     name: 'Hermelínový salát',
     category: 'pomazanky-salaty',
     price: 45,
-    weight: '150 g',
+    weight: '130 g',
+    isWeighted: true,
+    defaultWeightGrams: 130,
+    minWeightGrams: 100,
     ingredients: 'majonéza, hermelín, šunka, vejce, tavený sýr, cibule, mléko, sůl',
     allergens: [3, 7, 10],
     image: productImage('pom-hermelinovy'),
@@ -427,7 +433,10 @@ export const products: Product[] = [
     name: 'Tuňáková pomazánka',
     category: 'pomazanky-salaty',
     price: 49,
-    weight: '150 g',
+    weight: '125 g',
+    isWeighted: true,
+    defaultWeightGrams: 125,
+    minWeightGrams: 100,
     ingredients: 'tuňák, majonéza, margarín, vejce, cibule, hořčice, sůl, pepř',
     allergens: [3, 4, 10],
     image: productImage('pom-tunakova'),
@@ -437,7 +446,10 @@ export const products: Product[] = [
     name: 'Tvarůžková pomazánka',
     category: 'pomazanky-salaty',
     price: 45,
-    weight: '150 g',
+    weight: '130 g',
+    isWeighted: true,
+    defaultWeightGrams: 130,
+    minWeightGrams: 100,
     ingredients: 'majonéza, tvarůžky, pomazánkové máslo, mléko, tavený sýr, cibule, pepř',
     allergens: [3, 7, 10],
     image: productImage('pom-tvaruzkova'),
@@ -447,7 +459,10 @@ export const products: Product[] = [
     name: 'Tvarohovo-pórková pomazánka',
     category: 'pomazanky-salaty',
     price: 39,
-    weight: '150 g',
+    weight: '130 g',
+    isWeighted: true,
+    defaultWeightGrams: 130,
+    minWeightGrams: 100,
     ingredients: 'tvaroh, majonéza, pórek, cibule, hořčice, sůl',
     allergens: [3, 7, 10],
     image: productImage('pom-tvarohovo-porkova'),
@@ -457,7 +472,10 @@ export const products: Product[] = [
     name: 'Salámová pomazánka',
     category: 'pomazanky-salaty',
     price: 39,
-    weight: '150 g',
+    weight: '130 g',
+    isWeighted: true,
+    defaultWeightGrams: 130,
+    minWeightGrams: 100,
     ingredients: 'salám gothaj, majonéza, tavený sýr, feferonky, pomazánkové máslo, hořčice, sůl',
     allergens: [3, 7, 10],
     image: productImage('pom-salamova'),
@@ -467,7 +485,10 @@ export const products: Product[] = [
     name: 'Pomazánka z nivy',
     category: 'pomazanky-salaty',
     price: 45,
-    weight: '150 g',
+    weight: '130 g',
+    isWeighted: true,
+    defaultWeightGrams: 130,
+    minWeightGrams: 100,
     ingredients: 'pomazánkové máslo, niva, majonéza, mléko, pepř',
     allergens: [3, 7, 10],
     image: productImage('pom-niva'),
@@ -477,7 +498,10 @@ export const products: Product[] = [
     name: 'Česneková pomazánka',
     category: 'pomazanky-salaty',
     price: 42,
-    weight: '150 g',
+    weight: '130 g',
+    isWeighted: true,
+    defaultWeightGrams: 130,
+    minWeightGrams: 100,
     ingredients: 'majonéza, tavený sýr, pomazánkové máslo, sýr eidam, česnek čerstvý',
     allergens: [3, 7, 10],
     image: productImage('pom-cesnekova'),

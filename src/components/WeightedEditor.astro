@@ -1,0 +1,44 @@
+---
+/**
+ * Nastavení prodeje na váhu (saláty, pomazánky) – používá se ve formuláři produktu i v řádku produktu.
+ * Pole čte a ukládá skript administrace (`data-w-*`); živý náhled ceny za 1 kg vyplňuje `data-w-preview`.
+ */
+interface Props {
+  isWeighted?: boolean;
+  defaultWeightGrams?: number;
+  minWeightGrams?: number;
+  pricePerKg?: number;
+}
+
+const { isWeighted = false, defaultWeightGrams, minWeightGrams, pricePerKg } = Astro.props;
+const ppk = pricePerKg ? String(pricePerKg).replace('.', ',') : '';
+const labelCls = 'text-xs font-semibold text-slate-soft';
+const inputCls = 'field !min-h-10 !w-32 !px-3 !py-1.5 text-right tabular-nums';
+---
+
+<div data-weighted-editor class="space-y-2">
+  <label class="flex min-h-8 items-center gap-2 text-sm font-semibold">
+    <input type="checkbox" data-w-enabled checked={isWeighted} class="size-4 accent-wine-700" />
+    Povolit vlastní gramáž / prodej na váhu
+  </label>
+  <div data-w-fields hidden={!isWeighted} class="space-y-2">
+    <div class="flex flex-wrap items-end gap-x-4 gap-y-2">
+      <label class="block">
+        <span class={labelCls}>Výchozí krabička (g)</span>
+        <input data-w-default type="number" min="1" max="20000" step="1" inputmode="numeric" autocomplete="off" value={defaultWeightGrams} class={inputCls} />
+      </label>
+      <label class="block">
+        <span class={labelCls}>Minimální objednávka (g)</span>
+        <input data-w-min type="number" min="1" max="20000" step="1" inputmode="numeric" autocomplete="off" placeholder="100" value={minWeightGrams ?? (isWeighted ? 100 : undefined)} class={inputCls} />
+      </label>
+      <label class="block">
+        <span class={labelCls}>Cena za 1 kg (Kč) – volitelné</span>
+        <input data-w-ppk type="text" inputmode="decimal" autocomplete="off" placeholder="dopočte se" value={ppk} class={inputCls} />
+      </label>
+    </div>
+    <p class="text-xs text-slate-soft">
+      Cena výše je cena výchozí krabičky. Bez ceny za 1 kg se cena jiné gramáže vypočítá poměrně: <em>gramy ÷ váha krabičky × cena krabičky</em>.
+    </p>
+    <p data-w-preview class="text-xs font-semibold text-wine-700" aria-live="polite"></p>
+  </div>
+</div>
