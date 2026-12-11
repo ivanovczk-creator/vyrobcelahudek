@@ -131,7 +131,7 @@
 </div>
 
 <script>
-  import { ALLERGENS, formatPrice, productImageUrl, type Product } from '../data/products';
+  import { ALLERGENS, formatPrice, productImageAlt, productImageUrl, type Product } from '../data/products';
   import { getProduct, getQty, setQty } from '../lib/cart';
   import { haptic } from '../lib/haptics';
   import {
@@ -243,7 +243,7 @@
 
     const img = $<HTMLImageElement>('sheet-img');
     img.src = productImageUrl(p.id);
-    img.alt = p.name;
+    img.alt = productImageAlt(p.name);
     $('sheet-title').textContent = p.name;
     $('sheet-price').textContent = formatPrice(p.price);
     // U vážených produktů se pod názvem ukazuje výchozí krabička a cena za kilo.

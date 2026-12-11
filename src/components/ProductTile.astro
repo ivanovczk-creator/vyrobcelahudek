@@ -1,5 +1,5 @@
 ---
-import { formatPrice, productImageUrl, type Product } from '../data/products';
+import { formatPrice, productImageAlt, productImageUrl, type Product } from '../data/products';
 import { isWeighted } from '../lib/weighted';
 
 interface Props {
@@ -45,7 +45,7 @@ const boxLabel = weighted ? `krabička ${product.weight}` : '';
     <span class="block aspect-[4/3] w-full overflow-hidden bg-cream-200">
       <img
         src={`${productImageUrl(product.id)}?s=sm`}
-        alt=""
+        alt={productImageAlt(product.name)}
         width="480"
         height="360"
         loading={eager ? 'eager' : 'lazy'}
@@ -59,7 +59,7 @@ const boxLabel = weighted ? `krabička ${product.weight}` : '';
       {weighted ? (
         <span class="leading-tight" data-weight>
           <span class="block text-sm text-slate-soft">{boxLabel}</span>
-          <span class="block text-xs text-slate-soft/70">vlastní gramáž v detailu</span>
+          <span class="block text-xs text-slate-soft">vlastní gramáž v detailu</span>
         </span>
       ) : (
         product.weight && <span class="text-sm leading-tight text-slate-soft" data-weight>{product.weight}</span>

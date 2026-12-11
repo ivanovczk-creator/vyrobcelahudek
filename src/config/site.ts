@@ -25,6 +25,7 @@ export const serviceArea = {
     'Ivančice',
     'Dolní Kounice',
     'Hustopeče',
+    'Mikulov',
     'Vranovice',
     'Pasohlávky',
     'Blučina',

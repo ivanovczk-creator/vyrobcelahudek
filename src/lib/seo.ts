@@ -1,4 +1,4 @@
-import { SITE_URL, DEFAULT_OG_IMAGE, serviceArea, siteConfig } from '../config/site';
+import { SITE_URL, DEFAULT_OG_IMAGE, facebookLinks, serviceArea, siteConfig } from '../config/site';
 import {
   categories,
   categoryPath,
@@ -35,6 +35,7 @@ export function localBusinessJsonLd() {
     logo: absoluteUrl('/images/logo.webp'),
     telephone: contact.phones.map((p) => p.replace(/\s/g, '')),
     email: operator.email,
+    sameAs: facebookLinks.map((l) => l.url),
     servesCuisine: 'Česká studená kuchyně, chlebíčky, obložené mísy, zákusky, pekařské výrobky',
     priceRange: '$$',
     address: {

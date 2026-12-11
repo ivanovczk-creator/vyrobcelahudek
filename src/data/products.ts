@@ -83,6 +83,9 @@ export interface Product {
 /** Číselník alergenů je ve sdíleném souboru allergens.ts (zde jen re-export kvůli zpětné kompatibilitě importů). */
 export { ALLERGENS, ALLERGEN_SHORT, ALLERGEN_IDS, allergenSummary, parseAllergens } from './allergens';
 
+/** Popisný alt text fotky produktu (název + lokalita) – pro přístupnost a Google Obrázky. */
+export const productImageAlt = (name: string): string => `${name} – Výrobce lahůdek Pohořelice`;
+
 /** Fotky leží v /public/images/products/ a jmenují se podle id produktu (např. chl-sunkovy.webp). */
 const productImage = (id: string) => `/images/products/${id}.webp`;
 
