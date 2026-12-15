@@ -9,8 +9,9 @@ import type { Product } from '../data/products';
  *  - jinak poměrně ze základní ceny: `gramy / defaultWeightGrams × price`.
  * Výchozí krabička stojí vždy přesně základní cenu.
  *
- * Saláty a pomazánky (kategorie `BOX_CATEGORY`) se prodávají jen v pevných krabičkách `BOX_SIZES`
- * (250 / 500 / 1000 g); cena se dopočítá stejně z ceny za 1 kg, jiná gramáž je neplatná.
+ * Saláty a pomazánky (kategorie `BOX_CATEGORY`) se prodávají jen v pevných krabičkách: výchozí krabička
+ * produktu (130 g, tuňáková 125 g) a dále `BOX_SIZES` (250 / 500 / 1000 g). Cena je vždy `pricePerKg` × gramy,
+ * jiná gramáž je neplatná.
  *
  * V košíku je každá gramáž samostatná položka s klíčem `id@gramy`; výchozí krabička má klíč jen `id`
  * (takže starší košíky zůstávají platné a „+“ na kartě se sloučí s volbou stejné gramáže v detailu).
@@ -28,10 +29,8 @@ export const QUICK_WEIGHTS = [250, 500, 1000] as const;
 
 /** Kategorie, jejíž vážené produkty se prodávají jen v pevných krabičkách. */
 export const BOX_CATEGORY = 'pomazanky-salaty';
-/** Povolené krabičky (g) u salátů a pomazánek. */
+/** Společné krabičky (g) u salátů a pomazánek; k nim přibývá výchozí krabička produktu. */
 export const BOX_SIZES: readonly number[] = [250, 500, 1000];
-/** Text místo váhy produktu u salátů a pomazánek. */
-export const BOX_WEIGHT_TEXT = '250 / 500 / 1000 g';
 
 type BoxFields = Pick<Product, 'category' | 'isWeighted' | 'defaultWeightGrams'>;
 type WeightedFields = Pick<Product, 'price' | 'isWeighted' | 'defaultWeightGrams' | 'minWeightGrams' | 'pricePerKg'>;
@@ -41,12 +40,16 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 export const isWeighted = (p: Pick<Product, 'isWeighted' | 'defaultWeightGrams'>): boolean =>
   p.isWeighted === true && Number.isInteger(p.defaultWeightGrams) && (p.defaultWeightGrams as number) > 0;
 
-/** Povolené krabičky u salátů a pomazánek; `null` = libovolná gramáž (nebo produkt není vážený). */
-export const boxSizesOf = (p: BoxFields): readonly number[] | null => (isWeighted(p) && p.category === BOX_CATEGORY ? BOX_SIZES : null);
+/** Povolené krabičky u salátů a pomazánek (vzestupně, bez duplicit); `null` = libovolná gramáž (nebo produkt není vážený). */
+export const boxSizesOf = (p: BoxFields): readonly number[] | null =>
+  isWeighted(p) && p.category === BOX_CATEGORY ? [...new Set([p.defaultWeightGrams as number, ...BOX_SIZES])].sort((a, b) => a - b) : null;
+
+/** „130 / 250 / 500 / 1000 g“ – text místo váhy u salátů a pomazánek. */
+export const boxWeightText = (p: BoxFields): string => `${(boxSizesOf(p) ?? []).join(' / ')} g`;
 
 export const defaultGrams = (p: Pick<Product, 'defaultWeightGrams'>): number => p.defaultWeightGrams as number;
-/** Gramáž, kterou dostane zákazník po stisku „+“ na kartě (u salátů a pomazánek nejmenší krabička). */
-export const startGrams = (p: BoxFields): number => boxSizesOf(p)?.[0] ?? defaultGrams(p);
+/** Gramáž, kterou dostane zákazník po stisku „+“ na kartě (výchozí krabička). */
+export const startGrams = (p: BoxFields): number => defaultGrams(p);
 export const minGrams = (p: Pick<Product, 'minWeightGrams'>): number => p.minWeightGrams ?? DEFAULT_MIN_WEIGHT_GRAMS;
 
 /** „340 g“, „1 250 g“ (s nedělitelnou mezerou). */
@@ -61,8 +64,9 @@ export const isValidGrams = (p: BoxFields & Pick<Product, 'minWeightGrams'>, gra
 
 /** Cena za zadanou gramáž (v Kč, na haléře). */
 export function priceForGrams(p: WeightedFields, grams: number): number {
-  if (grams === defaultGrams(p)) return p.price;
-  return p.pricePerKg ? round2((grams * p.pricePerKg) / 1000) : round2((grams / defaultGrams(p)) * p.price);
+  // Cena za 1 kg má přednost (i pro výchozí krabičku), jinak se počítá poměrně z ceny krabičky.
+  if (p.pricePerKg) return round2((grams * p.pricePerKg) / 1000);
+  return grams === defaultGrams(p) ? p.price : round2((grams / defaultGrams(p)) * p.price);
 }
 
 /** Cena za 1 kg (zadaná, nebo dopočtená z ceny výchozí krabičky). */

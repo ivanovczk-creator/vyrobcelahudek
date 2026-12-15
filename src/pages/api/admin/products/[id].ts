@@ -2,14 +2,14 @@ import type { APIRoute } from 'astro';
 import { productById } from '../../../../data/products';
 import { json, requireAdmin } from '../../../../lib/auth';
 import { getOverrides, saveOverrides } from '../../../../lib/catalog';
-import { buildCustomProduct, mergeCatalog, parseIngredients, parseName, parsePickupDays, parsePrice, parseWeight, parseWeighted, sameWeighted, setAllergenEdit, weightedOf, type ProductEdit } from '../../../../lib/catalog-core';
+import { buildCustomProduct, mergeCatalog, parseIngredients, parseName, parsePickupDays, parsePickupHours, parsePrice, parseWeight, parseWeighted, sameWeighted, setAllergenEdit, weightedOf, type ProductEdit } from '../../../../lib/catalog-core';
 import { remove } from '../../../../lib/storage';
 
 export const prerender = false;
 
 /**
  * Úprava produktu.
- *  - Vestavěný produkt: lze měnit cenu (`price`), název (`name`), váhu (`weight`) složení (`ingredients`), alergeny (`allergens`, pole čísel 1–14) a nastavení prodeje na váhu (`weighted`: { isWeighted, defaultWeightGrams, minWeightGrams, pricePerKg }), dny vyzvednutí (`pickupDays`, čísla 0–6; prázdné = bez omezení); `null` vrátí výchozí hodnotu,
+ *  - Vestavěný produkt: lze měnit cenu (`price`), název (`name`), váhu (`weight`) složení (`ingredients`), alergeny (`allergens`, pole čísel 1–14) a nastavení prodeje na váhu (`weighted`: { isWeighted, defaultWeightGrams, minWeightGrams, pricePerKg }), dny vyzvednutí (`pickupDays`, čísla 0–6; prázdné = bez omezení) a omezení času (`pickupHours`: [{ day, from, to }]); `null` vrátí výchozí hodnotu,
  *    prázdná váha = bez váhy. Id ani adresa kategorie se nemění, takže zůstávají platné odkazy i položky v košíku.
  *  - Produkt přidaný v administraci: lze měnit vše (name, weight, isWeighted, defaultWeightGrams, minWeightGrams, pricePerKg, category, price, ingredients, allergens, note).
  */
@@ -79,6 +79,13 @@ export const PUT: APIRoute = async (ctx) => {
       if (days.length) edit.pickupDays = days;
       else delete edit.pickupDays;
     }
+    if (body.pickupHours === null) {
+      delete edit.pickupHours;
+    } else if (body.pickupHours !== undefined) {
+      const hours = parsePickupHours(body.pickupHours);
+      if (hours.length) edit.pickupHours = hours;
+      else delete edit.pickupHours;
+    }
     if (Object.keys(edit).length) overrides.edits[id] = edit;
     else delete overrides.edits[id];
 
@@ -95,7 +102,7 @@ export const PUT: APIRoute = async (ctx) => {
 
     await saveOverrides(overrides);
     const product = mergeCatalog(overrides).find((p) => p.id === id)!;
-    return json({ ok: true, product, isDefault: product.price === base.price && product.name === base.name && product.weight === base.weight && product.ingredients === base.ingredients && product.allergens.join(',') === base.allergens.join(',') && sameWeighted(weightedOf(product), weightedOf(base)) && !product.pickupDays?.length });
+    return json({ ok: true, product, isDefault: product.price === base.price && product.name === base.name && product.weight === base.weight && product.ingredients === base.ingredients && product.allergens.join(',') === base.allergens.join(',') && sameWeighted(weightedOf(product), weightedOf(base)) && !product.pickupDays?.length && !product.pickupHours?.length });
   }
 
   const index = overrides.custom.findIndex((p) => p.id === id);

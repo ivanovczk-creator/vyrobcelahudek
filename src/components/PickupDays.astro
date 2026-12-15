@@ -1,22 +1,28 @@
 ---
+import type { PickupHours } from '../data/products';
 import { WEEK_ORDER, WEEKDAY_NAME, WEEKDAY_SHORT, pickupTimesFor } from '../lib/pickup';
-
-// Jen dny, kdy se vyzvedává (zavřené dny nemá smysl nabízet).
-const days = WEEK_ORDER.filter((d) => pickupTimesFor(d).length > 0);
 
 interface Props {
   /** Název formulářového pole (jen ve formuláři a v hromadném okně; v řádcích produktů se nepoužívá). */
   name?: string;
   /** Předzaškrtnuté dny (0 = neděle … 6 = sobota). Prázdné = bez omezení. */
   selected?: number[];
+  /** Omezení času vyzvednutí v jednotlivých dnech (prázdné = celá otevírací doba). */
+  hours?: PickupHours[];
 }
 
-const { name, selected = [] } = Astro.props;
+const { name, selected = [], hours = [] } = Astro.props;
+
+// Jen dny, kdy se vyzvedává (zavřené dny nemá smysl nabízet).
+const days = WEEK_ORDER.filter((d) => pickupTimesFor(d).length > 0);
+// Hranice „bez omezení“ se v polích nezobrazují.
+const hourOf = (d: number) => hours.find((h) => h.day === d);
+const shown = (v: string | undefined, open: string) => (v && v !== open ? v : '');
 ---
 
 <!--
   Dny, ve kterých lze produkt vyzvednout. Nezaškrtnuto nic = bez omezení (platí běžné vyzvedávací dny).
-  Chipy mají stejný vzhled jako výběr alergenů.
+  Chipy mají stejný vzhled jako výběr alergenů. Pod nimi lze volitelně omezit čas vyzvednutí v jednotlivých dnech.
 -->
 <div class="mt-0.5 flex flex-wrap gap-1.5" role="group" aria-label="Dny vyzvednutí">
   {
@@ -31,3 +37,26 @@ const { name, selected = [] } = Astro.props;
     ))
   }
 </div>
+<details class="mt-1.5" open={hours.length > 0}>
+  <summary class="cursor-pointer select-none text-xs font-semibold text-slate-soft">Časy vyzvednutí (volitelné)</summary>
+  <div class="mt-1.5 space-y-1.5">
+    {
+      days.map((d) => {
+        const h = hourOf(d);
+        const times = pickupTimesFor(d);
+        const open = times[0].split(/\s*[–-]\s*/)[0];
+        const close = times[times.length - 1].split(/\s*[–-]\s*/)[1];
+        return (
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1" data-ph-day={d}>
+            <span class="w-7 text-xs font-semibold">{WEEKDAY_SHORT[d]}</span>
+            <input type="time" data-ph-from value={shown(h?.from, '00:00')} aria-label={`${WEEKDAY_NAME[d]} – vyzvednutí od`} class="field !min-h-9 !w-28 !px-2 !py-1 text-sm" />
+            <span class="text-xs text-slate-soft" aria-hidden="true">až</span>
+            <input type="time" data-ph-to value={shown(h?.to, '23:59')} aria-label={`${WEEKDAY_NAME[d]} – vyzvednutí do`} class="field !min-h-9 !w-28 !px-2 !py-1 text-sm" />
+            <span class="text-xs text-slate-soft">(otevřeno {open}–{close})</span>
+          </div>
+        );
+      })
+    }
+    <p class="text-xs text-slate-soft">Prázdná pole = celá otevírací doba. Čas „od“ i „do“ lze vyplnit zvlášť, např. Po–Pá jen od 12:00 a So od 7:00 do 10:00.</p>
+  </div>
+</details>

@@ -1,7 +1,7 @@
 ---
 import { formatPrice, productImageAlt, productImageUrl, type Product } from '../data/products';
-import { BOX_WEIGHT_TEXT, boxSizesOf, formatGrams, isWeighted, listPrice, startGrams } from '../lib/weighted';
-import { daysShort } from '../lib/pickup';
+import { boxSizesOf, boxWeightText, formatGrams, isWeighted, listPrice, startGrams } from '../lib/weighted';
+import { pickupHoursText } from '../lib/pickup';
 
 interface Props {
   product: Product;
@@ -61,13 +61,13 @@ const tilePrice = listPrice(product);
       <span class="line-clamp-2 text-[0.95rem] font-semibold leading-snug md:text-base">{product.name}</span>
       {weighted ? (
         <span class="leading-tight" data-weight>
-          <span class="block text-sm text-slate-soft">{box ? `krabičky ${BOX_WEIGHT_TEXT}` : boxLabel}</span>
+          <span class="block text-sm text-slate-soft">{box ? `krabičky ${boxWeightText(product)}` : boxLabel}</span>
           <span class="block text-xs text-slate-soft">{box ? 'velikost zvolíte v detailu' : 'vlastní gramáž v detailu'}</span>
         </span>
       ) : (
         product.weight && <span class="text-sm leading-tight text-slate-soft" data-weight>{product.weight}</span>
       )}
-      {product.pickupDays?.length ? <span class="text-xs font-semibold leading-tight text-wine-700">Vyzvednutí jen: {daysShort(product.pickupDays)}</span> : null}
+      {product.pickupDays?.length || product.pickupHours?.length ? <span class="text-xs font-semibold leading-tight text-wine-700">Vyzvednutí jen: {pickupHoursText(product)}</span> : null}
       <!-- Řádek s cenou rezervuje místo pro kulaté tlačítko + vpravo dole -->
       <span class="mt-auto flex min-h-11 items-center pr-12 font-serif text-xl font-bold text-wine-700 md:text-[1.4rem]" data-tile-price>
         {box ? 'od\u00a0' : ''}{formatPrice(tilePrice)}

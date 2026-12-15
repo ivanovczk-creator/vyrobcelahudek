@@ -181,7 +181,7 @@ const { pickup } = siteConfig;
   import { formatPrice } from '../data/products';
   import { MIN_LEAD_DAYS, daysLabel } from '../lib/leadtime';
   import { formatDateCz, isValidISO, pickupBounds, pickupDateProblem, weekdayOf } from '../lib/dates';
-  import { allowedWeekdays, daysPhrase, pickupTimesFor } from '../lib/pickup';
+  import { allowedWeekdays, pickupRuleText, pickupTimesForProducts } from '../lib/pickup';
   import type { Product } from '../data/products';
   import { haptic } from '../lib/haptics';
   import type { OrderResult } from '../lib/order';
@@ -213,7 +213,8 @@ const { pickup } = siteConfig;
   const blockedHint = $('#blocked-hint');
 
   // Některé produkty (např. zákusky) lze vyzvednout jen v určité dny; pro celý košík platí průnik.
-  let allowedDays = allowedWeekdays(getSummary().lines.map((l) => l.product));
+  let cartProducts: Product[] = getSummary().lines.map((l) => l.product);
+  let allowedDays = allowedWeekdays(cartProducts);
   const daysHint = $('#days-hint');
 
   // Okna vyzvednutí závisí na dni v týdnu (Po–Pá 6–17, So 7–11, Ne zavřeno).
@@ -221,10 +222,10 @@ const { pickup } = siteConfig;
   let timesFor = '';
   function renderTimes() {
     const valid = isValidISO(dateInput.value);
-    const key = valid ? String(weekdayOf(dateInput.value)) : '';
+    const times = valid ? pickupTimesForProducts(weekdayOf(dateInput.value), cartProducts) : [];
+    const key = `${valid ? 'v' : 'x'}${times.join('|')}`;
     if (key === timesFor) return;
     timesFor = key;
-    const times = valid ? pickupTimesFor(weekdayOf(dateInput.value)) : [];
     const previous = timeSelect.value;
     timeSelect.replaceChildren(
       new Option(!valid ? 'Nejdříve vyberte datum' : times.length ? 'Vyberte…' : 'V tento den je zavřeno', ''),
@@ -274,12 +275,13 @@ const { pickup } = siteConfig;
 
   /** Přepočítá povolené dny vyzvednutí podle produktů v košíku a ukáže, které produkty je omezují. */
   function applyPickupRules(products: Product[]) {
+    cartProducts = products;
     allowedDays = allowedWeekdays(products);
-    const restricted = [...new Map(products.filter((p) => p.pickupDays?.length).map((p) => [p.id, p])).values()];
+    const restricted = [...new Map(products.filter((p) => pickupRuleText(p)).map((p) => [p.id, p])).values()];
     daysHint.hidden = restricted.length === 0;
     if (restricted.length) {
-      const list = restricted.map((p) => `${p.name} – jen ${daysPhrase(p.pickupDays!)}`).join('; ');
-      daysHint.textContent = `Dny vyzvednutí: ${list}.${allowedDays.length ? '' : ' Tyto produkty nelze vyzvednout ve stejný den, rozdělte prosím objednávku.'}`;
+      const list = restricted.map((p) => `${p.name} – ${pickupRuleText(p)}`).join('; ');
+      daysHint.textContent = `Omezení vyzvednutí: ${list}.${allowedDays.length ? '' : ' Tyto produkty nelze vyzvednout ve stejný den, rozdělte prosím objednávku.'}`;
     }
     if (dateInput.value) validateDate();
   }

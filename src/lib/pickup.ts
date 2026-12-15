@@ -1,6 +1,8 @@
 import { orderConfig } from '../config/site';
 import type { Product } from '../data/products';
 
+type PickupRules = Pick<Product, 'pickupDays' | 'pickupHours'>;
+
 /**
  * Dny a časy vyzvednutí – společné pro košík (prohlížeč), serverovou validaci a JSON-LD.
  * Dny v týdnu: 0 = neděle ... 6 = sobota (jako `Date.getUTCDay`).
@@ -34,8 +36,51 @@ export const restrictedDays = (p: Pick<Product, 'pickupDays'>): number[] => p.pi
  * Dny, kdy lze vyzvednout celý košík: dny s otevřeno ∩ omezení všech produktů.
  * Prázdný výsledek = produkty v košíku nelze vyzvednout ve stejný den.
  */
-export function allowedWeekdays(items: readonly Pick<Product, 'pickupDays'>[]): number[] {
-  return items.reduce((days, p) => (p.pickupDays?.length ? days.filter((d) => p.pickupDays!.includes(d)) : days), openWeekdays());
+export function allowedWeekdays(items: readonly PickupRules[]): number[] {
+  const days = items.reduce((acc, p) => (p.pickupDays?.length ? acc.filter((d) => p.pickupDays!.includes(d)) : acc), openWeekdays());
+  // Den, ve kterém se časová omezení produktů nepřekrývají s otevírací dobou, nelze použít.
+  return days.filter((d) => pickupTimesForProducts(d, items).length > 0);
+}
+
+const toMinutes = (t: string) => {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+};
+const fromMinutes = (n: number) => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+
+/**
+ * Okna vyzvednutí v daný den pro celý košík: okna z `pickupSchedule` oříznutá omezeními času u produktů
+ * (např. zákusky jen od 12:00, v sobotu 7:00–10:00 → „09:00 – 10:00“ místo „09:00 – 11:00“).
+ */
+export function pickupTimesForProducts(weekday: number, items: readonly Pick<Product, 'pickupHours'>[]): string[] {
+  let from = 0;
+  let to = 24 * 60;
+  for (const p of items) {
+    const h = p.pickupHours?.find((x) => x.day === weekday);
+    if (h) {
+      from = Math.max(from, toMinutes(h.from));
+      to = Math.min(to, toMinutes(h.to));
+    }
+  }
+  return pickupTimesFor(weekday).flatMap((slot) => {
+    const [a, b] = slot.split(/\s*[–-]\s*/).map(toMinutes);
+    const start = Math.max(a, from);
+    const end = Math.min(b, to);
+    return end > start ? [`${fromMinutes(start)} – ${fromMinutes(end)}`] : [];
+  });
+}
+
+/** „Po, St, Pá 12:00–17:00 · So 7:00–10:00“ – kdy lze produkt vyzvednout (dny a časy). */
+export function pickupHoursText(p: PickupRules): string {
+  const days = WEEK_ORDER.filter((d) => (p.pickupDays?.length ? p.pickupDays.includes(d) : pickupTimesFor(d).length > 0));
+  const groups = new Map<string, number[]>();
+  for (const d of days) {
+    const times = pickupTimesForProducts(d, [p]);
+    if (!times.length) continue;
+    const text = `${trimZero(times[0].split(' – ')[0])}–${trimZero(times[times.length - 1].split(' – ')[1])}`;
+    groups.set(text, [...(groups.get(text) ?? []), d]);
+  }
+  return [...groups].map(([text, ds]) => `${daysShort(ds)} ${text}`).join(' · ');
 }
 
 /** Zkrácené hodiny dne, např. „6:00–17:00“ (od začátku prvního do konce posledního okna). */
@@ -46,6 +91,10 @@ export function openingHoursOf(weekday: number): { opens: string; closes: string
   const closes = times[times.length - 1].split(/\s*[–-]\s*/)[1];
   return { opens, closes };
 }
+
+/** Omezení vyzvednutí produktu jednou větou (prázdné = bez omezení): „jen v úterý a v pátek“ / „Po, St, Pá 12:00–17:00 · So 7:00–10:00“. */
+export const pickupRuleText = (p: PickupRules): string =>
+  p.pickupHours?.length ? `vyzvednutí ${pickupHoursText(p)}` : p.pickupDays?.length ? `jen ${daysPhrase(p.pickupDays)}` : '';
 
 const SCHEMA_DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 

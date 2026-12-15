@@ -1,7 +1,7 @@
 import type { Product } from '../data/products';
 import { pickupDateProblem, todayISO, weekdayOf } from './dates';
 import { leadDaysFor } from './leadtime';
-import { allowedWeekdays, pickupTimesFor } from './pickup';
+import { allowedWeekdays, pickupTimesForProducts } from './pickup';
 import { cartKey, resolveLine } from './weighted';
 
 /**
@@ -116,13 +116,14 @@ export function validateOrder(
   // Předstih = maximum ze všech položek (studená kuchyně +1 den, cukrárna/pekárna +2 dny).
   const leadDays = leadDaysFor(items.map((i) => catalog.get(i.id)!));
   // Některé produkty (např. zákusky) lze vyzvednout jen v určité dny v týdnu – platí průnik pro celý košík.
-  const allowed = allowedWeekdays(items.map((i) => catalog.get(i.id)!));
+  const products = items.map((i) => catalog.get(i.id)!);
+  const allowed = allowedWeekdays(products);
   const dateProblem = pickupDateProblem(date, new Date(), blockedDates, leadDays, allowed);
   if (dateProblem) errors.date = dateProblem;
 
   const time = str(r.time, 40);
   // Okna vyzvednutí se liší podle dne v týdnu (viz orderConfig.pickupSchedule).
-  if (!time || (!dateProblem && !pickupTimesFor(weekdayOf(date)).includes(time))) errors.time = 'Vyberte čas vyzvednutí.';
+  if (!time || (!dateProblem && !pickupTimesForProducts(weekdayOf(date), products).includes(time))) errors.time = 'Vyberte čas vyzvednutí.';
 
   if (r.consent !== true) errors.consent = 'Pro odeslání je nutný souhlas s podmínkami.';
 

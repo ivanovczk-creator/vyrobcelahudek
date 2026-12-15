@@ -50,8 +50,9 @@ const sections = mainCategories.map((main) => ({
 }));
 const priceText = (n: number) => String(n).replace('.', ',');
 const productJson = (p: Product) =>
-  JSON.stringify({ id: p.id, name: p.name, weight: p.weight ?? '', category: p.category, price: p.price, ingredients: p.ingredients, allergens: p.allergens, pickupDays: p.pickupDays ?? [], isWeighted: !!p.isWeighted, defaultWeightGrams: p.defaultWeightGrams ?? null, minWeightGrams: p.minWeightGrams ?? null, pricePerKg: p.pricePerKg ?? null, note: p.note ?? '' });
+  JSON.stringify({ id: p.id, name: p.name, weight: p.weight ?? '', category: p.category, price: p.price, ingredients: p.ingredients, allergens: p.allergens, pickupDays: p.pickupDays ?? [], pickupHours: p.pickupHours ?? [], isWeighted: !!p.isWeighted, defaultWeightGrams: p.defaultWeightGrams ?? null, minWeightGrams: p.minWeightGrams ?? null, pricePerKg: p.pricePerKg ?? null, note: p.note ?? '' });
 /** Podpis nastavení prodeje na váhu (stejný výpočet má skript v prohlížeči). */
+const hoursSig = (h?: { day: number; from: string; to: string }[]) => JSON.stringify((h ?? []).map((x) => [x.day, x.from, x.to]));
 const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultWeightGrams ?? 0, p.minWeightGrams ?? 100, p.pricePerKg ?? 0] : [0]);
 ---
 
@@ -186,7 +187,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
                 <AllergenPicker name="allergen" />
               </fieldset>
               <fieldset>
-                <legend class="label">Dny vyzvednutí (volitelné)</legend>
+                <legend class="label">Dny a časy vyzvednutí (volitelné)</legend>
                 <PickupDays name="pickup-day" />
                 <p class="mt-1 text-xs text-slate-soft">Nezaškrtnuto = lze vyzvednout kdykoli během otevírací doby. Zaškrtněte jen dny, kdy zákazník smí tento produkt vyzvednout (např. zákusky z cizí výroby).</p>
               </fieldset>
@@ -232,7 +233,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
                               {items.map((p) => {
                                 const base = productById.get(p.id);
                                 return (
-                                  <li class="flex flex-wrap items-end gap-x-3 gap-y-2 p-3" data-row data-id={p.id} data-cat={p.category} data-custom={p.custom ? 'true' : 'false'} data-default-name={base?.name} data-default-weight={base ? (base.weight ?? '') : undefined} data-default-price={base?.price} data-default-ingredients={base?.ingredients} data-default-allergens={base?.allergens.join(',')} data-saved-name={p.name} data-saved-weight={p.weight ?? ''} data-saved-ingredients={p.ingredients} data-saved-allergens={p.allergens.join(',')} data-saved-pickup={(p.pickupDays ?? []).join(',')} data-default-pickup={base ? '' : undefined} data-saved-price={p.price} data-saved-weighted={weightedSig(p)} data-default-weighted={base ? weightedSig(base) : undefined} data-product={productJson(p)}>
+                                  <li class="flex flex-wrap items-end gap-x-3 gap-y-2 p-3" data-row data-id={p.id} data-cat={p.category} data-custom={p.custom ? 'true' : 'false'} data-default-name={base?.name} data-default-weight={base ? (base.weight ?? '') : undefined} data-default-price={base?.price} data-default-ingredients={base?.ingredients} data-default-allergens={base?.allergens.join(',')} data-saved-name={p.name} data-saved-weight={p.weight ?? ''} data-saved-ingredients={p.ingredients} data-saved-allergens={p.allergens.join(',')} data-saved-pickup={(p.pickupDays ?? []).join(',')} data-default-pickup={base ? '' : undefined} data-saved-hours={hoursSig(p.pickupHours)} data-default-hours={base ? '[]' : undefined} data-saved-price={p.price} data-saved-weighted={weightedSig(p)} data-default-weighted={base ? weightedSig(base) : undefined} data-product={productJson(p)}>
                                     <div class="self-end pb-2.5">
                                       <input type="checkbox" data-select class="size-4 accent-wine-700" aria-label={`Označit produkt ${p.name}`} title="Označit (pro hromadné akce s alergeny)" />
                                     </div>
@@ -264,7 +265,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
                                         <span class="text-xs font-semibold text-slate-soft">Dny vyzvednutí <span class="font-normal">(nic = bez omezení)</span></span>
                                         <button type="button" data-pd-edit class="text-xs font-semibold text-wine-700 underline" title="Hromadně nastaví dny vyzvednutí označeným produktům, bez označení celé kategorii">Upravit vše</button>
                                       </div>
-                                      <PickupDays selected={p.pickupDays ?? []} />
+                                      <PickupDays selected={p.pickupDays ?? []} hours={p.pickupHours ?? []} />
                                     </div>
                                     <details class="basis-full rounded-xl bg-cream-100 px-3 py-2 ring-1 ring-cream-300" open={p.isWeighted}>
                                       <summary class="cursor-pointer select-none text-xs font-semibold text-slate-soft">
@@ -279,7 +280,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
                                       <p class="mr-auto text-xs text-slate-soft" data-origin>
                                         {p.custom ? 'Přidáno v administraci' : `Výchozí: ${base!.name} · ${priceText(base!.price)} Kč`}
                                       </p>
-                                      {!p.custom && <button type="button" data-reset class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm" hidden={base!.name === p.name && base!.price === p.price && (base!.weight ?? '') === (p.weight ?? '') && base!.ingredients === p.ingredients && base!.allergens.join(',') === p.allergens.join(',') && !p.pickupDays?.length && weightedSig(base!) === weightedSig(p)}>Vrátit výchozí</button>}
+                                      {!p.custom && <button type="button" data-reset class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm" hidden={base!.name === p.name && base!.price === p.price && (base!.weight ?? '') === (p.weight ?? '') && base!.ingredients === p.ingredients && base!.allergens.join(',') === p.allergens.join(',') && !p.pickupDays?.length && !p.pickupHours?.length && weightedSig(base!) === weightedSig(p)}>Vrátit výchozí</button>}
                                       <button type="button" data-al-delete class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm" title="Vymaže alergeny u tohoto produktu (u označených produktů u všech označených)">Smazat</button>
                                       <button type="button" data-al-edit class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm" title="Hromadně nastaví stejné alergeny označeným produktům, bez označení celé kategorii">Upravit vše</button>
                                       {p.custom && <button type="button" data-edit class="btn-secondary !min-h-9 !px-3 !py-1 !text-sm">Upravit produkt</button>}
@@ -311,9 +312,9 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
                 <p class="mt-2 text-xs text-slate-soft">Vybraná sada <strong>nahradí</strong> dosavadní alergeny u všech těchto produktů. Bez zaškrtnutí budou produkty bez alergenů.</p>
               </fieldset>
               <fieldset id="bulk-fs-pickup" hidden>
-                <legend class="label">Dny vyzvednutí</legend>
+                <legend class="label">Dny a časy vyzvednutí</legend>
                 <PickupDays name="bulk-pickup" />
-                <p class="mt-2 text-xs text-slate-soft">Vybrané dny <strong>nahradí</strong> dosavadní nastavení u všech těchto produktů. Bez zaškrtnutí budou produkty bez omezení (lze je vyzvednout kdykoli během otevírací doby).</p>
+                <p class="mt-2 text-xs text-slate-soft">Vybrané dny a časy <strong>nahradí</strong> dosavadní nastavení u všech těchto produktů. Bez zaškrtnutí dnů a bez časů budou produkty bez omezení (lze je vyzvednout kdykoli během otevírací doby).</p>
               </fieldset>
               <p id="bulk-error" class="text-sm font-medium text-wine-700" role="alert"></p>
               <div class="flex flex-wrap gap-3">
@@ -579,6 +580,12 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
     const parseInput = (s: string) => Number(s.trim().replace(/\s/g, '').replace(',', '.'));
     const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
 
+    interface PickupHours {
+      day: number;
+      from: string;
+      to: string;
+    }
+
     interface ProductData {
       id: string;
       name: string;
@@ -588,6 +595,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
       ingredients: string;
       allergens: number[];
       pickupDays?: number[];
+      pickupHours?: PickupHours[];
       isWeighted?: boolean;
       defaultWeightGrams?: number | null;
       minWeightGrams?: number | null;
@@ -616,6 +624,22 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
         .filter((c) => c.checked)
         .map((c) => Number(c.value))
         .sort((a, b) => a - b);
+    /** Omezení času vyzvednutí z polí „od / do“ (prázdné dny se vynechají). */
+    const hoursOf = (scope: HTMLElement): PickupHours[] =>
+      [...scope.querySelectorAll<HTMLElement>('[data-ph-day]')].flatMap((g) => {
+        const from = g.querySelector<HTMLInputElement>('[data-ph-from]')!.value;
+        const to = g.querySelector<HTMLInputElement>('[data-ph-to]')!.value;
+        return from || to ? [{ day: Number(g.dataset.phDay), from, to }] : [];
+      });
+    /** Stejný podpis jako na serveru (`hoursSig`): prázdné „od“ = 00:00, prázdné „do“ = 23:59. */
+    const hoursSignature = (h: PickupHours[]) => JSON.stringify(h.map((x) => [x.day, x.from || '00:00', x.to || '23:59']));
+    function setHours(scope: HTMLElement, hours: PickupHours[]) {
+      scope.querySelectorAll<HTMLElement>('[data-ph-day]').forEach((g) => {
+        const h = hours.find((x) => x.day === Number(g.dataset.phDay));
+        g.querySelector<HTMLInputElement>('[data-ph-from]')!.value = h && h.from !== '00:00' ? h.from : '';
+        g.querySelector<HTMLInputElement>('[data-ph-to]')!.value = h && h.to !== '23:59' ? h.to : '';
+      });
+    }
     const saveBtn = (row: HTMLElement) => row.querySelector<HTMLButtonElement>('[data-save]')!;
 
     // ── Prodej na váhu ──
@@ -664,7 +688,13 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
       scope.querySelector<HTMLElement>('[data-w-count]')?.replaceChildren(w.enabled ? ' (zapnuto)' : '');
       weightEl.disabled = w.enabled;
       const isBox = scopeCategory(scope) === 'pomazanky-salaty';
-      if (w.enabled && isBox) weightEl.value = '250 / 500 / 1000 g';
+      const boxSizes = [...new Set([Number(w.def) || 0, 250, 500, 1000])].filter(Boolean).sort((a, b) => a - b);
+      // Je-li zadaná cena za 1 kg, cena krabičky se dopočítá a nejde ručně měnit.
+      const kgPrice = w.ppk ? parseInput(w.ppk) : 0;
+      const lockPrice = w.enabled && kgPrice > 0 && /^\d+$/.test(w.def);
+      priceEl.disabled = lockPrice;
+      if (lockPrice) priceEl.value = fmtPrice(Math.round((Number(w.def) * kgPrice) / 10) / 100);
+      if (w.enabled && isBox) weightEl.value = `${boxSizes.join(' / ')} g`;
       else if (w.enabled && /^\d+$/.test(w.def)) weightEl.value = `${Number(w.def)} g`;
 
       const preview = box.querySelector<HTMLElement>('[data-w-preview]')!;
@@ -677,7 +707,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
       }
       const perKg = ppk > 0 ? ppk : Math.round((price / def) * 1000 * 100) / 100;
       const costOf = (g: number) => (ppk > 0 ? Math.round(((g * ppk) / 1000) * 100) / 100 : Math.round((g / def) * price * 100) / 100);
-      const samples = (isBox ? [250, 500, 1000] : [340]).map((g) => `${g} g = ${fmtKc(costOf(g))}`).join(' · ');
+      const samples = (isBox ? boxSizes : [340]).map((g) => `${g} g = ${fmtKc(costOf(g))}`).join(' · ');
       preview.textContent = `Cena za 1 kg: ${fmtKc(perKg)}${ppk > 0 ? '' : ' (dopočteno z ceny krabičky)'} · ${isBox ? '' : 'např. '}${samples}`;
     }
     /** Při zapnutí doplní váhu krabičky z textu váhy (např. „130 g“) a výchozí minimum. */
@@ -705,6 +735,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
         ingredients !== row.dataset.savedIngredients ||
         allergensOf(row).join(',') !== row.dataset.savedAllergens ||
         pickupOf(row).join(',') !== row.dataset.savedPickup ||
+        hoursSignature(hoursOf(row)) !== row.dataset.savedHours ||
         weightedSignature(weighted) !== row.dataset.savedWeighted;
       saveBtn(row).disabled = !(price > 0) || name.length < 2 || !changed;
     }
@@ -720,6 +751,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
         d.savedIngredients === d.defaultIngredients &&
         d.savedAllergens === d.defaultAllergens &&
         d.savedPickup === d.defaultPickup &&
+        d.savedHours === d.defaultHours &&
         Number(d.savedPrice) === Number(d.defaultPrice) &&
         d.savedWeighted === d.defaultWeighted;
     }
@@ -735,6 +767,9 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
       const days = p.pickupDays ?? [];
       row.dataset.savedPickup = days.join(',');
       pickupBoxes(row).forEach((c) => (c.checked = days.includes(Number(c.value))));
+      const hours = p.pickupHours ?? [];
+      row.dataset.savedHours = hoursSignature(hours);
+      setHours(row, hours);
       row.dataset.savedName = p.name;
       row.dataset.savedWeight = p.weight ?? '';
       row.dataset.savedIngredients = p.ingredients;
@@ -756,6 +791,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
         ingredients: p.ingredients,
         allergens: p.allergens,
         pickupDays: days,
+        pickupHours: hours,
         price: p.price,
         isWeighted: !!p.isWeighted,
         defaultWeightGrams: p.defaultWeightGrams ?? null,
@@ -770,7 +806,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
       rowMsg(row, 'Ukládám…');
       saveBtn(row).disabled = true;
       const body = reset
-        ? { price: null, name: null, weight: null, ingredients: null, allergens: null, pickupDays: null, weighted: null }
+        ? { price: null, name: null, weight: null, ingredients: null, allergens: null, pickupDays: null, pickupHours: null, weighted: null }
         : {
             name: clean(nameInput(row).value),
             // U vážených produktů se váha odvozuje z výchozí krabičky (server ji dopočte).
@@ -778,6 +814,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
             ingredients: ingredientsInput(row).value.trim(),
             allergens: allergensOf(row),
             pickupDays: pickupOf(row),
+            pickupHours: hoursOf(row),
             price: parseInput(priceInput(row).value),
             ...weightedPayload(readWeighted(row)),
           };
@@ -815,31 +852,33 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
     }
 
     /** U jednoho produktu změní jen dny vyzvednutí (ostatní rozpracované úpravy v řádku zůstanou). */
-    function applyPickup(row: HTMLElement, days: number[]) {
+    function applyPickup(row: HTMLElement, days: number[], hours: PickupHours[]) {
       row.dataset.savedPickup = days.join(',');
       pickupBoxes(row).forEach((c) => (c.checked = days.includes(Number(c.value))));
-      updateProductJson(row, { pickupDays: days });
+      row.dataset.savedHours = hoursSignature(hours);
+      setHours(row, hours);
+      updateProductJson(row, { pickupDays: days, pickupHours: hours });
       updateReset(row);
       syncRow(row);
     }
 
     /** Nastaví stejné dny vyzvednutí všem uvedeným produktům jedním uložením. */
-    async function bulkPickup(rows: HTMLElement[], pickupDays: number[]): Promise<boolean> {
+    async function bulkPickup(rows: HTMLElement[], pickupDays: number[], pickupHours: PickupHours[]): Promise<boolean> {
       rows.forEach((r) => rowMsg(r, 'Ukládám dny vyzvednutí…'));
       try {
         const res = await api('/api/admin/products/bulk', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ids: rows.map((r) => r.dataset.id), pickupDays }),
+          body: JSON.stringify({ ids: rows.map((r) => r.dataset.id), pickupDays, pickupHours }),
         });
-        const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; products?: { id: string; pickupDays?: number[] }[] };
+        const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; products?: { id: string; pickupDays?: number[]; pickupHours?: PickupHours[] }[] };
         if (!res.ok || !data.ok || !data.products) throw new Error(data.error ?? 'Uložení se nepodařilo.');
         const byId = new Map(data.products.map((p) => [p.id, p]));
         for (const r of rows) {
           const p = byId.get(r.dataset.id!);
           if (!p) continue;
-          applyPickup(r, p.pickupDays ?? []);
-          rowMsg(r, p.pickupDays?.length ? 'Dny vyzvednutí uloženy ✓' : 'Dny vyzvednutí: bez omezení ✓');
+          applyPickup(r, p.pickupDays ?? [], p.pickupHours ?? []);
+          rowMsg(r, p.pickupDays?.length || p.pickupHours?.length ? 'Dny a časy vyzvednutí uloženy ✓' : 'Vyzvednutí: bez omezení ✓');
         }
         return true;
       } catch (err) {
@@ -901,6 +940,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
         ? `Upraví se ${selected.length} označených produktů: ${selected.map((r) => r.dataset.savedName).join(', ')}.`
         : `Upraví se všech ${bulkRows.length} produktů v kategorii „${catName}“. (Chcete-li upravit jen některé, zavřete okno a produkty nejdřív označte.)`;
       bulkForm.querySelectorAll<HTMLInputElement>('input[name="bulk-allergen"], input[name="bulk-pickup"]').forEach((c) => (c.checked = false));
+      setHours(bulkForm, []);
       bulkError.textContent = '';
       bulkDialog.showModal();
     }
@@ -911,7 +951,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
         const days = [...bulkForm.querySelectorAll<HTMLInputElement>('input[name="bulk-pickup"]:checked')].map((c) => Number(c.value));
         const pbtn = bulkForm.querySelector<HTMLButtonElement>('button[type="submit"]')!;
         pbtn.disabled = true;
-        const done = await bulkPickup(bulkRows, days);
+        const done = await bulkPickup(bulkRows, days, hoursOf(bulkForm));
         pbtn.disabled = false;
         if (done) bulkDialog.close();
         else bulkError.textContent = 'Uložení se nepodařilo – zkuste to prosím znovu.';
@@ -941,7 +981,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
 
     lists.addEventListener('input', (e) => {
       const row = (e.target as HTMLElement).closest<HTMLElement>('[data-row]');
-      if (row && (e.target as HTMLElement).matches('[data-price], [data-name], [data-weight], [data-ingredients], [data-allergen-box], [data-pickup-box], [data-w-enabled], [data-w-default], [data-w-min], [data-w-ppk]')) {
+      if (row && (e.target as HTMLElement).matches('[data-price], [data-name], [data-weight], [data-ingredients], [data-allergen-box], [data-pickup-box], [data-ph-from], [data-ph-to], [data-w-enabled], [data-w-default], [data-w-min], [data-w-ppk]')) {
         rowMsg(row, '');
         if ((e.target as HTMLElement).matches('[data-w-enabled]')) autofillWeighted(row, weightInput(row));
         syncRow(row);
@@ -1011,6 +1051,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
       }
       form.querySelectorAll<HTMLInputElement>('input[name="allergen"]').forEach((c) => (c.checked = !!p?.allergens.includes(Number(c.value))));
       form.querySelectorAll<HTMLInputElement>('input[name="pickup-day"]').forEach((c) => (c.checked = !!p?.pickupDays?.includes(Number(c.value))));
+      setHours(form, p?.pickupHours ?? []);
       const box = weightedBox(form);
       wInput(box, 'enabled').checked = !!p?.isWeighted;
       wInput(box, 'default').value = p?.defaultWeightGrams ? String(p.defaultWeightGrams) : '';
@@ -1058,6 +1099,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
         ingredients: field('ingredients').value,
         allergens: [...form.querySelectorAll<HTMLInputElement>('input[name="allergen"]:checked')].map((c) => Number(c.value)),
         pickupDays: [...form.querySelectorAll<HTMLInputElement>('input[name="pickup-day"]:checked')].map((c) => Number(c.value)),
+        pickupHours: hoursOf(form),
         ...weightedPayload(readWeighted(form)),
         note: field('note').value,
       };

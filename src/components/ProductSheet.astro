@@ -153,7 +153,7 @@
     priceForGrams,
     pricePerKgOf,
   } from '../lib/weighted';
-  import { daysPhrase } from '../lib/pickup';
+  import { daysPhrase, pickupHoursText } from '../lib/pickup';
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const sheet = $('sheet');
@@ -183,7 +183,7 @@
     // Saláty a pomazánky: jen pevné krabičky (s cenou přímo na tlačítku).
     const box = boxSizesOf(p);
     const options = box ? [...box] : [...new Set([defaultGrams(p), ...QUICK_WEIGHTS])].filter((g) => g >= minGrams(p));
-    gQuick.className = box ? 'grid grid-cols-3 gap-2' : 'flex flex-wrap gap-2';
+    gQuick.className = box ? 'grid grid-cols-2 gap-2' : 'flex flex-wrap gap-2';
     gQuick.replaceChildren(
       ...options.map((g) => {
         const b = document.createElement('button');
@@ -286,8 +286,9 @@
       : p.custom
         ? 'informace vám rádi sdělíme na vyžádání.'
         : 'výrobek neobsahuje žádný z 14 hlavních alergenů.';
-    $('sheet-pickup-wrap').hidden = !p.pickupDays?.length;
-    $('sheet-pickup').textContent = p.pickupDays?.length ? `Tento produkt lze vyzvednout jen ${daysPhrase(p.pickupDays)}.` : '';
+    const pickupRule = p.pickupHours?.length ? `Tento produkt lze vyzvednout jen: ${pickupHoursText(p)}.` : p.pickupDays?.length ? `Tento produkt lze vyzvednout jen ${daysPhrase(p.pickupDays)}.` : '';
+    $('sheet-pickup-wrap').hidden = !pickupRule;
+    $('sheet-pickup').textContent = pickupRule;
     $('sheet-note-wrap').hidden = !p.note;
     $('sheet-note').textContent = p.note ?? '';
 

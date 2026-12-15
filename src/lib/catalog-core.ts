@@ -5,9 +5,10 @@ import {
   products as defaultProducts,
   sortByCategory,
   type CategoryId,
+  type PickupHours,
   type Product,
 } from '../data/products';
-import { BOX_CATEGORY, BOX_WEIGHT_TEXT, DEFAULT_MIN_WEIGHT_GRAMS, MAX_WEIGHT_GRAMS, isWeighted } from './weighted';
+import { DEFAULT_MIN_WEIGHT_GRAMS, MAX_WEIGHT_GRAMS, boxSizesOf, boxWeightText, isWeighted } from './weighted';
 
 /**
  * Katalog = výchozí produkty ze `src/data/products.ts` + úpravy z administrace (Netlify Blobs):
@@ -29,6 +30,7 @@ export interface ProductEdit {
   weighted?: WeightedSettings;
   /** Dny v týdnu (0–6), kdy lze produkt vyzvednout (jen neprázdné pole; bez omezení se neukládá). */
   pickupDays?: number[];
+  pickupHours?: PickupHours[];
 }
 
 /** Nastavení prodeje na váhu; u `isWeighted: false` ostatní pole chybí. */
@@ -164,7 +166,37 @@ function finalizeWeighted(product: Product): Product {
   }
   if (!isWeighted(p)) return p;
   const name = p.name.replace(TRAILING_WEIGHT, '').trim();
-  return { ...p, name: name.length >= 2 ? name : p.name, weight: p.category === BOX_CATEGORY ? BOX_WEIGHT_TEXT : `${p.defaultWeightGrams} g` };
+  const weight = boxSizesOf(p) ? boxWeightText(p) : `${p.defaultWeightGrams} g`;
+  // Je-li zadaná cena za 1 kg, je cena krabičky jen odvozená (aby seděla na kartě, v JSON-LD i v administraci).
+  const price = p.pricePerKg ? Math.round(((p.defaultWeightGrams as number) * p.pricePerKg) / 10) / 100 : p.price;
+  return { ...p, name: name.length >= 2 ? name : p.name, weight, price };
+}
+
+/** Čas HH:MM (i H:MM) → „HH:MM“; jinak `null`. */
+function parseClock(value: unknown): string | null {
+  const m = typeof value === 'string' ? /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(value.trim()) : null;
+  return m ? `${m[1].padStart(2, '0')}:${m[2]}` : null;
+}
+
+/**
+ * Omezení času vyzvednutí z administrace: pole { day, from, to }. Prázdné „od“ = od půlnoci, prázdné „do“ = do půlnoci;
+ * záznam bez obou časů nebo s „od“ ≥ „do“ se zahodí. Jeden záznam na den (poslední platí), seřazeno podle dne.
+ */
+export function parsePickupHours(value: unknown): PickupHours[] {
+  if (!Array.isArray(value)) return [];
+  const byDay = new Map<number, PickupHours>();
+  for (const v of value) {
+    const o = (v ?? {}) as { day?: unknown; from?: unknown; to?: unknown };
+    const day = Number(o.day);
+    const fromRaw = typeof o.from === 'string' ? o.from.trim() : '';
+    const toRaw = typeof o.to === 'string' ? o.to.trim() : '';
+    if (!Number.isInteger(day) || day < 0 || day > 6 || (!fromRaw && !toRaw)) continue;
+    const from = fromRaw ? parseClock(fromRaw) : '00:00';
+    const to = toRaw ? parseClock(toRaw) : '23:59';
+    if (!from || !to || from >= to) continue;
+    byDay.set(day, { day, from, to });
+  }
+  return [...byDay.values()].sort((a, b) => a.day - b.day);
 }
 
 /** Dny vyzvednutí z administrace: seznam čísel 0–6 (bez duplicit, seřazený). Všech 7 dní nebo nic = bez omezení (`[]`). */
@@ -185,6 +217,7 @@ export interface ProductInput {
   ingredients?: unknown;
   allergens?: unknown;
   pickupDays?: unknown;
+  pickupHours?: unknown;
   isWeighted?: unknown;
   defaultWeightGrams?: unknown;
   minWeightGrams?: unknown;
@@ -211,6 +244,7 @@ export function buildCustomProduct(id: string, input: ProductInput): { ok: true;
   const weighted = input.isWeighted === undefined ? null : parseWeighted(input);
   if (weighted && !weighted.ok) return weighted;
   const pickupDays = parsePickupDays(input.pickupDays);
+  const pickupHours = parsePickupHours(input.pickupHours);
 
   const note = multiline(input.note, 300);
   const product: Product = {
@@ -223,6 +257,7 @@ export function buildCustomProduct(id: string, input: ProductInput): { ok: true;
     allergens,
     image: PLACEHOLDER_IMAGE,
     ...(pickupDays.length ? { pickupDays } : {}),
+    ...(pickupHours.length ? { pickupHours } : {}),
     ...(note ? { note } : {}),
     custom: true,
   };
@@ -247,7 +282,7 @@ export function normalizeOverrides(raw: unknown): CatalogOverrides {
     const known = new Set(defaultProducts.map((p) => p.id));
     for (const [id, value] of Object.entries(r.edits as Record<string, unknown>)) {
       if (!known.has(id) || !value || typeof value !== 'object') continue;
-      const v = value as { name?: unknown; weight?: unknown; ingredients?: unknown; allergens?: unknown; weighted?: unknown; pickupDays?: unknown };
+      const v = value as { name?: unknown; weight?: unknown; ingredients?: unknown; allergens?: unknown; weighted?: unknown; pickupDays?: unknown; pickupHours?: unknown };
       const edit: ProductEdit = {};
       const name = parseName(v.name);
       if (name !== null) edit.name = name;
@@ -260,6 +295,8 @@ export function normalizeOverrides(raw: unknown): CatalogOverrides {
       }
       const pickupDays = parsePickupDays(v.pickupDays);
       if (pickupDays.length) edit.pickupDays = pickupDays;
+      const pickupHours = parsePickupHours(v.pickupHours);
+      if (pickupHours.length) edit.pickupHours = pickupHours;
       if (Object.keys(edit).length) out.edits[id] = edit;
     }
   }
@@ -295,6 +332,7 @@ function applyEdits(p: Product, overrides: CatalogOverrides): Product {
   if (edit?.allergens !== undefined) out.allergens = [...edit.allergens];
   if (edit?.weighted) setWeighted(out, edit.weighted);
   if (edit?.pickupDays?.length) out.pickupDays = [...edit.pickupDays];
+  if (edit?.pickupHours?.length) out.pickupHours = edit.pickupHours.map((h) => ({ ...h }));
   return out;
 }
 
@@ -305,12 +343,15 @@ export function mergeCatalog(overrides: CatalogOverrides): Product[] {
   return sortByCategory([...base, ...custom]);
 }
 
-/** Nastaví dny vyzvednutí výchozího produktu v override záznamu (prázdný seznam = bez omezení, nic se neukládá). */
-export function setPickupDaysEdit(overrides: CatalogOverrides, base: Product, days: readonly number[]): void {
+/** Nastaví dny a časy vyzvednutí výchozího produktu v override záznamu (prázdné = bez omezení, nic se neukládá). */
+export function setPickupDaysEdit(overrides: CatalogOverrides, base: Product, days: readonly number[], hours: readonly PickupHours[] = []): void {
   const list = parsePickupDays([...days]);
+  const hourList = parsePickupHours([...hours]);
   const edit: ProductEdit = { ...overrides.edits[base.id] };
   if (list.length) edit.pickupDays = list;
   else delete edit.pickupDays;
+  if (hourList.length) edit.pickupHours = hourList;
+  else delete edit.pickupHours;
   if (Object.keys(edit).length) overrides.edits[base.id] = edit;
   else delete overrides.edits[base.id];
 }
