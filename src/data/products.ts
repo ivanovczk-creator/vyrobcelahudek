@@ -405,6 +405,7 @@ export const products: Product[] = [
     isWeighted: true,
     defaultWeightGrams: 130,
     minWeightGrams: 100,
+    pricePerKg: 200,
     ingredients:
       'majonéza, výrobní salám, sterilovaný okurek, hrášek, cibule, hořčice, cukr, worcester, sůl, ocet, pepř',
     allergens: [3, 4, 10],
