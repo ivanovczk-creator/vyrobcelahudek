@@ -1,0 +1,33 @@
+---
+import { WEEK_ORDER, WEEKDAY_NAME, WEEKDAY_SHORT, pickupTimesFor } from '../lib/pickup';
+
+// Jen dny, kdy se vyzvedává (zavřené dny nemá smysl nabízet).
+const days = WEEK_ORDER.filter((d) => pickupTimesFor(d).length > 0);
+
+interface Props {
+  /** Název formulářového pole (jen ve formuláři a v hromadném okně; v řádcích produktů se nepoužívá). */
+  name?: string;
+  /** Předzaškrtnuté dny (0 = neděle … 6 = sobota). Prázdné = bez omezení. */
+  selected?: number[];
+}
+
+const { name, selected = [] } = Astro.props;
+---
+
+<!--
+  Dny, ve kterých lze produkt vyzvednout. Nezaškrtnuto nic = bez omezení (platí běžné vyzvedávací dny).
+  Chipy mají stejný vzhled jako výběr alergenů.
+-->
+<div class="mt-0.5 flex flex-wrap gap-1.5" role="group" aria-label="Dny vyzvednutí">
+  {
+    days.map((d) => (
+      <label title={WEEKDAY_NAME[d]} class="cursor-pointer select-none">
+        <input type="checkbox" class="peer sr-only" name={name} value={d} checked={selected.includes(d)} data-pickup-box={name ? undefined : ''} />
+        <span class="inline-flex min-h-8 min-w-10 items-center justify-center rounded-lg border border-cream-300 bg-white px-2 text-xs font-medium text-slate-soft transition peer-checked:border-wine-700 peer-checked:bg-wine-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-wine-700 peer-focus-visible:ring-offset-1 hover:border-wine-700">
+          {WEEKDAY_SHORT[d]}
+          <span class="sr-only"> – {WEEKDAY_NAME[d]}</span>
+        </span>
+      </label>
+    ))
+  }
+</div>

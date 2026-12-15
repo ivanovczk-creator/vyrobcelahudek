@@ -3,22 +3,24 @@ import { parseAllergens } from '../../../../data/allergens';
 import { productById } from '../../../../data/products';
 import { json, requireAdmin } from '../../../../lib/auth';
 import { getOverrides, saveOverrides } from '../../../../lib/catalog';
-import { mergeCatalog, setAllergenEdit } from '../../../../lib/catalog-core';
+import { mergeCatalog, parsePickupDays, setAllergenEdit, setPickupDaysEdit } from '../../../../lib/catalog-core';
 
 export const prerender = false;
 
 const MAX_IDS = 200;
 
 /**
- * Hromadná úprava alergenů: nastaví stejnou sadu alergenů všem uvedeným produktům najednou (jeden zápis do úložiště).
- * Tělo: { ids: string[], allergens: number[] } – prázdné pole `allergens` alergeny u všech vymaže.
+ * Hromadná úprava produktů: nastaví stejné hodnoty všem uvedeným produktům najednou (jeden zápis do úložiště).
+ * Tělo: { ids: string[], allergens?: number[], pickupDays?: number[] } – alespoň jedna z hodnot.
+ *  - `allergens` nahradí alergeny (prázdné pole = alergeny u všech vymaže),
+ *  - `pickupDays` nahradí dny vyzvednutí (čísla 0–6; prázdné pole = bez omezení).
  * Vrací aktuální podobu upravených produktů.
  */
 export const POST: APIRoute = async (ctx) => {
   const denied = await requireAdmin(ctx);
   if (denied) return denied;
 
-  let body: { ids?: unknown; allergens?: unknown };
+  let body: { ids?: unknown; allergens?: unknown; pickupDays?: unknown };
   try {
     const text = await ctx.request.text();
     if (text.length > 20_000) return json({ ok: false, error: 'Požadavek je příliš velký.' }, 413);
@@ -30,19 +32,30 @@ export const POST: APIRoute = async (ctx) => {
   if (!Array.isArray(body.ids) || body.ids.length === 0 || body.ids.length > MAX_IDS || !body.ids.every((i) => typeof i === 'string')) {
     return json({ ok: false, error: 'Vyberte alespoň jeden produkt.' }, 400);
   }
-  if (!Array.isArray(body.allergens)) return json({ ok: false, error: 'Alergeny musí být seznam čísel 1–14.' }, 400);
+  if (body.allergens !== undefined && !Array.isArray(body.allergens)) return json({ ok: false, error: 'Alergeny musí být seznam čísel 1–14.' }, 400);
+  if (body.pickupDays !== undefined && !Array.isArray(body.pickupDays)) return json({ ok: false, error: 'Dny vyzvednutí musí být seznam čísel 0–6.' }, 400);
+  if (body.allergens === undefined && body.pickupDays === undefined) return json({ ok: false, error: 'Není co uložit.' }, 400);
 
   const ids = [...new Set(body.ids as string[])];
-  const allergens = parseAllergens(body.allergens);
+  const allergens = body.allergens === undefined ? undefined : parseAllergens(body.allergens as number[]);
+  const pickupDays = body.pickupDays === undefined ? undefined : parsePickupDays(body.pickupDays);
   const overrides = await getOverrides();
 
   const customIndex = new Map(overrides.custom.map((p, i) => [p.id, i]));
   for (const id of ids) {
     const base = productById.get(id);
     if (base) {
-      setAllergenEdit(overrides, base, allergens);
+      if (allergens) setAllergenEdit(overrides, base, allergens);
+      if (pickupDays) setPickupDaysEdit(overrides, base, pickupDays);
     } else if (customIndex.has(id)) {
-      overrides.custom[customIndex.get(id)!] = { ...overrides.custom[customIndex.get(id)!], allergens };
+      const i = customIndex.get(id)!;
+      const next = { ...overrides.custom[i] };
+      if (allergens) next.allergens = allergens;
+      if (pickupDays) {
+        if (pickupDays.length) next.pickupDays = pickupDays;
+        else delete next.pickupDays;
+      }
+      overrides.custom[i] = next;
     } else {
       return json({ ok: false, error: `Neznámý produkt: ${id}.` }, 404);
     }

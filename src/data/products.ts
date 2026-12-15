@@ -68,6 +68,11 @@ export interface Product {
   minWeightGrams?: number;
   /** Cena za 1000 g; bez ní se cena dopočítá poměrně z ceny výchozí krabičky. */
   pricePerKg?: number;
+  /**
+   * Dny v týdnu (0 = neděle ... 6 = sobota), kdy lze produkt vyzvednout (např. zákusky jen v úterý a v pátek).
+   * Bez hodnoty / prázdné = každý den, kdy se vyzvedává. Nastavuje se v administraci.
+   */
+  pickupDays?: number[];
   /** Složení (text). */
   ingredients: string;
   /** Čísla alergenů dle nařízení EU 1169/2011 (viz ALLERGENS). */

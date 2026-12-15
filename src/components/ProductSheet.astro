@@ -88,6 +88,10 @@
         <dt class="font-semibold">Složení</dt>
         <dd id="sheet-ingredients" class="whitespace-pre-line text-slate-soft"></dd>
       </div>
+      <div id="sheet-pickup-wrap" hidden>
+        <dt class="font-semibold">Vyzvednutí</dt>
+        <dd id="sheet-pickup" class="text-slate-soft"></dd>
+      </div>
       <div id="sheet-note-wrap" hidden>
         <dt class="font-semibold">Poznámka</dt>
         <dd id="sheet-note" class="text-slate-soft"></dd>
@@ -147,6 +151,7 @@
     priceForGrams,
     pricePerKgOf,
   } from '../lib/weighted';
+  import { daysPhrase } from '../lib/pickup';
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const sheet = $('sheet');
@@ -268,6 +273,8 @@
       : p.custom
         ? 'informace vám rádi sdělíme na vyžádání.'
         : 'výrobek neobsahuje žádný z 14 hlavních alergenů.';
+    $('sheet-pickup-wrap').hidden = !p.pickupDays?.length;
+    $('sheet-pickup').textContent = p.pickupDays?.length ? `Tento produkt lze vyzvednout jen ${daysPhrase(p.pickupDays)}.` : '';
     $('sheet-note-wrap').hidden = !p.note;
     $('sheet-note').textContent = p.note ?? '';
 

@@ -1,6 +1,7 @@
 ---
 import { formatPrice, productImageAlt, productImageUrl, type Product } from '../data/products';
 import { isWeighted } from '../lib/weighted';
+import { daysShort } from '../lib/pickup';
 
 interface Props {
   product: Product;
@@ -64,6 +65,7 @@ const boxLabel = weighted ? `krabička ${product.weight}` : '';
       ) : (
         product.weight && <span class="text-sm leading-tight text-slate-soft" data-weight>{product.weight}</span>
       )}
+      {product.pickupDays?.length ? <span class="text-xs font-semibold leading-tight text-wine-700">Vyzvednutí jen: {daysShort(product.pickupDays)}</span> : null}
       <!-- Řádek s cenou rezervuje místo pro kulaté tlačítko + vpravo dole -->
       <span class="mt-auto flex min-h-11 items-center pr-12 font-serif text-xl font-bold text-wine-700 md:text-[1.4rem]" data-tile-price>
         {formatPrice(product.price)}

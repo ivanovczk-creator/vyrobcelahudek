@@ -27,6 +27,8 @@ export interface ProductEdit {
   allergens?: number[];
   /** Nastavení prodeje na váhu (přepisuje všechna čtyři pole najednou). */
   weighted?: WeightedSettings;
+  /** Dny v týdnu (0–6), kdy lze produkt vyzvednout (jen neprázdné pole; bez omezení se neukládá). */
+  pickupDays?: number[];
 }
 
 /** Nastavení prodeje na váhu; u `isWeighted: false` ostatní pole chybí. */
@@ -127,7 +129,10 @@ function setWeighted(p: Product, w: WeightedSettings): void {
   delete p.defaultWeightGrams;
   delete p.minWeightGrams;
   delete p.pricePerKg;
-  if (!w.isWeighted) return;
+  if (!w.isWeighted) {
+    p.isWeighted = false; // výslovně vypnuto (jinak by se u salátů a pomazánek odvodilo z názvu)
+    return;
+  }
   p.isWeighted = true;
   p.defaultWeightGrams = w.defaultWeightGrams;
   p.minWeightGrams = w.minWeightGrams;
@@ -141,10 +146,32 @@ const TRAILING_WEIGHT = /[\s,–-]*\b\d+(?:[.,]\d+)?\s*(?:g|kg|gr)\.?\s*$/i;
  * Vážené produkty: váha krabičky se bere z `defaultWeightGrams` (údaj o gramáži v názvu by byl duplicitní
  * a mohl by se rozcházet se skutečností, proto se z konce názvu odstraní).
  */
-function finalizeWeighted(p: Product): Product {
+/** Gramáž na konci textu („130 g“, „… 130g“, „1,5 kg“) v gramech; jinak `null`. */
+function gramsFromText(text: string): number | null {
+  const m = /(\d+(?:[.,]\d+)?)\s*(kg|g)\.?\s*$/i.exec(text.trim());
+  if (!m) return null;
+  const grams = Number(m[1].replace(',', '.')) * (m[2].toLowerCase() === 'kg' ? 1000 : 1);
+  return Number.isInteger(grams) && grams >= 1 && grams <= MAX_WEIGHT_GRAMS ? grams : null;
+}
+
+function finalizeWeighted(product: Product): Product {
+  let p = product;
+  // Produkt přidaný v administraci do „Pomazánek a salátů“, u kterého prodej na váhu nikdo výslovně nenastavil
+  // (zapnuto / vypnuto), se prodává na váhu stejně jako ostatní; výchozí krabička se vezme z váhy nebo názvu („… 130g“).
+  if (p.custom && p.isWeighted === undefined && p.category === 'pomazanky-salaty') {
+    const grams = gramsFromText(p.weight ?? '') ?? gramsFromText(p.name);
+    if (grams) p = { ...p, isWeighted: true, defaultWeightGrams: grams, minWeightGrams: Math.min(DEFAULT_MIN_WEIGHT_GRAMS, grams) };
+  }
   if (!isWeighted(p)) return p;
   const name = p.name.replace(TRAILING_WEIGHT, '').trim();
   return { ...p, name: name.length >= 2 ? name : p.name, weight: `${p.defaultWeightGrams} g` };
+}
+
+/** Dny vyzvednutí z administrace: seznam čísel 0–6 (bez duplicit, seřazený). Všech 7 dní nebo nic = bez omezení (`[]`). */
+export function parsePickupDays(value: unknown): number[] {
+  if (!Array.isArray(value)) return [];
+  const days = [...new Set(value.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))].sort((a, b) => a - b);
+  return days.length === 7 ? [] : days;
 }
 
 /** Složení: volný víceřádkový text (max. 600 znaků), může být prázdné. */
@@ -157,6 +184,7 @@ export interface ProductInput {
   price?: unknown;
   ingredients?: unknown;
   allergens?: unknown;
+  pickupDays?: unknown;
   isWeighted?: unknown;
   defaultWeightGrams?: unknown;
   minWeightGrams?: unknown;
@@ -179,8 +207,10 @@ export function buildCustomProduct(id: string, input: ProductInput): { ok: true;
 
   const allergens = parseAllergens(input.allergens);
 
-  const weighted = parseWeighted(input);
-  if (!weighted.ok) return weighted;
+  // Bez zadaného `isWeighted` (starší záznamy) se nic nenastavuje; u salátů a pomazánek ho případně odvodí finalizeWeighted.
+  const weighted = input.isWeighted === undefined ? null : parseWeighted(input);
+  if (weighted && !weighted.ok) return weighted;
+  const pickupDays = parsePickupDays(input.pickupDays);
 
   const note = multiline(input.note, 300);
   const product: Product = {
@@ -192,10 +222,11 @@ export function buildCustomProduct(id: string, input: ProductInput): { ok: true;
     ingredients: parseIngredients(input.ingredients),
     allergens,
     image: PLACEHOLDER_IMAGE,
+    ...(pickupDays.length ? { pickupDays } : {}),
     ...(note ? { note } : {}),
     custom: true,
   };
-  setWeighted(product, weighted.settings);
+  if (weighted?.ok) setWeighted(product, weighted.settings);
   return { ok: true, product: finalizeWeighted(product) };
 }
 
@@ -216,7 +247,7 @@ export function normalizeOverrides(raw: unknown): CatalogOverrides {
     const known = new Set(defaultProducts.map((p) => p.id));
     for (const [id, value] of Object.entries(r.edits as Record<string, unknown>)) {
       if (!known.has(id) || !value || typeof value !== 'object') continue;
-      const v = value as { name?: unknown; weight?: unknown; ingredients?: unknown; allergens?: unknown; weighted?: unknown };
+      const v = value as { name?: unknown; weight?: unknown; ingredients?: unknown; allergens?: unknown; weighted?: unknown; pickupDays?: unknown };
       const edit: ProductEdit = {};
       const name = parseName(v.name);
       if (name !== null) edit.name = name;
@@ -227,6 +258,8 @@ export function normalizeOverrides(raw: unknown): CatalogOverrides {
         const weighted = parseWeighted(v.weighted);
         if (weighted.ok) edit.weighted = weighted.settings;
       }
+      const pickupDays = parsePickupDays(v.pickupDays);
+      if (pickupDays.length) edit.pickupDays = pickupDays;
       if (Object.keys(edit).length) out.edits[id] = edit;
     }
   }
@@ -261,6 +294,7 @@ function applyEdits(p: Product, overrides: CatalogOverrides): Product {
   if (edit?.ingredients !== undefined) out.ingredients = edit.ingredients;
   if (edit?.allergens !== undefined) out.allergens = [...edit.allergens];
   if (edit?.weighted) setWeighted(out, edit.weighted);
+  if (edit?.pickupDays?.length) out.pickupDays = [...edit.pickupDays];
   return out;
 }
 
@@ -269,6 +303,16 @@ export function mergeCatalog(overrides: CatalogOverrides): Product[] {
   const base = defaultProducts.map((p) => finalizeWeighted(applyEdits(p, overrides)));
   const custom = overrides.custom.map((p) => finalizeWeighted(overrides.prices[p.id] !== undefined ? { ...p, price: overrides.prices[p.id] } : p));
   return sortByCategory([...base, ...custom]);
+}
+
+/** Nastaví dny vyzvednutí výchozího produktu v override záznamu (prázdný seznam = bez omezení, nic se neukládá). */
+export function setPickupDaysEdit(overrides: CatalogOverrides, base: Product, days: readonly number[]): void {
+  const list = parsePickupDays([...days]);
+  const edit: ProductEdit = { ...overrides.edits[base.id] };
+  if (list.length) edit.pickupDays = list;
+  else delete edit.pickupDays;
+  if (Object.keys(edit).length) overrides.edits[base.id] = edit;
+  else delete overrides.edits[base.id];
 }
 
 /**

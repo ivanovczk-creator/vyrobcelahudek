@@ -107,13 +107,19 @@ export const orderConfig = {
   blockedDates: [] as string[],
 
   /**
-   * Blokované dny v týdnu (0 = neděle, 1 = pondělí ... 6 = sobota).
-   * Příklad: [0] = v neděli se nevyzvedává.
+   * Okna vyzvednutí podle dne v týdnu (0 = neděle, 1 = pondělí ... 6 = sobota); prázdné pole = zavřeno,
+   * v ten den se nevyzvedává. Z oken se odvozují i otevírací hodiny (JSON-LD, /kontakt).
+   * Aktuálně: Po–Pá 6:00–17:00, So 7:00–11:00, Ne zavřeno.
    */
-  blockedWeekdays: [] as number[],
-
-  /** Nabízená okna vyzvednutí. */
-  pickupTimes: ['08:00 – 10:00', '10:00 – 12:00', '12:00 – 14:00', '14:00 – 17:00'] as string[],
+  pickupSchedule: {
+    0: [],
+    1: ['06:00 – 08:00', '08:00 – 10:00', '10:00 – 12:00', '12:00 – 14:00', '14:00 – 17:00'],
+    2: ['06:00 – 08:00', '08:00 – 10:00', '10:00 – 12:00', '12:00 – 14:00', '14:00 – 17:00'],
+    3: ['06:00 – 08:00', '08:00 – 10:00', '10:00 – 12:00', '12:00 – 14:00', '14:00 – 17:00'],
+    4: ['06:00 – 08:00', '08:00 – 10:00', '10:00 – 12:00', '12:00 – 14:00', '14:00 – 17:00'],
+    5: ['06:00 – 08:00', '08:00 – 10:00', '10:00 – 12:00', '12:00 – 14:00', '14:00 – 17:00'],
+    6: ['07:00 – 09:00', '09:00 – 11:00'],
+  } as Record<number, string[]>,
 
   /** Časové pásmo, podle kterého se počítá "dnes". */
   timeZone: 'Europe/Prague',

@@ -11,6 +11,7 @@ import {
   type Product,
 } from '../data/products';
 import { MAX_LEAD_DAYS, MIN_LEAD_DAYS } from './leadtime';
+import { openingHoursSpecification } from './pickup';
 
 /** Absolutní URL pro cestu v rámci webu. */
 export const absoluteUrl = (path: string) => new URL(path, SITE_URL).href;
@@ -37,7 +38,8 @@ export function localBusinessJsonLd() {
     email: operator.email,
     sameAs: facebookLinks.map((l) => l.url),
     servesCuisine: 'Česká studená kuchyně, chlebíčky, obložené mísy, zákusky, pekařské výrobky',
-    priceRange: '$$',
+    priceRange: '$',
+    openingHoursSpecification: openingHoursSpecification(),
     address: {
       '@type': 'PostalAddress',
       streetAddress: pickup.street,
