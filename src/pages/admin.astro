@@ -654,13 +654,18 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
       `${n.toLocaleString('cs-CZ', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}\u00a0Kč`;
 
     /** Zapne / vypne pole, zamkne váhu a vypočítá živý náhled ceny za 1 kg. */
+    /** Kategorie řádku (data-cat) nebo formuláře (pole „category“). */
+    const scopeCategory = (scope: HTMLElement) => scope.dataset.cat ?? (scope.querySelector<HTMLSelectElement>('[name="category"]')?.value ?? '');
+
     function updateWeightedUi(scope: HTMLElement, weightEl: HTMLInputElement, priceEl: HTMLInputElement) {
       const box = weightedBox(scope);
       const w = readWeighted(scope);
       box.querySelector<HTMLElement>('[data-w-fields]')!.hidden = !w.enabled;
       scope.querySelector<HTMLElement>('[data-w-count]')?.replaceChildren(w.enabled ? ' (zapnuto)' : '');
       weightEl.disabled = w.enabled;
-      if (w.enabled && /^\d+$/.test(w.def)) weightEl.value = `${Number(w.def)} g`;
+      const isBox = scopeCategory(scope) === 'pomazanky-salaty';
+      if (w.enabled && isBox) weightEl.value = '250 / 500 / 1000 g';
+      else if (w.enabled && /^\d+$/.test(w.def)) weightEl.value = `${Number(w.def)} g`;
 
       const preview = box.querySelector<HTMLElement>('[data-w-preview]')!;
       const def = Number(w.def);
@@ -671,8 +676,9 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
         return;
       }
       const perKg = ppk > 0 ? ppk : Math.round((price / def) * 1000 * 100) / 100;
-      const sample = ppk > 0 ? Math.round(340 * ppk) / 1000 : Math.round((340 / def) * price * 100) / 100;
-      preview.textContent = `Cena za 1 kg: ${fmtKc(perKg)}${ppk > 0 ? '' : ' (dopočteno z ceny krabičky)'} · např. 340 g = ${fmtKc(sample)}`;
+      const costOf = (g: number) => (ppk > 0 ? Math.round(((g * ppk) / 1000) * 100) / 100 : Math.round((g / def) * price * 100) / 100);
+      const samples = (isBox ? [250, 500, 1000] : [340]).map((g) => `${g} g = ${fmtKc(costOf(g))}`).join(' · ');
+      preview.textContent = `Cena za 1 kg: ${fmtKc(perKg)}${ppk > 0 ? '' : ' (dopočteno z ceny krabičky)'} · ${isBox ? '' : 'např. '}${samples}`;
     }
     /** Při zapnutí doplní váhu krabičky z textu váhy (např. „130 g“) a výchozí minimum. */
     function autofillWeighted(scope: HTMLElement, weightEl: HTMLInputElement) {

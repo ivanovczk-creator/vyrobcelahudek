@@ -1,4 +1,5 @@
 ---
+import { listPrice } from '../lib/weighted';
 import Layout from '../layouts/Layout.astro';
 import { ALLERGEN_IDS, ALLERGEN_SHORT, ALLERGENS } from '../data/allergens';
 import { categoryPath, formatPrice, mainCategories, subcategoriesOf, type Product } from '../data/products';
@@ -68,7 +69,7 @@ const allergenText = (p: Product) => (p.allergens.length ? '' : p.custom ? 'Na v
                     <th scope="row" class="block text-left font-semibold md:table-cell md:px-4 md:py-3 md:align-top">
                       {p.name}
                       {p.weight && <span class="ml-1 font-normal text-slate-soft">({p.weight})</span>}
-                      <span class="block font-normal text-slate-soft md:hidden">{formatPrice(p.price)}</span>
+                      <span class="block font-normal text-slate-soft md:hidden">{formatPrice(listPrice(p))}</span>
                     </th>
                     <td class="mt-1 block leading-snug text-slate-soft md:mt-0 md:table-cell md:px-4 md:py-3 md:align-top">
                       <span class="font-semibold text-slate-ink md:hidden">Složení: </span>

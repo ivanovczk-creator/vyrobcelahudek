@@ -1,4 +1,5 @@
 import { SITE_URL, DEFAULT_OG_IMAGE, facebookLinks, serviceArea, siteConfig } from '../config/site';
+import { listPrice } from './weighted';
 import {
   categories,
   categoryPath,
@@ -119,7 +120,7 @@ export function productListJsonLd(options: { name?: string; items?: readonly Pro
         offers: {
           '@type': 'Offer',
           url: pageUrl,
-          price: p.price.toFixed(2),
+          price: listPrice(p).toFixed(2),
           priceCurrency: 'CZK',
           availability: 'https://schema.org/InStock',
           seller: { '@id': `${SITE_URL}/#business` },

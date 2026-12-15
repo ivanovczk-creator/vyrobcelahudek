@@ -7,7 +7,7 @@ import {
   type CategoryId,
   type Product,
 } from '../data/products';
-import { DEFAULT_MIN_WEIGHT_GRAMS, MAX_WEIGHT_GRAMS, isWeighted } from './weighted';
+import { BOX_CATEGORY, BOX_WEIGHT_TEXT, DEFAULT_MIN_WEIGHT_GRAMS, MAX_WEIGHT_GRAMS, isWeighted } from './weighted';
 
 /**
  * Katalog = výchozí produkty ze `src/data/products.ts` + úpravy z administrace (Netlify Blobs):
@@ -164,7 +164,7 @@ function finalizeWeighted(product: Product): Product {
   }
   if (!isWeighted(p)) return p;
   const name = p.name.replace(TRAILING_WEIGHT, '').trim();
-  return { ...p, name: name.length >= 2 ? name : p.name, weight: `${p.defaultWeightGrams} g` };
+  return { ...p, name: name.length >= 2 ? name : p.name, weight: p.category === BOX_CATEGORY ? BOX_WEIGHT_TEXT : `${p.defaultWeightGrams} g` };
 }
 
 /** Dny vyzvednutí z administrace: seznam čísel 0–6 (bez duplicit, seřazený). Všech 7 dní nebo nic = bez omezení (`[]`). */

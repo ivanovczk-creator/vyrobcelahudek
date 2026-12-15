@@ -47,8 +47,8 @@
     <!-- Přesná váha – jen u produktů prodávaných na váhu -->
     <div id="sheet-weighted" class="space-y-3" hidden>
       <div>
-        <label for="sheet-grams" class="mb-1.5 block text-sm font-semibold">Přesná váha</label>
-        <div class="flex items-stretch gap-2">
+        <label for="sheet-grams" id="sheet-g-label" class="mb-1.5 block text-sm font-semibold">Přesná váha</label>
+        <div id="sheet-g-free" class="flex items-stretch gap-2">
           <button
             type="button"
             id="sheet-g-dec"
@@ -141,6 +141,8 @@
   import {
     MAX_WEIGHT_GRAMS,
     QUICK_WEIGHTS,
+    boxSizesOf,
+    startGrams,
     WEIGHT_STEP_GRAMS,
     cartKey,
     defaultGrams,
@@ -178,7 +180,10 @@
   function renderQuick() {
     const p = current!;
     // Výchozí krabička + 250 / 500 / 1000 g (bez duplicit a bez hodnot pod minimem).
-    const options = [...new Set([defaultGrams(p), ...QUICK_WEIGHTS])].filter((g) => g >= minGrams(p));
+    // Saláty a pomazánky: jen pevné krabičky (s cenou přímo na tlačítku).
+    const box = boxSizesOf(p);
+    const options = box ? [...box] : [...new Set([defaultGrams(p), ...QUICK_WEIGHTS])].filter((g) => g >= minGrams(p));
+    gQuick.className = box ? 'grid grid-cols-3 gap-2' : 'flex flex-wrap gap-2';
     gQuick.replaceChildren(
       ...options.map((g) => {
         const b = document.createElement('button');
@@ -187,7 +192,12 @@
         b.className =
           'rounded-xl border border-cream-300 bg-white px-3 py-2 text-sm font-semibold transition hover:border-wine-700 aria-pressed:border-wine-700 aria-pressed:bg-wine-700 aria-pressed:text-white active:scale-[0.96]';
         b.append(formatGrams(g));
-        if (g === defaultGrams(p)) {
+        if (box) {
+          const price = document.createElement('span');
+          price.className = 'block text-xs font-normal opacity-80';
+          price.textContent = formatPrice(priceForGrams(p, g));
+          b.append(price);
+        } else if (g === defaultGrams(p)) {
           const tag = document.createElement('span');
           tag.className = 'ml-1 text-xs font-normal opacity-80';
           tag.textContent = 'krabička';
@@ -252,7 +262,8 @@
     $('sheet-title').textContent = p.name;
     $('sheet-price').textContent = formatPrice(p.price);
     // U vážených produktů se pod názvem ukazuje výchozí krabička a cena za kilo.
-    const sub = w ? `Krabička ${formatGrams(defaultGrams(p))} za ${formatPrice(p.price)}` : (p.weight ?? '');
+    const box = boxSizesOf(p);
+    const sub = box ? `Krabičky ${box.map(formatGrams).join(', ')}` : w ? `Krabička ${formatGrams(defaultGrams(p))} za ${formatPrice(p.price)}` : (p.weight ?? '');
     $('sheet-weight').textContent = sub;
     $('sheet-weight').hidden = !sub;
 
@@ -261,8 +272,10 @@
     if (w) {
       gramsInput.min = String(minGrams(p));
       gramsInput.max = String(MAX_WEIGHT_GRAMS);
+      $('sheet-g-free').hidden = !!box;
+      $('sheet-g-label').textContent = box ? 'Zvolte velikost krabičky' : 'Přesná váha';
       renderQuick();
-      setGrams(defaultGrams(p));
+      setGrams(startGrams(p));
     }
 
     $('sheet-ingredients-wrap').hidden = !p.ingredients;
