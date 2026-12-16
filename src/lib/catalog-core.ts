@@ -167,9 +167,7 @@ function finalizeWeighted(product: Product): Product {
   if (!isWeighted(p)) return p;
   const name = p.name.replace(TRAILING_WEIGHT, '').trim();
   const weight = boxSizesOf(p) ? boxWeightText(p) : `${p.defaultWeightGrams} g`;
-  // Je-li zadaná cena za 1 kg, je cena krabičky jen odvozená (aby seděla na kartě, v JSON-LD i v administraci).
-  const price = p.pricePerKg ? Math.round(((p.defaultWeightGrams as number) * p.pricePerKg) / 10) / 100 : p.price;
-  return { ...p, name: name.length >= 2 ? name : p.name, weight, price };
+  return { ...p, name: name.length >= 2 ? name : p.name, weight };
 }
 
 /** Čas HH:MM (i H:MM) → „HH:MM“; jinak `null`. */

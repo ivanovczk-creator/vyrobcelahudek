@@ -689,11 +689,6 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
       weightEl.disabled = w.enabled;
       const isBox = scopeCategory(scope) === 'pomazanky-salaty';
       const boxSizes = [...new Set([Number(w.def) || 0, 250, 500, 1000])].filter(Boolean).sort((a, b) => a - b);
-      // Je-li zadaná cena za 1 kg, cena krabičky se dopočítá a nejde ručně měnit.
-      const kgPrice = w.ppk ? parseInput(w.ppk) : 0;
-      const lockPrice = w.enabled && kgPrice > 0 && /^\d+$/.test(w.def);
-      priceEl.disabled = lockPrice;
-      if (lockPrice) priceEl.value = fmtPrice(Math.round((Number(w.def) * kgPrice) / 10) / 100);
       if (w.enabled && isBox) weightEl.value = `${boxSizes.join(' / ')} g`;
       else if (w.enabled && /^\d+$/.test(w.def)) weightEl.value = `${Number(w.def)} g`;
 
@@ -706,7 +701,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
         return;
       }
       const perKg = ppk > 0 ? ppk : Math.round((price / def) * 1000 * 100) / 100;
-      const costOf = (g: number) => (ppk > 0 ? Math.round(((g * ppk) / 1000) * 100) / 100 : Math.round((g / def) * price * 100) / 100);
+      const costOf = (g: number) => (g === def ? price : ppk > 0 ? Math.round(((g * ppk) / 1000) * 100) / 100 : Math.round((g / def) * price * 100) / 100);
       const samples = (isBox ? boxSizes : [340]).map((g) => `${g} g = ${fmtKc(costOf(g))}`).join(' · ');
       preview.textContent = `Cena za 1 kg: ${fmtKc(perKg)}${ppk > 0 ? '' : ' (dopočteno z ceny krabičky)'} · ${isBox ? '' : 'např. '}${samples}`;
     }

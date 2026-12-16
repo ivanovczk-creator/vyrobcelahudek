@@ -10,8 +10,8 @@ import type { Product } from '../data/products';
  * Výchozí krabička stojí vždy přesně základní cenu.
  *
  * Saláty a pomazánky (kategorie `BOX_CATEGORY`) se prodávají jen v pevných krabičkách: výchozí krabička
- * produktu (130 g, tuňáková 125 g) a dále `BOX_SIZES` (250 / 500 / 1000 g). Cena je vždy `pricePerKg` × gramy,
- * jiná gramáž je neplatná.
+ * produktu (130 g, tuňáková 125 g; jeho cena je přímo `price`) a dále `BOX_SIZES` (250 / 500 / 1000 g; cena =
+ * `pricePerKg` × gramy). Jiná gramáž je neplatná.
  *
  * V košíku je každá gramáž samostatná položka s klíčem `id@gramy`; výchozí krabička má klíč jen `id`
  * (takže starší košíky zůstávají platné a „+“ na kartě se sloučí s volbou stejné gramáže v detailu).
@@ -64,9 +64,10 @@ export const isValidGrams = (p: BoxFields & Pick<Product, 'minWeightGrams'>, gra
 
 /** Cena za zadanou gramáž (v Kč, na haléře). */
 export function priceForGrams(p: WeightedFields, grams: number): number {
-  // Cena za 1 kg má přednost (i pro výchozí krabičku), jinak se počítá poměrně z ceny krabičky.
-  if (p.pricePerKg) return round2((grams * p.pricePerKg) / 1000);
-  return grams === defaultGrams(p) ? p.price : round2((grams / defaultGrams(p)) * p.price);
+  // Výchozí krabička má vlastní (v administraci nastavitelnou) cenu, ostatní gramáže se počítají z ceny za 1 kg
+  // (bez ní poměrně z ceny krabičky).
+  if (grams === defaultGrams(p)) return p.price;
+  return p.pricePerKg ? round2((grams * p.pricePerKg) / 1000) : round2((grams / defaultGrams(p)) * p.price);
 }
 
 /** Cena za 1 kg (zadaná, nebo dopočtená z ceny výchozí krabičky). */
