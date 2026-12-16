@@ -83,6 +83,10 @@
       <div id="sheet-g-quick" class="flex flex-wrap gap-2" role="group" aria-label="Rychlá volba váhy"></div>
     </div>
 
+    <p id="sheet-disabled" hidden class="rounded-xl bg-wine-700/10 px-3 py-2 text-sm font-semibold text-wine-700">
+      Tento produkt je dočasně nedostupný – přes e-shop ho teď nelze objednat.
+    </p>
+
     <dl class="space-y-3 text-sm leading-relaxed">
       <div id="sheet-ingredients-wrap">
         <dt class="font-semibold">Složení</dt>
@@ -121,7 +125,7 @@
     <button
       type="button"
       id="sheet-confirm"
-      class="btn-primary w-full !min-h-14 !text-lg transition-transform duration-100 active:scale-[0.96]"
+      class="btn-primary w-full !min-h-14 !text-lg transition-transform duration-100 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
     >
       Přidat do košíku
     </button>
@@ -217,6 +221,11 @@
   function render() {
     if (!current) return;
     const p = current;
+    if (p.orderDisabled) {
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = 'Dočasně nelze objednat';
+      return;
+    }
     if (weighted()) {
       const valid = gramsValid();
       const key = valid ? cartKey(p, grams) : '';
@@ -267,8 +276,10 @@
     $('sheet-weight').textContent = sub;
     $('sheet-weight').hidden = !sub;
 
-    $('sheet-weighted').hidden = !w;
-    $('sheet-qty-row').hidden = w;
+    const off = !!p.orderDisabled;
+    $('sheet-disabled').hidden = !off;
+    $('sheet-weighted').hidden = !w || off;
+    $('sheet-qty-row').hidden = w || off;
     if (w) {
       gramsInput.min = String(minGrams(p));
       gramsInput.max = String(MAX_WEIGHT_GRAMS);

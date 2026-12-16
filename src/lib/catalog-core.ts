@@ -31,6 +31,7 @@ export interface ProductEdit {
   /** Dny v týdnu (0–6), kdy lze produkt vyzvednout (jen neprázdné pole; bez omezení se neukládá). */
   pickupDays?: number[];
   pickupHours?: PickupHours[];
+  orderDisabled?: boolean;
 }
 
 /** Nastavení prodeje na váhu; u `isWeighted: false` ostatní pole chybí. */
@@ -216,6 +217,7 @@ export interface ProductInput {
   allergens?: unknown;
   pickupDays?: unknown;
   pickupHours?: unknown;
+  orderDisabled?: unknown;
   isWeighted?: unknown;
   defaultWeightGrams?: unknown;
   minWeightGrams?: unknown;
@@ -243,6 +245,7 @@ export function buildCustomProduct(id: string, input: ProductInput): { ok: true;
   if (weighted && !weighted.ok) return weighted;
   const pickupDays = parsePickupDays(input.pickupDays);
   const pickupHours = parsePickupHours(input.pickupHours);
+  const orderDisabled = input.orderDisabled === true || input.orderDisabled === 'true';
 
   const note = multiline(input.note, 300);
   const product: Product = {
@@ -256,6 +259,7 @@ export function buildCustomProduct(id: string, input: ProductInput): { ok: true;
     image: PLACEHOLDER_IMAGE,
     ...(pickupDays.length ? { pickupDays } : {}),
     ...(pickupHours.length ? { pickupHours } : {}),
+    ...(orderDisabled ? { orderDisabled: true } : {}),
     ...(note ? { note } : {}),
     custom: true,
   };
@@ -280,7 +284,7 @@ export function normalizeOverrides(raw: unknown): CatalogOverrides {
     const known = new Set(defaultProducts.map((p) => p.id));
     for (const [id, value] of Object.entries(r.edits as Record<string, unknown>)) {
       if (!known.has(id) || !value || typeof value !== 'object') continue;
-      const v = value as { name?: unknown; weight?: unknown; ingredients?: unknown; allergens?: unknown; weighted?: unknown; pickupDays?: unknown; pickupHours?: unknown };
+      const v = value as { name?: unknown; weight?: unknown; ingredients?: unknown; allergens?: unknown; weighted?: unknown; pickupDays?: unknown; pickupHours?: unknown; orderDisabled?: unknown };
       const edit: ProductEdit = {};
       const name = parseName(v.name);
       if (name !== null) edit.name = name;
@@ -295,6 +299,7 @@ export function normalizeOverrides(raw: unknown): CatalogOverrides {
       if (pickupDays.length) edit.pickupDays = pickupDays;
       const pickupHours = parsePickupHours(v.pickupHours);
       if (pickupHours.length) edit.pickupHours = pickupHours;
+      if (v.orderDisabled === true) edit.orderDisabled = true;
       if (Object.keys(edit).length) out.edits[id] = edit;
     }
   }
@@ -331,6 +336,7 @@ function applyEdits(p: Product, overrides: CatalogOverrides): Product {
   if (edit?.weighted) setWeighted(out, edit.weighted);
   if (edit?.pickupDays?.length) out.pickupDays = [...edit.pickupDays];
   if (edit?.pickupHours?.length) out.pickupHours = edit.pickupHours.map((h) => ({ ...h }));
+  if (edit?.orderDisabled) out.orderDisabled = true;
   return out;
 }
 
@@ -339,6 +345,15 @@ export function mergeCatalog(overrides: CatalogOverrides): Product[] {
   const base = defaultProducts.map((p) => finalizeWeighted(applyEdits(p, overrides)));
   const custom = overrides.custom.map((p) => finalizeWeighted(overrides.prices[p.id] !== undefined ? { ...p, price: overrides.prices[p.id] } : p));
   return sortByCategory([...base, ...custom]);
+}
+
+/** Zapne / vypne „dočasně nelze objednat“ u výchozího produktu (vypnuto = nic se neukládá). */
+export function setOrderDisabledEdit(overrides: CatalogOverrides, base: Product, disabled: boolean): void {
+  const edit: ProductEdit = { ...overrides.edits[base.id] };
+  if (disabled) edit.orderDisabled = true;
+  else delete edit.orderDisabled;
+  if (Object.keys(edit).length) overrides.edits[base.id] = edit;
+  else delete overrides.edits[base.id];
 }
 
 /** Nastaví dny a časy vyzvednutí výchozího produktu v override záznamu (prázdné = bez omezení, nic se neukládá). */

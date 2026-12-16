@@ -84,6 +84,10 @@ export function validateOrder(
       const weightGrams = (it as any)?.weightGrams;
       const qty = (it as any)?.qty;
       const product = catalog.get(id);
+      if (product?.orderDisabled) {
+        errors.items = `Produkt „${product.name}“ si teď nelze objednat přes e-shop. Odeberte ho prosím z košíku.`;
+        break;
+      }
       // Gramáž musí být celé číslo od minima produktu; u běžných produktů se nesmí posílat vůbec.
       const grams = weightGrams === undefined || weightGrams === null ? null : weightGrams;
       const line = product ? resolveLine(product, grams) : null;

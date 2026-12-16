@@ -17,6 +17,8 @@ const weighted = isWeighted(product);
 const box = boxSizesOf(product);
 const boxLabel = weighted ? `krabička ${formatGrams(startGrams(product))}` : '';
 const tilePrice = listPrice(product);
+// Dočasně nelze objednat (vypnuto v administraci): karta zůstává vidět, jen bez tlačítka „+“.
+const off = !!product.orderDisabled;
 ---
 
 <!--
@@ -54,7 +56,7 @@ const tilePrice = listPrice(product);
         loading={eager ? 'eager' : 'lazy'}
         fetchpriority={priority ? 'high' : undefined}
         decoding="async"
-        class="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+        class:list={['size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100', off && 'opacity-60 grayscale']}
       />
     </span>
     <span class="flex flex-1 flex-col gap-1 p-3 pb-2">
@@ -67,6 +69,7 @@ const tilePrice = listPrice(product);
       ) : (
         product.weight && <span class="text-sm leading-tight text-slate-soft" data-weight>{product.weight}</span>
       )}
+      {off ? <span class="text-xs font-bold leading-tight text-wine-700">Dočasně nelze objednat</span> : null}
       {product.pickupDays?.length || product.pickupHours?.length ? <span class="text-xs font-semibold leading-tight text-wine-700">Vyzvednutí jen: {pickupHoursText(product)}</span> : null}
       <!-- Řádek s cenou rezervuje místo pro kulaté tlačítko + vpravo dole -->
       <span class="mt-auto flex min-h-11 items-center pr-12 font-serif text-xl font-bold text-wine-700 md:text-[1.4rem]" data-tile-price>
@@ -78,6 +81,8 @@ const tilePrice = listPrice(product);
   <button
     type="button"
     data-quick-add
+    hidden={off}
+    disabled={off}
     data-id={product.id}
     aria-label={`Přidat do košíku: ${product.name}${weighted ? `, ${boxLabel}` : product.weight ? `, ${product.weight}` : ''}`}
     class="absolute bottom-3 right-3 z-10 grid size-10 place-items-center rounded-full bg-wine-700 text-white shadow-md shadow-wine-700/30 transition duration-100 hover:bg-wine-800 active:scale-90"

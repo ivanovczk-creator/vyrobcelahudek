@@ -82,6 +82,8 @@ export interface Product {
   pickupDays?: number[];
   /** Omezení času vyzvednutí v jednotlivých dnech (chybějící den = celá otevírací doba). */
   pickupHours?: PickupHours[];
+  /** Dočasně nelze objednat přes e-shop (např. přes svátky) – produkt zůstane vidět, jen ho nepůjde přidat do košíku. Nastavuje se v administraci. */
+  orderDisabled?: boolean;
   /** Složení (text). */
   ingredients: string;
   /** Čísla alergenů dle nařízení EU 1169/2011 (viz ALLERGENS). */

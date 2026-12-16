@@ -49,7 +49,8 @@ export const getProduct = (id: string): Product | undefined => catalog.get(id);
 function resolve(key: string) {
   const { id, grams, valid } = parseKey(key);
   const product = catalog.get(id);
-  if (!valid || !product) return null;
+  // Produkt, který se právě nedá objednat (vypnuto v administraci), se z košíku odstraní jako neplatný.
+  if (!valid || !product || product.orderDisabled) return null;
   const line = resolveLine(product, grams);
   // Jen kanonický klíč (výchozí krabička je vždy bez přípony), aby se stejné gramáže nikdy neduplikovaly.
   return line && cartKey(product, line.grams) === key ? { product, line } : null;

@@ -122,7 +122,7 @@ export function productListJsonLd(options: { name?: string; items?: readonly Pro
           url: pageUrl,
           price: listPrice(p).toFixed(2),
           priceCurrency: 'CZK',
-          availability: 'https://schema.org/InStock',
+          availability: p.orderDisabled ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
           seller: { '@id': `${SITE_URL}/#business` },
           shippingDetails: shippingDetailsJsonLd(),
           hasMerchantReturnPolicy: merchantReturnPolicyJsonLd(),
