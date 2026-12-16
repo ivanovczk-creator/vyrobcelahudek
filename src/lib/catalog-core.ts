@@ -46,9 +46,11 @@ export interface CatalogOverrides {
   prices: Record<string, number>;
   edits: Record<string, ProductEdit>;
   custom: Product[];
+  /** Produkty s fotkou nahranou v administraci: id → čas nahrání (ms). Slouží jako verze v URL fotky (dlouhá cache). */
+  photos: Record<string, number>;
 }
 
-export const emptyOverrides = (): CatalogOverrides => ({ prices: {}, edits: {}, custom: [] });
+export const emptyOverrides = (): CatalogOverrides => ({ prices: {}, edits: {}, custom: [], photos: {} });
 
 export const MAX_NAME = 80;
 export const MAX_WEIGHT = 30;
@@ -271,7 +273,13 @@ export function buildCustomProduct(id: string, input: ProductInput): { ok: true;
 export function normalizeOverrides(raw: unknown): CatalogOverrides {
   const out = emptyOverrides();
   if (!raw || typeof raw !== 'object') return out;
-  const r = raw as { prices?: unknown; edits?: unknown; custom?: unknown };
+  const r = raw as { prices?: unknown; edits?: unknown; custom?: unknown; photos?: unknown };
+
+  if (r.photos && typeof r.photos === 'object') {
+    for (const [id, value] of Object.entries(r.photos as Record<string, unknown>)) {
+      if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) out.photos[id] = value;
+    }
+  }
 
   if (r.prices && typeof r.prices === 'object') {
     for (const [id, value] of Object.entries(r.prices as Record<string, unknown>)) {
@@ -342,8 +350,9 @@ function applyEdits(p: Product, overrides: CatalogOverrides): Product {
 
 /** Výsledný katalog: výchozí produkty s úpravami (cena, název, váha, složení, alergeny, prodej na váhu) + přidané produkty (řazeno podle kategorií). */
 export function mergeCatalog(overrides: CatalogOverrides): Product[] {
-  const base = defaultProducts.map((p) => finalizeWeighted(applyEdits(p, overrides)));
-  const custom = overrides.custom.map((p) => finalizeWeighted(overrides.prices[p.id] !== undefined ? { ...p, price: overrides.prices[p.id] } : p));
+  const withPhoto = (p: Product): Product => (overrides.photos[p.id] ? { ...p, photoV: overrides.photos[p.id] } : p);
+  const base = defaultProducts.map((p) => withPhoto(finalizeWeighted(applyEdits(p, overrides))));
+  const custom = overrides.custom.map((p) => withPhoto(finalizeWeighted(overrides.prices[p.id] !== undefined ? { ...p, price: overrides.prices[p.id] } : p)));
   return sortByCategory([...base, ...custom]);
 }
 

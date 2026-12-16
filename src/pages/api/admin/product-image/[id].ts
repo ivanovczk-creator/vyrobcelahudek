@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { productById } from '../../../../data/products';
 import { json, requireAdmin } from '../../../../lib/auth';
-import { getCatalogMap } from '../../../../lib/catalog';
+import { getCatalogMap, getOverrides, saveOverrides } from '../../../../lib/catalog';
 import { remove, setBinary } from '../../../../lib/storage';
 
 export const prerender = false;
@@ -35,6 +35,10 @@ export const POST: APIRoute = async (ctx) => {
   if (!isWebp(data)) return json({ ok: false, error: 'Očekává se obrázek ve formátu WebP.' }, 415);
 
   await setBinary('product-images', id, data);
+  // Čas nahrání = verze fotky v URL (nová fotka → nová adresa → obejde dlouhou cache).
+  const overrides = await getOverrides();
+  overrides.photos[id] = Date.now();
+  await saveOverrides(overrides);
   return json({ ok: true });
 };
 
@@ -47,5 +51,10 @@ export const DELETE: APIRoute = async (ctx) => {
   if (!(await knownProduct(id))) return json({ ok: false, error: 'Neznámý produkt.' }, 404);
 
   await remove('product-images', id);
+  const overrides = await getOverrides();
+  if (overrides.photos[id]) {
+    delete overrides.photos[id];
+    await saveOverrides(overrides);
+  }
   return json({ ok: true });
 };

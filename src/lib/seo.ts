@@ -5,7 +5,7 @@ import {
   categoryPath,
   mainCategoryById,
   mainCategoryPath,
-  productImageUrl,
+  productImageSrc,
   products,
   type Category,
   type MainCategory,
@@ -115,7 +115,7 @@ export function productListJsonLd(options: { name?: string; items?: readonly Pro
         sku: p.id,
         category: categoryName.get(p.category),
         description: p.ingredients.trim() ? `Složení: ${p.ingredients.replace(/\s+/g, ' ')}.` : `${p.name} – čerstvá lahůdka z Pohořelic.`,
-        image: absoluteUrl(p.custom ? productImageUrl(p.id) : p.image),
+        image: absoluteUrl(p.custom || p.photoV ? productImageSrc(p) : p.image),
         brand: { '@type': 'Brand', name: siteConfig.name },
         offers: {
           '@type': 'Offer',

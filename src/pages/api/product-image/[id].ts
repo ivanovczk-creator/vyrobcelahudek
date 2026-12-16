@@ -14,11 +14,20 @@ export const GET: APIRoute = async ({ params, url }) => {
   const product = productById.get(id);
   if (!product && !/^[a-z0-9][a-z0-9_-]{0,100}$/i.test(id)) return new Response('Not found', { status: 404 });
 
-  // Krátká cache v prohlížeči i na CDN – nová fotka se projeví do minuty.
-  const cache = {
+  // S verzí (?v=<čas nahrání>) je adresa neměnná → cache na rok. Nová fotka má novou verzi, tedy novou adresu.
+  // Bez verze (staré odkazy, redirect na statický soubor) jen krátká cache – změna se projeví do minuty.
+  const versioned = /^\d+$/.test(url.searchParams.get('v') ?? '');
+  const shortCache = {
     'Cache-Control': 'public, max-age=60, stale-while-revalidate=300',
     'Netlify-CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+    'Netlify-Vary': 'query=s|v',
   };
+  const longCache = {
+    'Cache-Control': 'public, max-age=31536000, immutable',
+    'Netlify-CDN-Cache-Control': 'public, s-maxage=31536000, immutable',
+    'Netlify-Vary': 'query=s|v',
+  };
+  const cache = shortCache;
 
   let data: Uint8Array | null = null;
   try {
@@ -35,6 +44,6 @@ export const GET: APIRoute = async ({ params, url }) => {
   }
 
   return new Response(data as BodyInit, {
-    headers: { 'Content-Type': 'image/webp', 'Content-Length': String(data.byteLength), ...cache },
+    headers: { 'Content-Type': 'image/webp', 'Content-Length': String(data.byteLength), ...(versioned ? longCache : shortCache) },
   });
 };

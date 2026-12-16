@@ -90,6 +90,8 @@ export interface Product {
   allergens: number[];
   /** Cesta k fotce v /public. */
   image: string;
+  /** Čas (ms) nahrání fotky v administraci; chybí = platí statická fotka `image`. Používá se jako verze v URL. */
+  photoV?: number;
   /** Volitelná poznámka zobrazená v detailu. */
   note?: string;
   /** Produkt přidaný v administraci (Netlify Blobs); vestavěné produkty z tohoto souboru ho nemají. */
@@ -110,6 +112,16 @@ const productImage = (id: string) => `/images/products/${id}.webp`;
  * jinak přesměruje na původní statický soubor. `Product.image` zůstává statická cesta (JSON-LD, záloha).
  */
 export const productImageUrl = (id: string) => `/api/product-image/${id}`;
+
+/**
+ * Nejrychlejší adresa fotky: statický soubor (karta = náhled 480 px ve /products/sm/), který se cachuje týden
+ * bez zásahu serverové funkce. Jen fotka nahraná v administraci (`photoV`) jde přes API s verzí v URL,
+ * takže se po výměně načte nová a jinak se cachuje „navždy“.
+ */
+export const productImageSrc = (p: Pick<Product, 'id' | 'image' | 'photoV'>, small = false): string => {
+  if (p.photoV) return `${productImageUrl(p.id)}?v=${p.photoV}`;
+  return small && p.image.startsWith('/images/products/') && p.image !== PLACEHOLDER_IMAGE ? p.image.replace('/products/', '/products/sm/') : p.image;
+};
 
 const TITLE_SUFFIX = 'Výrobce lahůdek – Martin Mezera';
 

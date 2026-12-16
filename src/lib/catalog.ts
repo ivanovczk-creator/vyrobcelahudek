@@ -1,6 +1,6 @@
 import { products as defaultProducts, type Product } from '../data/products';
 import { mergeCatalog, normalizeOverrides, type CatalogOverrides } from './catalog-core';
-import { getJSON, setJSON } from './storage';
+import { getJSON, listKeys, setJSON } from './storage';
 
 /**
  * Serverový katalog: výchozí produkty + ceny a nové produkty z administrace (Netlify Blobs, store `shop-config`).
@@ -9,7 +9,20 @@ import { getJSON, setJSON } from './storage';
 const KEY = 'catalog';
 
 export async function getOverrides(): Promise<CatalogOverrides> {
-  return normalizeOverrides(await getJSON<unknown>('shop-config', KEY));
+  const raw = await getJSON<unknown>('shop-config', KEY);
+  const overrides = normalizeOverrides(raw);
+  // Jednorázová migrace: záznam vzniklý před zavedením `photos` ještě neví, které fotky admin nahrál.
+  // Doplní se z úložiště fotek (verze 1), aby web dál ukazoval nahrané fotky i s dlouhou cache.
+  const hasPhotos = !!raw && typeof raw === 'object' && 'photos' in raw;
+  if (!hasPhotos) {
+    try {
+      for (const id of await listKeys('product-images')) overrides.photos[id] = 1;
+      await saveOverrides(overrides);
+    } catch (err) {
+      console.error('[catalog] migrace fotek selhala:', err);
+    }
+  }
+  return overrides;
 }
 
 export async function saveOverrides(overrides: CatalogOverrides): Promise<void> {

@@ -133,6 +133,7 @@ export const DELETE: APIRoute = async (ctx) => {
 
   overrides.custom.splice(index, 1);
   delete overrides.prices[id];
+  delete overrides.photos[id];
   await saveOverrides(overrides);
   await remove('product-images', id).catch((err) => console.error('[admin] smazání fotky selhalo:', err));
   return json({ ok: true });

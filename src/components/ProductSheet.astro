@@ -1,4 +1,4 @@
----
+﻿---
 ---
 
 <div id="sheet-backdrop" class="sheet-backdrop" data-open="false"></div>
@@ -139,7 +139,7 @@
 </div>
 
 <script>
-  import { ALLERGENS, formatPrice, productImageAlt, productImageUrl, type Product } from '../data/products';
+  import { ALLERGENS, formatPrice, productImageAlt, productImageSrc, type Product } from '../data/products';
   import { getProduct, getQty, setQty } from '../lib/cart';
   import { haptic } from '../lib/haptics';
   import {
@@ -266,7 +266,7 @@
     qty = inCart > 0 ? inCart : 1;
 
     const img = $<HTMLImageElement>('sheet-img');
-    img.src = productImageUrl(p.id);
+    img.src = productImageSrc(p);
     img.alt = productImageAlt(p.name);
     $('sheet-title').textContent = p.name;
     $('sheet-price').textContent = formatPrice(p.price);

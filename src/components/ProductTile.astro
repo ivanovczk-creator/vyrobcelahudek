@@ -1,5 +1,5 @@
----
-import { formatPrice, productImageAlt, productImageUrl, type Product } from '../data/products';
+﻿---
+import { formatPrice, productImageAlt, productImageSrc, type Product } from '../data/products';
 import { boxSizesOf, boxWeightText, formatGrams, isWeighted, listPrice, startGrams } from '../lib/weighted';
 import { pickupHoursText } from '../lib/pickup';
 
@@ -49,7 +49,7 @@ const off = !!product.orderDisabled;
     </span>
     <span class="block aspect-[4/3] w-full overflow-hidden bg-cream-200">
       <img
-        src={`${productImageUrl(product.id)}?s=sm`}
+        src={productImageSrc(product, true)}
         alt={productImageAlt(product.name)}
         width="480"
         height="360"
