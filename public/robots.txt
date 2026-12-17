@@ -1,5 +1,6 @@
-User-agent: *
+﻿User-agent: *
 Allow: /
+Allow: /api/product-image/
 Disallow: /api/
 Disallow: /admin
 
