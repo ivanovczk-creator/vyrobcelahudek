@@ -56,6 +56,7 @@ const { pickup } = siteConfig;
         <section aria-labelledby="termin-h" class="rounded-2xl border border-cream-300 bg-white p-4">
           <h2 id="termin-h" class="text-xl font-bold">Termín vyzvednutí</h2>
           <p class="mt-1 text-sm text-slate-soft" id="lead-text">Vše vyrábíme čerstvé, proto nejdříve za {daysLabel(MIN_LEAD_DAYS)}.</p>
+          <p id="special-hint" hidden class="mt-2 rounded-lg bg-wine-50 px-3 py-2 text-sm text-slate-ink"></p>
           <p id="days-hint" hidden class="mt-2 rounded-lg bg-cream-100 px-3 py-2 text-sm text-slate-ink"></p>
           <div class="mt-3 grid gap-4 sm:grid-cols-2">
             <div>
@@ -183,7 +184,7 @@ const { pickup } = siteConfig;
   import { MIN_LEAD_DAYS, daysLabel } from '../lib/leadtime';
   import { formatDateCz, isValidISO, pickupBounds, pickupDateProblem, weekdayOf } from '../lib/dates';
   import { allowedWeekdays, pickupRuleText, pickupTimesForProducts } from '../lib/pickup';
-  import { exceptionFor, exceptionText, parsePickupExceptions, type PickupException } from '../lib/pickup-exceptions';
+  import { describeRule, hoursText, occurrences, parseSpecialDays, rangeShort, resolveDay, windowFor, type SpecialDay } from '../lib/special-days';
   import type { Product } from '../data/products';
   import { haptic } from '../lib/haptics';
   import type { OrderResult } from '../lib/order';
@@ -214,8 +215,16 @@ const { pickup } = siteConfig;
   let blockedDates: string[] = [];
   const blockedHint = $('#blocked-hint');
   // Zkrácené vyzvednutí v konkrétní den (např. 31. 12. jen 8:00–10:00); server ho kontroluje i při odeslání.
-  let pickupExceptions: PickupException[] = [];
+  let specialDays: SpecialDay[] = [];
   const exceptionHint = $('#exception-hint');
+  const specialHint = $('#special-hint');
+
+  /** Nadcházející svátky / zkrácený provoz v dosahu objednávání – ať to zákazník ví předem. */
+  function renderSpecialHint() {
+    const list = occurrences(specialDays, bounds.min, bounds.max).slice(0, 6);
+    specialHint.hidden = list.length === 0;
+    if (list.length) specialHint.textContent = `Změny v provozu: ${list.map((r) => `${rangeShort(r.from, r.to)} ${describeRule(r)}`).join(' · ')}.`;
+  }
 
   // Některé produkty (např. zákusky) lze vyzvednout jen v určité dny; pro celý košík platí průnik.
   let cartProducts: Product[] = getSummary().lines.map((l) => l.product);
@@ -227,9 +236,12 @@ const { pickup } = siteConfig;
   let timesFor = '';
   function renderTimes() {
     const valid = isValidISO(dateInput.value);
-    const exception = valid ? exceptionFor(dateInput.value, pickupExceptions) : undefined;
+    const exception = valid ? windowFor(dateInput.value, specialDays) : undefined;
     exceptionHint.hidden = !exception;
-    if (exception) exceptionHint.textContent = `V tento den lze vyzvednout jen ${exceptionText(exception)}.`;
+    if (exception) {
+      const notes = resolveDay(dateInput.value, specialDays).notes;
+      exceptionHint.textContent = `V tento den lze vyzvednout jen ${hoursText(exception)}${notes.length ? ` (${notes.join(', ')})` : ''}.`;
+    }
     const times = valid ? pickupTimesForProducts(weekdayOf(dateInput.value), cartProducts, exception) : [];
     const key = `${valid ? 'v' : 'x'}${times.join('|')}`;
     if (key === timesFor) return;
@@ -244,7 +256,7 @@ const { pickup } = siteConfig;
 
   function validateDate(): boolean {
     renderTimes();
-    const problem = pickupDateProblem(dateInput.value, new Date(), blockedDates, leadDays, allowedDays);
+    const problem = pickupDateProblem(dateInput.value, new Date(), blockedDates, leadDays, allowedDays, specialDays);
     dateError.textContent = problem;
     dateInput.setCustomValidity(problem);
     dateInput.setAttribute('aria-invalid', problem ? 'true' : 'false');
@@ -278,6 +290,7 @@ const { pickup } = siteConfig;
     dateInput.min = bounds.min;
     dateInput.max = bounds.max;
     renderBlockedHint();
+    renderSpecialHint();
     if (dateInput.value) validateDate();
   }
 
@@ -298,11 +311,12 @@ const { pickup } = siteConfig;
     try {
       const res = await fetch('/api/availability', { cache: 'no-store' });
       if (!res.ok) return;
-      const data = (await res.json()) as { blockedDates?: unknown; pickupExceptions?: unknown };
+      const data = (await res.json()) as { blockedDates?: unknown; specialDays?: unknown };
       if (!Array.isArray(data.blockedDates)) return;
       blockedDates = data.blockedDates.filter((d): d is string => typeof d === 'string');
-      pickupExceptions = parsePickupExceptions(data.pickupExceptions);
+      specialDays = parseSpecialDays(data.specialDays);
       timesFor = '';
+      renderSpecialHint();
       renderBlockedHint();
       if (dateInput.value) validateDate();
     } catch {

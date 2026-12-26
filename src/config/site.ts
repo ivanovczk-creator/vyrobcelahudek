@@ -107,10 +107,19 @@ export const orderConfig = {
   blockedDates: [] as string[],
 
   /**
-   * Zkrácené vyzvednutí v konkrétní den ('YYYY-MM-DD', 'HH:MM'): běžná okna se oříznou na dané rozmezí.
-   * Další výjimky lze přidat i v administraci (záložka Kalendář), tady jsou ty pevné.
+   * Pevně nastavené zvláštní dny (svátky, zkrácené vyzvednutí). Běžně je nastavuje obsluha sama v administraci
+   * (záložka Kalendář → Svátky a zkrácený provoz), tady zůstává jen to, co se musí držet natvrdo.
+   * Záznam po 31. 12. 2026 už lze klidně smazat.
    */
-  pickupExceptions: [{ date: '2026-12-31', from: '08:00', to: '10:00' }] as { date: string; from: string; to: string }[],
+  specialDays: [{ from: '2026-12-31', to: '2026-12-31', kind: 'hours', open: '08:00', close: '10:00', note: 'Silvestr' }] as {
+    from: string;
+    to: string;
+    kind: 'closed' | 'hours';
+    open?: string;
+    close?: string;
+    note?: string;
+    yearly?: boolean;
+  }[],
 
   /**
    * Okna vyzvednutí podle dne v týdnu (0 = neděle, 1 = pondělí ... 6 = sobota); prázdné pole = zavřeno,

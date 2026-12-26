@@ -1,6 +1,7 @@
 import { orderConfig } from '../config/site';
 import { MIN_LEAD_DAYS } from './leadtime';
 import { daysPhrase, pickupTimesFor } from './pickup';
+import { closedMessage, resolveDay, type SpecialDay } from './special-days';
 
 /** Pomocné funkce pro práci s daty ve formátu 'YYYY-MM-DD' (bez časových pásem). */
 
@@ -64,6 +65,8 @@ export function pickupDateProblem(
   leadDays: number = MIN_LEAD_DAYS,
   /** Dny v týdnu, kdy lze celý košík vyzvednout (viz allowedWeekdays); bez udání se kontroluje jen otevírací doba. */
   allowedDays?: readonly number[],
+  /** Svátky, dovolená a zkrácený provoz nastavené obsluhou (viz special-days.ts). */
+  specialDays: readonly SpecialDay[] = [],
 ): string {
   if (!value) return 'Vyberte datum vyzvednutí.';
   if (!isValidISO(value)) return 'Zadejte platné datum.';
@@ -71,6 +74,8 @@ export function pickupDateProblem(
   if (value < min) return `Nejdříve lze vyzvednout ${formatDateCz(min)}.`;
   if (value > max) return 'Takto daleko dopředu zatím objednávky nepřijímáme.';
   if (orderConfig.blockedDates.includes(value) || blockedDates.includes(value)) return BLOCKED_DATE_MESSAGE;
+  const special = resolveDay(value, specialDays);
+  if (special.closed) return closedMessage(special.closedNote);
   const weekday = weekdayOf(value);
   if (pickupTimesFor(weekday).length === 0) return 'V tento den je zavřeno a objednávky se nevyzvedávají. Zvolte prosím jiný den.';
   if (allowedDays) {

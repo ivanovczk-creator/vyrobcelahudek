@@ -1,4 +1,4 @@
----
+﻿---
 import AllergenPicker from '../components/AllergenPicker.astro';
 import PickupDays from '../components/PickupDays.astro';
 import WeightedEditor from '../components/WeightedEditor.astro';
@@ -13,9 +13,9 @@ import {
 } from '../data/products';
 import { getOverrides } from '../lib/catalog';
 import { emptyOverrides, mergeCatalog } from '../lib/catalog-core';
-import { getBlockedDates, getStoredPickupExceptions, listKeys } from '../lib/storage';
+import { getBlockedDates, getStoredSpecialDays, listKeys } from '../lib/storage';
 import { orderConfig } from '../config/site';
-import { exceptionText, parsePickupExceptions, type PickupException } from '../lib/pickup-exceptions';
+import { describeRule, parseSpecialDays, rangeShort, type SpecialDay } from '../lib/special-days';
 
 // Stránka závisí na cookie, proto se vykresluje na serveru při každém požadavku.
 export const prerender = false;
@@ -27,16 +27,16 @@ const configured = Boolean(adminPassword());
 const authed = configured && (await isAuthed(Astro.cookies));
 
 let blocked: string[] = [];
-let pickupExceptions: PickupException[] = [];
-const fixedExceptions = parsePickupExceptions(orderConfig.pickupExceptions);
+let specialDays: SpecialDay[] = [];
+const fixedSpecialDays = parseSpecialDays(orderConfig.specialDays);
 let customImages: string[] = [];
 let products: Product[] = [];
 let storageError = '';
 if (authed) {
   try {
-    const [dates, images, overrides, exceptions] = await Promise.all([getBlockedDates(), listKeys('product-images'), getOverrides(), getStoredPickupExceptions()]);
+    const [dates, images, overrides, special] = await Promise.all([getBlockedDates(), listKeys('product-images'), getOverrides(), getStoredSpecialDays()]);
     blocked = dates;
-    pickupExceptions = exceptions;
+    specialDays = special;
     customImages = images;
     products = mergeCatalog(overrides);
   } catch (err) {
@@ -91,7 +91,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
           <p class="mt-6 text-center text-sm"><a href="/" class="text-slate-soft underline">← Zpět do obchodu</a></p>
         </section>
       ) : (
-        <div id="admin-root" data-blocked={JSON.stringify(blocked)} data-exceptions={JSON.stringify(pickupExceptions)}>
+        <div id="admin-root" data-blocked={JSON.stringify(blocked)} data-special={JSON.stringify(specialDays)}>
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h1 class="font-serif text-3xl font-bold md:text-4xl">Administrace</h1>
             <div class="flex items-center gap-2">
@@ -138,29 +138,58 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
               <ul id="cal-list" class="mt-4 flex flex-wrap gap-2"></ul>
               <p id="cal-empty" class="mt-4 text-sm text-slate-soft" hidden>Žádný termín není zablokovaný.</p>
 
-              <h2 class="mt-10 text-xl font-bold">Zkrácené vyzvednutí v určitý den</h2>
-              <p class="mt-1 text-sm text-slate-soft">Např. Silvestr jen 8:00–10:00. Zákazník si v ten den vybere jen časy v tomto rozmezí a server jiný čas nepřijme. Běžná otevírací doba se tím jen zkracuje, nikdy nerozšiřuje.</p>
-              <form id="ex-form" class="mt-4 flex flex-wrap items-end gap-3" novalidate>
-                <div>
-                  <label class="label" for="ex-date">Datum</label>
-                  <input class="field" type="date" id="ex-date" required />
+              <h2 class="mt-10 text-xl font-bold">Svátky a zkrácený provoz</h2>
+              <p class="mt-1 text-sm text-slate-soft">
+                Nastavte si dopředu, kdy se nevyzvedává (svátky, dovolená) nebo kdy se vyzvedává jen v určitou dobu (např. Silvestr 8:00–10:00).
+                Zákazník si takový den nevybere, případně si vybere jen časy v daném rozmezí, a server jiné objednávky nepřijme.
+                U dnů, které se opakují (Vánoce, Nový rok), zaškrtněte „Opakovat každý rok“ – příště už je nemusíte zadávat.
+              </p>
+              <form id="sd-form" class="mt-4 space-y-3 rounded-2xl border border-cream-300 bg-white p-4" novalidate>
+                <div class="flex flex-wrap items-end gap-3">
+                  <div>
+                    <label class="label" for="sd-from">Od data</label>
+                    <input class="field" type="date" id="sd-from" required />
+                  </div>
+                  <div>
+                    <label class="label" for="sd-to">Do data <span class="font-normal text-slate-soft">(volitelné)</span></label>
+                    <input class="field" type="date" id="sd-to" />
+                  </div>
                 </div>
-                <div>
-                  <label class="label" for="ex-from">Od</label>
-                  <input class="field" type="time" id="ex-from" value="08:00" required />
+                <fieldset class="flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <legend class="sr-only">Co v tyto dny platí</legend>
+                  <label class="inline-flex items-center gap-2 font-semibold"><input type="radio" name="sd-kind" value="closed" checked class="size-5 accent-wine-700" /> Zavřeno (nevyzvedává se)</label>
+                  <label class="inline-flex items-center gap-2 font-semibold"><input type="radio" name="sd-kind" value="hours" class="size-5 accent-wine-700" /> Vyzvednutí jen v době</label>
+                </fieldset>
+                <div id="sd-hours" hidden class="flex flex-wrap items-end gap-3">
+                  <div>
+                    <label class="label" for="sd-open">Od</label>
+                    <input class="field" type="time" id="sd-open" value="08:00" />
+                  </div>
+                  <div>
+                    <label class="label" for="sd-close">Do</label>
+                    <input class="field" type="time" id="sd-close" value="10:00" />
+                  </div>
+                  <p class="basis-full text-xs text-slate-soft">Běžná otevírací doba se tím jen zkracuje (časy mimo běžnou dobu se nezpřístupní).</p>
                 </div>
-                <div>
-                  <label class="label" for="ex-to">Do</label>
-                  <input class="field" type="time" id="ex-to" value="10:00" required />
+                <div class="flex flex-wrap items-end gap-3">
+                  <div class="min-w-48 flex-1">
+                    <label class="label" for="sd-note">Popis pro zákazníky <span class="font-normal text-slate-soft">(volitelné)</span></label>
+                    <input class="field" type="text" id="sd-note" maxlength="60" placeholder="např. Vánoce, dovolená, Silvestr" autocomplete="off" />
+                  </div>
+                  <label class="inline-flex min-h-11 items-center gap-2 font-semibold"><input type="checkbox" id="sd-yearly" class="size-5 accent-wine-700" /> Opakovat každý rok</label>
+                  <button type="submit" class="btn-primary">Přidat</button>
                 </div>
-                <button type="submit" class="btn-primary">Přidat</button>
               </form>
-              <p id="ex-status" class="mt-3 min-h-6 text-sm font-medium text-slate-soft" role="status"></p>
-              <ul id="ex-list" class="flex flex-wrap gap-2"></ul>
-              <p id="ex-empty" class="text-sm text-slate-soft" hidden>Žádné zkrácené dny nejsou nastavené.</p>
-              {fixedExceptions.length > 0 && (
+              <div class="mt-3 flex flex-wrap items-center gap-3">
+                <button type="button" id="sd-holidays" class="rounded-full border border-slate-ink/20 bg-white px-4 py-2 text-sm font-semibold hover:border-wine-700/60">Doplnit české státní svátky (zavřeno)</button>
+                <span class="text-xs text-slate-soft">Přidá svátky na letošní a příští rok; jednotlivé dny pak můžete smazat.</span>
+              </div>
+              <p id="sd-status" class="mt-3 min-h-6 text-sm font-medium text-slate-soft" role="status"></p>
+              <ul id="sd-list" class="space-y-2"></ul>
+              <p id="sd-empty" class="text-sm text-slate-soft" hidden>Zatím nic nenastaveno – platí běžná otevírací doba.</p>
+              {fixedSpecialDays.length > 0 && (
                 <p class="mt-3 text-xs text-slate-soft">
-                  Pevně nastaveno v konfiguraci (nelze zde smazat): {fixedExceptions.map((e) => `${Number(e.date.slice(8))}. ${Number(e.date.slice(5, 7))}. ${e.date.slice(0, 4)} ${exceptionText(e)}`).join('; ')}.
+                  Pevně nastaveno v konfiguraci (nelze zde smazat): {fixedSpecialDays.map((r) => `${rangeShort(r.from, r.to)} ${r.from.slice(0, 4)} ${describeRule(r)}`).join('; ')}.
                 </p>
               )}
             </div>
@@ -421,6 +450,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
 
 <script>
   import { todayISO } from '../lib/dates';
+  import { czechHolidays } from '../lib/special-days';
 
   // ───────────── Přihlášení ─────────────
   const loginForm = document.querySelector<HTMLFormElement>('#login-form');
@@ -620,66 +650,130 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
     });
     render();
 
-    // ───────────── Zkrácené vyzvednutí v určitý den ─────────────
-    type Exc = { date: string; from: string; to: string };
-    let exceptions: Exc[] = JSON.parse(root.dataset.exceptions ?? '[]');
-    const exForm = $<HTMLFormElement>('ex-form');
-    const exDate = $<HTMLInputElement>('ex-date');
-    const exFrom = $<HTMLInputElement>('ex-from');
-    const exTo = $<HTMLInputElement>('ex-to');
-    const exStatus = $('ex-status');
-    const exList = $('ex-list');
-    const exEmpty = $('ex-empty');
-    exDate.min = today;
+    // ───────────── Svátky a zkrácený provoz ─────────────
+    type Sd = { from: string; to: string; kind: 'closed' | 'hours'; open?: string; close?: string; note?: string; yearly?: boolean };
+    let specialDays: Sd[] = JSON.parse(root.dataset.special ?? '[]');
+    const sdForm = $<HTMLFormElement>('sd-form');
+    const sdFrom = $<HTMLInputElement>('sd-from');
+    const sdTo = $<HTMLInputElement>('sd-to');
+    const sdOpen = $<HTMLInputElement>('sd-open');
+    const sdClose = $<HTMLInputElement>('sd-close');
+    const sdNote = $<HTMLInputElement>('sd-note');
+    const sdYearly = $<HTMLInputElement>('sd-yearly');
+    const sdHours = $('sd-hours');
+    const sdStatus = $('sd-status');
+    const sdList = $('sd-list');
+    const sdEmpty = $('sd-empty');
+    sdFrom.min = today;
+    sdTo.min = today;
     const trim0 = (t: string) => t.replace(/^0/, '');
+    const sdKind = () => sdForm.querySelector<HTMLInputElement>('input[name="sd-kind"]:checked')!.value as 'closed' | 'hours';
+    sdForm.addEventListener('change', () => {
+      sdHours.hidden = sdKind() !== 'hours';
+    });
+    sdFrom.addEventListener('change', () => {
+      if (sdFrom.value) sdTo.min = sdFrom.value;
+    });
 
-    function exSay(text: string, isError = false) {
-      exStatus.textContent = text;
-      exStatus.className = `mt-3 min-h-6 text-sm font-medium ${isError ? 'text-wine-700' : 'text-slate-soft'}`;
+    function sdSay(text: string, isError = false) {
+      sdStatus.textContent = text;
+      sdStatus.className = `mt-3 min-h-6 text-sm font-medium ${isError ? 'text-wine-700' : 'text-slate-soft'}`;
     }
 
-    function renderExceptions() {
-      exEmpty.hidden = exceptions.length > 0;
-      exList.className = exceptions.length ? 'flex flex-wrap gap-2' : '';
-      exList.innerHTML = exceptions
-        .map(
-          (e) =>
-            `<li><button type="button" data-ex-remove="${e.date}" class="inline-flex items-center gap-2 rounded-full bg-cream-100 px-3 py-1.5 text-sm font-semibold text-slate-ink ring-1 ring-cream-300 hover:bg-cream-200" aria-label="Zrušit zkrácení ${labelOf(e.date)}">${labelOf(e.date)} · ${trim0(e.from)}–${trim0(e.to)} <span aria-hidden="true">✕</span></button></li>`,
-        )
+    /** „31. prosince 2026“, „24.–26. prosince 2026“, „29. prosince 2026 – 2. ledna 2027“. */
+    function rangeLabel(from: string, to: string, yearly?: boolean) {
+      const [fy, fm, fd] = from.split('-').map(Number);
+      const [ty, tm, td] = to.split('-').map(Number);
+      const year = (y: number) => (yearly ? '' : ` ${y}`);
+      if (from === to) return `${fd}. ${MONTHS_GEN[fm - 1]}${year(fy)}`;
+      if (fy === ty && fm === tm) return `${fd}.–${td}. ${MONTHS_GEN[fm - 1]}${year(fy)}`;
+      return `${fd}. ${MONTHS_GEN[fm - 1]}${year(fy)} – ${td}. ${MONTHS_GEN[tm - 1]}${year(ty)}`;
+    }
+    const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
+
+    function renderSpecial() {
+      sdEmpty.hidden = specialDays.length > 0;
+      sdList.innerHTML = specialDays
+        .map((r, i) => {
+          const past = !r.yearly && r.to < today;
+          const what = r.kind === 'closed' ? 'zavřeno' : `vyzvednutí jen ${trim0(r.open!)}–${trim0(r.close!)}`;
+          return `<li class="flex items-center gap-3 rounded-xl border border-cream-300 bg-white px-3 py-2 ${past ? 'opacity-50' : ''}">
+            <span class="size-3 shrink-0 rounded-full ${r.kind === 'closed' ? 'bg-red-600' : 'bg-amber-500'}" aria-hidden="true"></span>
+            <span class="min-w-0 flex-1 text-sm"><strong>${rangeLabel(r.from, r.to, r.yearly)}</strong> – ${what}${r.note ? ` · ${esc(r.note)}` : ''}${r.yearly ? ' · <em>každý rok</em>' : ''}${past ? ' · <em>proběhlo</em>' : ''}</span>
+            <button type="button" data-sd-remove="${i}" class="shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold text-wine-700 ring-1 ring-wine-700/30 hover:bg-wine-50" aria-label="Smazat: ${rangeLabel(r.from, r.to, r.yearly)}">Smazat</button>
+          </li>`;
+        })
         .join('');
     }
 
-    async function saveExceptions(next: Exc[]) {
-      exSay('Ukládám…');
+    async function saveSpecial(next: Sd[], okText = 'Uloženo ✓ – na webu platí hned.') {
+      sdSay('Ukládám…');
       try {
-        const res = await api('/api/admin/pickup-exceptions', {
+        const res = await api('/api/admin/special-days', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(next),
         });
-        const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; exceptions?: Exc[] };
+        const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; specialDays?: Sd[] };
         if (!res.ok || !data.ok) throw new Error(data.error ?? 'Uložení selhalo.');
-        exceptions = data.exceptions ?? next;
-        renderExceptions();
-        exSay('Uloženo ✓ – na webu platí hned.');
+        specialDays = data.specialDays ?? next;
+        renderSpecial();
+        sdSay(okText);
+        return true;
       } catch (err) {
-        exSay((err as Error).message, true);
+        sdSay((err as Error).message, true);
+        return false;
       }
     }
 
-    exForm.addEventListener('submit', (e) => {
+    sdForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const date = exDate.value;
-      if (!date) return exSay('Vyberte datum.', true);
-      if (date < today) return exSay('Datum už uplynulo.', true);
-      if (!exFrom.value || !exTo.value || exFrom.value >= exTo.value) return exSay('Čas „od“ musí být dříve než „do“.', true);
-      void saveExceptions([...exceptions.filter((x) => x.date !== date), { date, from: exFrom.value, to: exTo.value }]);
+      const from = sdFrom.value;
+      const to = sdTo.value || from;
+      if (!from) return sdSay('Vyberte datum.', true);
+      if (to < from) return sdSay('Datum „do“ nesmí být dřív než „od“.', true);
+      if (to < today) return sdSay('Toto datum už uplynulo.', true);
+      const kind = sdKind();
+      const item: Sd = { from, to, kind };
+      if (kind === 'hours') {
+        if (!sdOpen.value || !sdClose.value || sdOpen.value >= sdClose.value) return sdSay('Čas „od“ musí být dříve než „do“.', true);
+        item.open = sdOpen.value;
+        item.close = sdClose.value;
+      }
+      if (sdNote.value.trim()) item.note = sdNote.value.trim();
+      if (sdYearly.checked) item.yearly = true;
+      // Dny, které už dávno proběhly (a neopakují se), se při ukládání průběžně uklidí.
+      if (await saveSpecial([...specialDays.filter((r) => r.yearly || r.to >= today), item])) {
+        sdFrom.value = '';
+        sdTo.value = '';
+        sdNote.value = '';
+        sdYearly.checked = false;
+      }
     });
-    exList.addEventListener('click', (e) => {
-      const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-ex-remove]');
-      if (btn) void saveExceptions(exceptions.filter((x) => x.date !== btn.dataset.exRemove));
+
+    sdList.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-sd-remove]');
+      if (btn) void saveSpecial(specialDays.filter((_, i) => i !== Number(btn.dataset.sdRemove)), 'Smazáno ✓');
     });
-    renderExceptions();
+
+    // České státní svátky: pevná data jako roční opakování (stačí jednou), Velikonoce (Velký pátek, Velikonoční pondělí) na letošní a příští rok.
+    $('sd-holidays').addEventListener('click', async () => {
+      const year = Number(today.slice(0, 4));
+      const inRule = (r: Sd, date: string) => {
+        if (!r.yearly) return r.from <= date && date <= r.to;
+        const md = date.slice(5);
+        return r.from.slice(5) <= r.to.slice(5) ? r.from.slice(5) <= md && md <= r.to.slice(5) : md >= r.from.slice(5) || md <= r.to.slice(5);
+      };
+      const closedOn = (date: string, onlyYearly: boolean) => specialDays.some((r) => r.kind === 'closed' && (!onlyYearly || r.yearly) && inRule(r, date));
+      const toAdd: Sd[] = [
+        ...czechHolidays(year).filter((h) => !h.movable && !closedOn(h.date, true)).map((h): Sd => ({ from: h.date, to: h.date, kind: 'closed', note: h.name, yearly: true })),
+        ...[...czechHolidays(year), ...czechHolidays(year + 1)].filter((h) => h.movable && h.date >= today && !closedOn(h.date, false)).map((h): Sd => ({ from: h.date, to: h.date, kind: 'closed', note: h.name })),
+      ];
+      if (!toAdd.length) return sdSay('Všechny státní svátky už jsou zavřené.');
+      if (!confirm(`Přidat ${toAdd.length} státních svátků jako „zavřeno“ (pevná data se budou opakovat každý rok)? Jednotlivé dny pak můžete smazat.`)) return;
+      await saveSpecial([...specialDays.filter((r) => r.yearly || r.to >= today), ...toAdd], `Přidáno ${toAdd.length} svátků ✓`);
+    });
+    renderSpecial();
 
     // ───────────── Produkty a ceny ─────────────
     const lists = $('product-lists');

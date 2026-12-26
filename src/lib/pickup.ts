@@ -55,7 +55,7 @@ const fromMinutes = (n: number) => `${String(Math.floor(n / 60)).padStart(2, '0'
 export function pickupTimesForProducts(
   weekday: number,
   items: readonly Pick<Product, 'pickupHours'>[],
-  /** Zkrácené vyzvednutí v konkrétní den (viz pickup-exceptions.ts); okna se jím jen ořezávají. */
+  /** Zkrácené vyzvednutí v konkrétní den (viz special-days.ts); okna se jím jen ořezávají. */
   window?: { from: string; to: string },
 ): string[] {
   let from = window ? toMinutes(window.from) : 0;

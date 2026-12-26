@@ -3,8 +3,8 @@ import type { Product } from '../../data/products';
 import { getCatalogMap } from '../../lib/catalog';
 import { sendOrderEmails } from '../../lib/mail';
 import { buildOrder, validateOrder } from '../../lib/order';
-import { getBlockedDates, getPickupExceptions } from '../../lib/storage';
-import type { PickupException } from '../../lib/pickup-exceptions';
+import { getBlockedDates, getSpecialDays } from '../../lib/storage';
+import type { SpecialDay } from '../../lib/special-days';
 
 // Běží na serveru (Netlify Function), ne při buildu.
 export const prerender = false;
@@ -28,16 +28,16 @@ export const POST: APIRoute = async ({ request }) => {
   // Blokované termíny a aktuální katalog (ceny + produkty přidané v administraci) se berou vždy ze serverového
   // úložiště, aby je nešlo obejít úpravou stránky – a aby objednávka nikdy nepoužila zastaralé ceny.
   let blockedDates: string[];
-  let pickupExceptions: PickupException[];
+  let specialDays: SpecialDay[];
   let catalog: Map<string, Product>;
   try {
-    [blockedDates, pickupExceptions, catalog] = await Promise.all([getBlockedDates(), getPickupExceptions(), getCatalogMap()]);
+    [blockedDates, specialDays, catalog] = await Promise.all([getBlockedDates(), getSpecialDays(), getCatalogMap()]);
   } catch (err) {
     console.error('[ORDER] nepodařilo se načíst blokované termíny / katalog:', err);
     return json({ ok: false, errors: { _: 'Objednávku se teď nepodařilo ověřit. Zkuste to prosím za chvíli.' } }, 503);
   }
 
-  const result = validateOrder(raw, catalog, blockedDates, pickupExceptions);
+  const result = validateOrder(raw, catalog, blockedDates, specialDays);
   if (!result.ok) return json({ ok: false, errors: result.errors }, 400);
 
   const order = buildOrder(result.data, catalog);
