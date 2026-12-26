@@ -2,6 +2,7 @@ import type { Product } from '../data/products';
 import { pickupDateProblem, todayISO, weekdayOf } from './dates';
 import { leadDaysFor } from './leadtime';
 import { allowedWeekdays, pickupTimesForProducts } from './pickup';
+import { exceptionFor, type PickupException } from './pickup-exceptions';
 import { cartKey, resolveLine } from './weighted';
 
 /**
@@ -67,6 +68,8 @@ export function validateOrder(
   raw: unknown,
   catalog: ReadonlyMap<string, Product>,
   blockedDates: readonly string[] = [],
+  /** Zkrácené vyzvednutí v konkrétní den (viz pickup-exceptions.ts). */
+  pickupExceptions: readonly PickupException[] = [],
 ): ValidationResult {
   const errors: Record<string, string> = {};
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -127,7 +130,7 @@ export function validateOrder(
 
   const time = str(r.time, 40);
   // Okna vyzvednutí se liší podle dne v týdnu (viz orderConfig.pickupSchedule).
-  if (!time || (!dateProblem && !pickupTimesForProducts(weekdayOf(date), products).includes(time))) errors.time = 'Vyberte čas vyzvednutí.';
+  if (!time || (!dateProblem && !pickupTimesForProducts(weekdayOf(date), products, exceptionFor(date, pickupExceptions)).includes(time))) errors.time = 'Vyberte čas vyzvednutí.';
 
   if (r.consent !== true) errors.consent = 'Pro odeslání je nutný souhlas s podmínkami.';
 

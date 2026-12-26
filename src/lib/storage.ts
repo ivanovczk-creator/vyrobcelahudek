@@ -8,6 +8,8 @@
 import { getStore } from '@netlify/blobs';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { orderConfig } from '../config/site';
+import { mergePickupExceptions, parsePickupExceptions, type PickupException } from './pickup-exceptions';
 
 export type StoreName = 'shop-config' | 'product-images';
 
@@ -134,4 +136,21 @@ export async function getBlockedDates(): Promise<string[]> {
 
 export async function setBlockedDates(dates: string[]): Promise<void> {
   await setJSON('shop-config', BLOCKED_KEY, dates);
+}
+
+// ── Zkrácené vyzvednutí v konkrétní den (jen z administrace; pevné jsou v orderConfig.pickupExceptions) ──
+
+const EXCEPTIONS_KEY = 'pickup-exceptions';
+
+export async function getStoredPickupExceptions(): Promise<PickupException[]> {
+  return parsePickupExceptions(await getJSON<unknown>('shop-config', EXCEPTIONS_KEY));
+}
+
+export async function setPickupExceptions(list: PickupException[]): Promise<void> {
+  await setJSON('shop-config', EXCEPTIONS_KEY, list);
+}
+
+/** Všechny platné výjimky: pevné z konfigurace + z administrace (pro stejné datum průnik). */
+export async function getPickupExceptions(): Promise<PickupException[]> {
+  return mergePickupExceptions(parsePickupExceptions(orderConfig.pickupExceptions), await getStoredPickupExceptions());
 }

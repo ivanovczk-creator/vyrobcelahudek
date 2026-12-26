@@ -52,9 +52,14 @@ const fromMinutes = (n: number) => `${String(Math.floor(n / 60)).padStart(2, '0'
  * Okna vyzvednutí v daný den pro celý košík: okna z `pickupSchedule` oříznutá omezeními času u produktů
  * (např. zákusky jen od 12:00, v sobotu 7:00–10:00 → „09:00 – 10:00“ místo „09:00 – 11:00“).
  */
-export function pickupTimesForProducts(weekday: number, items: readonly Pick<Product, 'pickupHours'>[]): string[] {
-  let from = 0;
-  let to = 24 * 60;
+export function pickupTimesForProducts(
+  weekday: number,
+  items: readonly Pick<Product, 'pickupHours'>[],
+  /** Zkrácené vyzvednutí v konkrétní den (viz pickup-exceptions.ts); okna se jím jen ořezávají. */
+  window?: { from: string; to: string },
+): string[] {
+  let from = window ? toMinutes(window.from) : 0;
+  let to = window ? toMinutes(window.to) : 24 * 60;
   for (const p of items) {
     const h = p.pickupHours?.find((x) => x.day === weekday);
     if (h) {

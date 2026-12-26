@@ -107,6 +107,12 @@ export const orderConfig = {
   blockedDates: [] as string[],
 
   /**
+   * Zkrácené vyzvednutí v konkrétní den ('YYYY-MM-DD', 'HH:MM'): běžná okna se oříznou na dané rozmezí.
+   * Další výjimky lze přidat i v administraci (záložka Kalendář), tady jsou ty pevné.
+   */
+  pickupExceptions: [{ date: '2026-12-31', from: '08:00', to: '10:00' }] as { date: string; from: string; to: string }[],
+
+  /**
    * Okna vyzvednutí podle dne v týdnu (0 = neděle, 1 = pondělí ... 6 = sobota); prázdné pole = zavřeno,
    * v ten den se nevyzvedává. Z oken se odvozují i otevírací hodiny (JSON-LD, /kontakt).
    * Aktuálně: Po–Pá 6:00–17:00, So 7:00–11:00, Ne zavřeno.

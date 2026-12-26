@@ -1,4 +1,4 @@
----
+﻿---
 import Layout from '../layouts/Layout.astro';
 import { ORDER_BUTTON_LABEL, PACKAGING_NOTICE, PAYMENT_NOTICE, WITHDRAWAL_NOTICE, siteConfig } from '../config/site';
 import { MIN_LEAD_DAYS, daysLabel } from '../lib/leadtime';
@@ -63,6 +63,7 @@ const { pickup } = siteConfig;
               <input class="field" type="date" id="f-date" name="date" required />
               <p id="date-error" class="mt-1 text-sm font-medium text-wine-700" role="alert"></p>
               <p id="blocked-hint" hidden class="mt-1 text-xs text-slate-soft"></p>
+              <p id="exception-hint" hidden class="mt-1 text-sm font-semibold text-wine-700"></p>
             </div>
             <div>
               <label class="label" for="f-time">Přibližný čas *</label>
@@ -182,6 +183,7 @@ const { pickup } = siteConfig;
   import { MIN_LEAD_DAYS, daysLabel } from '../lib/leadtime';
   import { formatDateCz, isValidISO, pickupBounds, pickupDateProblem, weekdayOf } from '../lib/dates';
   import { allowedWeekdays, pickupRuleText, pickupTimesForProducts } from '../lib/pickup';
+  import { exceptionFor, exceptionText, parsePickupExceptions, type PickupException } from '../lib/pickup-exceptions';
   import type { Product } from '../data/products';
   import { haptic } from '../lib/haptics';
   import type { OrderResult } from '../lib/order';
@@ -211,6 +213,9 @@ const { pickup } = siteConfig;
   // Termíny zablokované v administraci (/api/availability). Server je kontroluje i při odeslání objednávky.
   let blockedDates: string[] = [];
   const blockedHint = $('#blocked-hint');
+  // Zkrácené vyzvednutí v konkrétní den (např. 31. 12. jen 8:00–10:00); server ho kontroluje i při odeslání.
+  let pickupExceptions: PickupException[] = [];
+  const exceptionHint = $('#exception-hint');
 
   // Některé produkty (např. zákusky) lze vyzvednout jen v určité dny; pro celý košík platí průnik.
   let cartProducts: Product[] = getSummary().lines.map((l) => l.product);
@@ -222,13 +227,16 @@ const { pickup } = siteConfig;
   let timesFor = '';
   function renderTimes() {
     const valid = isValidISO(dateInput.value);
-    const times = valid ? pickupTimesForProducts(weekdayOf(dateInput.value), cartProducts) : [];
+    const exception = valid ? exceptionFor(dateInput.value, pickupExceptions) : undefined;
+    exceptionHint.hidden = !exception;
+    if (exception) exceptionHint.textContent = `V tento den lze vyzvednout jen ${exceptionText(exception)}.`;
+    const times = valid ? pickupTimesForProducts(weekdayOf(dateInput.value), cartProducts, exception) : [];
     const key = `${valid ? 'v' : 'x'}${times.join('|')}`;
     if (key === timesFor) return;
     timesFor = key;
     const previous = timeSelect.value;
     timeSelect.replaceChildren(
-      new Option(!valid ? 'Nejdříve vyberte datum' : times.length ? 'Vyberte…' : 'V tento den je zavřeno', ''),
+      new Option(!valid ? 'Nejdříve vyberte datum' : times.length ? 'Vyberte…' : 'V tento den nelze vyzvednout', ''),
       ...times.map((t) => new Option(t, t)),
     );
     if (times.includes(previous)) timeSelect.value = previous;
@@ -290,9 +298,11 @@ const { pickup } = siteConfig;
     try {
       const res = await fetch('/api/availability', { cache: 'no-store' });
       if (!res.ok) return;
-      const data = (await res.json()) as { blockedDates?: unknown };
+      const data = (await res.json()) as { blockedDates?: unknown; pickupExceptions?: unknown };
       if (!Array.isArray(data.blockedDates)) return;
       blockedDates = data.blockedDates.filter((d): d is string => typeof d === 'string');
+      pickupExceptions = parsePickupExceptions(data.pickupExceptions);
+      timesFor = '';
       renderBlockedHint();
       if (dateInput.value) validateDate();
     } catch {

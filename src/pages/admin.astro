@@ -13,7 +13,9 @@ import {
 } from '../data/products';
 import { getOverrides } from '../lib/catalog';
 import { emptyOverrides, mergeCatalog } from '../lib/catalog-core';
-import { getBlockedDates, listKeys } from '../lib/storage';
+import { getBlockedDates, getStoredPickupExceptions, listKeys } from '../lib/storage';
+import { orderConfig } from '../config/site';
+import { exceptionText, parsePickupExceptions, type PickupException } from '../lib/pickup-exceptions';
 
 // Stránka závisí na cookie, proto se vykresluje na serveru při každém požadavku.
 export const prerender = false;
@@ -25,13 +27,16 @@ const configured = Boolean(adminPassword());
 const authed = configured && (await isAuthed(Astro.cookies));
 
 let blocked: string[] = [];
+let pickupExceptions: PickupException[] = [];
+const fixedExceptions = parsePickupExceptions(orderConfig.pickupExceptions);
 let customImages: string[] = [];
 let products: Product[] = [];
 let storageError = '';
 if (authed) {
   try {
-    const [dates, images, overrides] = await Promise.all([getBlockedDates(), listKeys('product-images'), getOverrides()]);
+    const [dates, images, overrides, exceptions] = await Promise.all([getBlockedDates(), listKeys('product-images'), getOverrides(), getStoredPickupExceptions()]);
     blocked = dates;
+    pickupExceptions = exceptions;
     customImages = images;
     products = mergeCatalog(overrides);
   } catch (err) {
@@ -86,7 +91,7 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
           <p class="mt-6 text-center text-sm"><a href="/" class="text-slate-soft underline">← Zpět do obchodu</a></p>
         </section>
       ) : (
-        <div id="admin-root" data-blocked={JSON.stringify(blocked)}>
+        <div id="admin-root" data-blocked={JSON.stringify(blocked)} data-exceptions={JSON.stringify(pickupExceptions)}>
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h1 class="font-serif text-3xl font-bold md:text-4xl">Administrace</h1>
             <div class="flex items-center gap-2">
@@ -132,6 +137,32 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
               <p class="mt-1 text-sm text-slate-soft">Klikněte na den v kalendáři – přepne se mezi „volno“ a „zablokováno“ a změna se hned uloží. Zákazníci takový den v košíku nevyberou a server objednávku na něj nepřijme.</p>
               <ul id="cal-list" class="mt-4 flex flex-wrap gap-2"></ul>
               <p id="cal-empty" class="mt-4 text-sm text-slate-soft" hidden>Žádný termín není zablokovaný.</p>
+
+              <h2 class="mt-10 text-xl font-bold">Zkrácené vyzvednutí v určitý den</h2>
+              <p class="mt-1 text-sm text-slate-soft">Např. Silvestr jen 8:00–10:00. Zákazník si v ten den vybere jen časy v tomto rozmezí a server jiný čas nepřijme. Běžná otevírací doba se tím jen zkracuje, nikdy nerozšiřuje.</p>
+              <form id="ex-form" class="mt-4 flex flex-wrap items-end gap-3" novalidate>
+                <div>
+                  <label class="label" for="ex-date">Datum</label>
+                  <input class="field" type="date" id="ex-date" required />
+                </div>
+                <div>
+                  <label class="label" for="ex-from">Od</label>
+                  <input class="field" type="time" id="ex-from" value="08:00" required />
+                </div>
+                <div>
+                  <label class="label" for="ex-to">Do</label>
+                  <input class="field" type="time" id="ex-to" value="10:00" required />
+                </div>
+                <button type="submit" class="btn-primary">Přidat</button>
+              </form>
+              <p id="ex-status" class="mt-3 min-h-6 text-sm font-medium text-slate-soft" role="status"></p>
+              <ul id="ex-list" class="flex flex-wrap gap-2"></ul>
+              <p id="ex-empty" class="text-sm text-slate-soft" hidden>Žádné zkrácené dny nejsou nastavené.</p>
+              {fixedExceptions.length > 0 && (
+                <p class="mt-3 text-xs text-slate-soft">
+                  Pevně nastaveno v konfiguraci (nelze zde smazat): {fixedExceptions.map((e) => `${Number(e.date.slice(8))}. ${Number(e.date.slice(5, 7))}. ${e.date.slice(0, 4)} ${exceptionText(e)}`).join('; ')}.
+                </p>
+              )}
             </div>
           </section>
 
@@ -588,6 +619,67 @@ const weightedSig = (p: Product) => JSON.stringify(p.isWeighted ? [1, p.defaultW
       renderCalendar();
     });
     render();
+
+    // ───────────── Zkrácené vyzvednutí v určitý den ─────────────
+    type Exc = { date: string; from: string; to: string };
+    let exceptions: Exc[] = JSON.parse(root.dataset.exceptions ?? '[]');
+    const exForm = $<HTMLFormElement>('ex-form');
+    const exDate = $<HTMLInputElement>('ex-date');
+    const exFrom = $<HTMLInputElement>('ex-from');
+    const exTo = $<HTMLInputElement>('ex-to');
+    const exStatus = $('ex-status');
+    const exList = $('ex-list');
+    const exEmpty = $('ex-empty');
+    exDate.min = today;
+    const trim0 = (t: string) => t.replace(/^0/, '');
+
+    function exSay(text: string, isError = false) {
+      exStatus.textContent = text;
+      exStatus.className = `mt-3 min-h-6 text-sm font-medium ${isError ? 'text-wine-700' : 'text-slate-soft'}`;
+    }
+
+    function renderExceptions() {
+      exEmpty.hidden = exceptions.length > 0;
+      exList.className = exceptions.length ? 'flex flex-wrap gap-2' : '';
+      exList.innerHTML = exceptions
+        .map(
+          (e) =>
+            `<li><button type="button" data-ex-remove="${e.date}" class="inline-flex items-center gap-2 rounded-full bg-cream-100 px-3 py-1.5 text-sm font-semibold text-slate-ink ring-1 ring-cream-300 hover:bg-cream-200" aria-label="Zrušit zkrácení ${labelOf(e.date)}">${labelOf(e.date)} · ${trim0(e.from)}–${trim0(e.to)} <span aria-hidden="true">✕</span></button></li>`,
+        )
+        .join('');
+    }
+
+    async function saveExceptions(next: Exc[]) {
+      exSay('Ukládám…');
+      try {
+        const res = await api('/api/admin/pickup-exceptions', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(next),
+        });
+        const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; exceptions?: Exc[] };
+        if (!res.ok || !data.ok) throw new Error(data.error ?? 'Uložení selhalo.');
+        exceptions = data.exceptions ?? next;
+        renderExceptions();
+        exSay('Uloženo ✓ – na webu platí hned.');
+      } catch (err) {
+        exSay((err as Error).message, true);
+      }
+    }
+
+    exForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const date = exDate.value;
+      if (!date) return exSay('Vyberte datum.', true);
+      if (date < today) return exSay('Datum už uplynulo.', true);
+      if (!exFrom.value || !exTo.value || exFrom.value >= exTo.value) return exSay('Čas „od“ musí být dříve než „do“.', true);
+      void saveExceptions([...exceptions.filter((x) => x.date !== date), { date, from: exFrom.value, to: exTo.value }]);
+    });
+    exList.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-ex-remove]');
+      if (btn) void saveExceptions(exceptions.filter((x) => x.date !== btn.dataset.exRemove));
+    });
+    renderExceptions();
 
     // ───────────── Produkty a ceny ─────────────
     const lists = $('product-lists');
